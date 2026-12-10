@@ -26,8 +26,9 @@ Settings.apply();            // the saved theme and reading settings (settings.j
 const randomSeed = () => Math.floor(Math.random() * 10);
 const POS = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition",
   conj: "conjunction", intj: "interjection", idm: "idiom", phr: "phrasal verb",
-  exp: "expression", term: "term", slang: "slang" };
-const pos = (t) => POS[t] || t;
+  exp: "expression", term: "term", slang: "slang", pron: "pronoun", det: "determiner", abbr: "abbreviation" };
+// "n (slang)" shows as "noun (slang)"
+const pos = (t) => POS[t] || (t.endsWith(" (slang)") ? (POS[t.slice(0, -8)] || t.slice(0, -8)) + " (slang)" : t);
 
 // ---- tiny helpers --------------------------------------------------------
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
