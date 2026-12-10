@@ -58,7 +58,8 @@ const Quick = (() => {
   const ready = (norm) => loaded.has(key(norm));
 
   /** Quick words spelt exactly [norm] (empty until its file is loaded). */
-  const exact = (norm) => byNorm.get(norm) || [];
+  // (never a word we have our own definition of — e.g. one remembered from Recent)
+  const exact = (norm) => (data.byNorm.has(norm) ? [] : byNorm.get(norm) || []);
 
   /** Quick words starting with [q], in A–Z order, from the loaded file. */
   function startingWith(q, limit) {

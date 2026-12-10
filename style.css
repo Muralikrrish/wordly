@@ -39,7 +39,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
-body { font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.45; overflow-x: hidden;
+body { font-family: Inter, system-ui, sans-serif; overflow-wrap: break-word; font-size: 16px; line-height: 1.45; overflow-x: hidden;
   /* Compose's Text inherits MaterialTheme's bodyLarge, whose letter spacing is
      0.5 sp: every piece of the app's text that doesn't set its own has it. */
   letter-spacing: .5px; }

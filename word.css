@@ -12,7 +12,7 @@
 .wp-head .fold { overflow: hidden; }
 .wp-head .fold > div { will-change: transform, opacity; }
 .wp-head .label { height: 20px; font: 600 11px/20px Outfit, sans-serif; letter-spacing: 1.4px; color: rgba(255,255,255,.85); }
-.wp-head .word { display: inline-block; font: 600 34px/40px Outfit, sans-serif; padding: 0 24px; cursor: pointer;
+.wp-head .word { display: inline-block; max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; font: 600 34px/40px Outfit, sans-serif; padding: 0 24px; cursor: pointer;
   will-change: transform; -webkit-user-select: none; user-select: none; }
 .wp-head .pos { height: 30px; padding-top: 3px; font: italic 400 17px Outfit, sans-serif; color: rgba(255,255,255,.9); }
 .wp-head .tail { height: 18px; }
@@ -35,7 +35,8 @@
 /* Definition text in the reader's font (Literata 17.5 by default). Paragraph
    gap = size × 0.4; list items 7 dp apart; headings h1–h6 at the app's sizes. */
 .dprose { padding: 0 var(--read-margin); font-family: var(--read-font); font-size: var(--read-size); line-height: var(--read-lh);
-  word-spacing: var(--read-word); letter-spacing: var(--read-letter); color: var(--ink); }
+  word-spacing: var(--read-word); letter-spacing: var(--read-letter); color: var(--ink);
+  overflow-wrap: break-word; }   /* a run with no spaces (1,000,000,…, a URL) wraps instead of running off the screen */
 .dprose p, .dprose ul, .dprose ol, .dprose blockquote, .dprose .table, .dprose hr { margin: 0 0 var(--read-para); }
 .dprose > :last-child { margin-bottom: 0; }
 .dprose h1, .dprose h2, .dprose h3, .dprose h4, .dprose h5, .dprose h6 { font-weight: 600; margin: 0 0 var(--read-para); line-height: var(--read-lh); }
@@ -61,7 +62,7 @@
 .dprose code { font-family: inherit; }
 /* A word in the line reveal: moves as a box, but lays out like plain text
    (spaces sit outside it); no forced layer, so text renders the same at rest. */
-.rv { display: inline-block; }
+.rv { display: inline-block; max-width: 100%; }   /* a long unbroken run wraps inside its own box */
 .rv-line { will-change: transform, opacity; }
 
 /* Story, "Don't mix it up", word family (between the opening and the sections). */

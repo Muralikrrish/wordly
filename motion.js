@@ -215,7 +215,7 @@ const Motion = (() => {
   let pressed = null;
   addEventListener("pointerdown", (e) => {
     const el = e.target.closest && e.target.closest("[data-press]");
-    if (!el) return;
+    if (!el || e.target.closest(".g.gov, .gmore")) return;   // a long preview's own tap opens it in place
     pressed = el;
     const s = pressSpring(el);
     s.to(s.low);

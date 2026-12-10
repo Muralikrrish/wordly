@@ -54,6 +54,64 @@ if (!store.get("reset2026", false)) {
   for (const k of ["saved", "recent", "lists", "listItems", "quickSeen"]) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
   store.set("reset2026", true);
 }
+// One-time fix (11 Dec 2026): adding 32,110 words and removing six duplicates
+// renumbered the words, and Saved, Recent, the user's lists and quiz progress
+// keep word numbers. data/idmap.json maps the old numbers to the new ones:
+// "a" for numbers kept before the update went live (t / day), "b" for numbers
+// kept from the few hours it was live before the duplicates went. A WordNet
+// word kept in Recent or a list moves to our own entry once we have one.
+let idsFixing = null;
+function fixIds() {
+  if (store.get("ids2026-12", false)) return Promise.resolve();
+  return (idsFixing ??= (async () => {
+    const used = ["saved", "recent", "listItems", "quiz"].some((k) => localStorage.getItem(k));
+    if (used) {
+      const m = await fetch("data/idmap.json", { cache: "no-cache" }).then((r) => r.json());
+      const seen = store.get("quickSeen", {});
+      const ours = (id) => {                         // a remembered WordNet word we now have
+        const q = seen[id]; if (!q) return id;
+        const hits = data.byNorm.get(q[0].toLowerCase());
+        return hits ? (hits.find((e) => e.type === q[1]) || hits[0]).id : id;
+      };
+      const map = (id, late) => {
+        if (id >= 10000000) return ours(id);
+        const t = (late ? m.b : m.a)[id];
+        return t === undefined ? id : t;             // null = the word is gone
+      };
+      const fixList = (arr) => {
+        const out = [], have = new Set();
+        for (const r of arr || []) {
+          const id = map(r.id, (r.ts || 0) >= m.t);
+          if (id != null && !have.has(id)) { have.add(id); out.push({ ...r, id }); }
+        }
+        return out;
+      };
+      store.set("saved", fixList(store.get("saved", [])));
+      store.set("recent", fixList(store.get("recent", [])));
+      const items = store.get("listItems", {});
+      for (const k of Object.keys(items)) items[k] = fixList(items[k]);
+      store.set("listItems", items);
+      const q = store.get("quiz", null);
+      if (q) {
+        const late = (day) => day >= m.day;
+        const ids = (arr, day) => (arr || []).map((id) => map(id, late(day)));
+        const prog = {};
+        for (const [id, p] of Object.entries(q.progress || {})) {
+          const n = map(Number(id), late(p[2]));
+          if (n != null) prog[n] = p;
+        }
+        q.progress = prog;
+        for (const [day, r] of Object.entries(q.daily || {})) r.ids = ids(r.ids, Number(day));
+        for (const [day, l] of Object.entries(q.log || {})) for (const k of Object.keys(l))
+          l[k] = (l[k] || []).map(([id, pick]) => [map(id, late(Number(day))), pick]).filter(([id]) => id != null);
+        if (q.draft) q.draft.ids = ids(q.draft.ids, q.draft.day);
+        if (q.pd) q.pd.ids = ids(q.pd.ids, q.pd.day);
+        store.set("quiz", q);
+      }
+    }
+    store.set("ids2026-12", true);
+  })().catch(() => {}));                             // offline: try again next time
+}
 const saved = () => store.get("saved", []);            // [{id, ts}]
 const recent = () => store.get("recent", []);          // [{id, ts}]
 const wishlist = () => store.get("wishlist", []);      // [{word, ts}]
@@ -522,6 +580,7 @@ async function route() {
 
   try {
     await loadIndex();
+    await fixIds();
   } catch {
     $app.innerHTML = `<div class="empty"><h2>Can't reach Wordly</h2>Connect to the internet once so Wordly can download its words.</div>`;
     document.getElementById("splash")?.remove();
@@ -636,7 +695,9 @@ addEventListener("pointerdown", (e) => {
   addEventListener("touchstart", (e) => {
     // Links, buttons and the word page's tray buttons (Safari also held back
     // the tray's Back while a definition was still revealing).
-    const a = e.touches.length === 1 && e.target.closest && e.target.closest('a[href^="#/"], button, [role="button"], .tray2 .slot');
+    // (A long word preview's own tap opens the preview in place instead.)
+    const a = e.touches.length === 1 && e.target.closest && !e.target.closest(".g.gov, .gmore")
+      && e.target.closest('a[href^="#/"], button, [role="button"], .tray2 .slot');
     t0 = a && performance.now() - lastScroll > 120
       ? { a, x: e.touches[0].clientX, y: e.touches[0].clientY, at: performance.now() } : null;
   }, { passive: true });
@@ -650,6 +711,79 @@ addEventListener("pointerdown", (e) => {
     t.a.click();                             // the link's usual click, its handlers included
   }, { passive: false });
 }
+
+// ---- long word previews in lists: 3 lines, a soft fade and More ---------
+// Every list row's preview (.wrow .g) shows its first 3 lines; a longer one
+// fades softly at the bottom and gets a small "More ⌄" under it. Tapping the
+// preview or More opens the whole preview in place (the rows below glide
+// down), tapping again closes it; tapping the word still opens the entry.
+// A preview left open stays open when you come back to the list.
+const Gist = (() => {
+  const CHEV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>`;
+  const opened = new Set();                       // rows left open (by link + text)
+  const keyOf = (g) => (g.closest("a")?.getAttribute("href") || "") + "|" + g.textContent.slice(0, 40);
+  const more = (g) => (g.nextElementSibling?.classList.contains("gmore") ? g.nextElementSibling : null);
+  function label(m, open) {
+    const l = m.querySelector(".gl");
+    l.style.opacity = "0";
+    setTimeout(() => { l.textContent = open ? "Less" : "More"; l.style.opacity = ""; }, 140);
+    m.classList.toggle("gopen", open);
+  }
+  function measure(g) {
+    if (g.classList.contains("gopen") || !g.isConnected || !g.clientHeight) return;
+    const over = g.scrollHeight > g.clientHeight + 2;
+    g.classList.toggle("gov", over);
+    let m = more(g);
+    if (over && !m) {
+      m = document.createElement("span");
+      m.className = "gmore"; m.setAttribute("role", "button");
+      m.innerHTML = `<span class="gl">More</span>${CHEV}`;
+      g.after(m);
+      if (opened.has(keyOf(g))) toggle(g, true);  // was left open: open at once
+    } else if (!over && m) m.remove();
+  }
+  function toggle(g, instant = false) {
+    const open = !g.classList.contains("gopen");
+    const m = more(g);
+    opened[open ? "add" : "delete"](keyOf(g));
+    if (instant) { g.style.transition = "none"; }
+    if (open) {
+      g.style.maxHeight = g.scrollHeight + "px";
+      g.classList.add("gopen");
+      const done = () => { if (g.classList.contains("gopen")) g.style.maxHeight = "none"; };
+      if (instant) { done(); g.offsetHeight; g.style.transition = ""; }
+      else g.addEventListener("transitionend", function te(ev) {
+        if (ev.propertyName !== "max-height") return;
+        g.removeEventListener("transitionend", te); done();
+      });
+    } else {
+      g.style.maxHeight = g.scrollHeight + "px";   // from its full height...
+      g.offsetHeight;                              // (layout now)
+      g.classList.remove("gopen");
+      g.style.maxHeight = "";                      // ...back to 3 lines
+    }
+    if (m) instant ? (m.querySelector(".gl").textContent = open ? "Less" : "More", m.classList.toggle("gopen", open)) : label(m, open);
+  }
+  const ro = "ResizeObserver" in window ? new ResizeObserver((es) => es.forEach((e) => measure(e.target))) : null;
+  const watch = (root) => root.querySelectorAll?.(".wrow .g").forEach((g) => {
+    if (g.dataset.gx) return;
+    g.dataset.gx = "1";
+    ro?.observe(g);
+    setTimeout(() => measure(g), 30);             // also without a paint (fonts already loaded)
+  });
+  addEventListener("resize", () => document.querySelectorAll(".wrow .g[data-gx]").forEach(measure));
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n))))
+    .observe(document.body, { childList: true, subtree: true });
+  watch(document.body);
+  // The tap: on the preview or More, never the link around them.
+  addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest(".g.gov, .gmore");
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    toggle(t.classList.contains("gmore") ? t.previousElementSibling : t);
+  }, true);
+  return { measure, toggle };
+})();
 
 // Offline: keep the app and every word already read on this device.
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

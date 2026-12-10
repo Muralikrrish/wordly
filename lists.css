@@ -48,7 +48,6 @@ h1.bigt { margin: 0; padding: 4px 22px 8px; font: 600 30px/36px Outfit, sans-ser
 .clink { display: block; padding: 0 10px; border-radius: 14px; }
 .clink:active { background: rgba(var(--ink-rgb),.06); }
 .cdiv { height: 1px; margin: 0 10px; background: rgba(var(--ink-rgb),.10); }
-.wrow .g3 { -webkit-line-clamp: 3; }
 
 /* word families */
 .fsearch { display: flex; align-items: center; height: 52px; margin: 2px 20px 6px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--surface); }
