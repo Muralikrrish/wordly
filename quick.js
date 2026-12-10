@@ -44,7 +44,9 @@ const Quick = (() => {
     if (!shards.has(k)) {
       shards.set(k, json(`data/q/i/${k}.json`)
         .then((rows) => {
-          const list = rows.map(([id, w, t, p]) => add(id, w, t, p));
+          // Never show a WordNet entry for a word we have our own definition of
+          // (an older copy of this file kept on the phone may still list it).
+          const list = rows.filter(([, w]) => !data.byNorm.has(w.toLowerCase())).map(([id, w, t, p]) => add(id, w, t, p));
           list.sort((a, b) => (a.norm < b.norm ? -1 : a.norm > b.norm ? 1 : a.type.localeCompare(b.type)));
           rowsOf.set(k, list);
           loaded.add(k);
