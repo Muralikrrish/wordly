@@ -185,6 +185,17 @@ function search(q, limit = 60) {
     .filter((e) => !seen.has(e.id) && seen.add(e.id)).slice(0, limit);
 }
 // ---- looking up a picked word (same rules as the Android card) ----------
+// Dropped-g speech spellings in books: "goin'", "lookin", "hopin" -> going/go,
+// looking/look, hoping/hope. The "-ing" form comes first, then the bare verb.
+function droppedG(w) {
+  const g = w.replace(/['’]+$/, "");
+  if (g.length < 4 || !g.endsWith("in") || g.includes(" ")) return [];
+  const st = g.slice(0, -2);
+  const silentE = /[^aeiou][aeiou][^aeiouwxy]$/.test(st);   // hop-in is hope, hopp-in is hop
+  const out = [g + "g", ...(silentE ? [st + "e", st] : [st, st + "e"])];
+  if (/([^aeiouls])\1$/.test(st)) out.push(st.slice(0, -1));
+  return out;
+}
 // Plain forms of a word, each flagged when it's only an inflection (same word).
 function baseForms(w) {
   const out = [[w, true]];
@@ -197,6 +208,7 @@ function baseForms(w) {
     if (u) out.push([u, same]);
   };
   if (w.endsWith("'s")) out.push([w.slice(0, -2), true]);
+  for (const f of droppedG(w)) out.push([f, true]);
   drop("ies", true, "y"); drop("es", true, ""); if (!w.endsWith("ss")) drop("s", true, "");
   drop("ied", true, "y"); drop("ed", true, "", "e"); drop("ing", true, "", "e");
   drop("ier", false, "y"); drop("er", false, "", "e"); drop("iest", false, "y"); drop("est", false, "", "e");
@@ -229,8 +241,14 @@ const prepareLookUp = (text) => {
 };
 function lookUp(text) {
   const w = text.trim().toLowerCase();
+  const bare = new Set(droppedG(w).slice(1));   // only a verb loses its "-ing" (Colin isn't "col")
   for (const [form, same] of baseForms(w)) {
-    const hits = entriesFor(form);
+    let hits = entriesFor(form);
+    if (hits && bare.has(form)) {
+      const verbs = hits.filter((e) => e.type.startsWith("v"));
+      if (!verbs.length) continue;
+      hits = [...verbs, ...hits.filter((e) => !verbs.includes(e))];   // "doin'" opens on the verb
+    }
     if (hits) return { entries: hits, missing: same ? null : text.trim() };
   }
   // An irregular form ("ran", "mice") is the same word as its base.
