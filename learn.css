@@ -1,0 +1,76 @@
+/* Wordly web: the first-week plan and "Your progress" (FirstWeek.kt, ProgressScreen.kt). */
+.plban { padding: 18px; margin-top: 14px; }
+.plban .kick { display: block; }
+.plban h3 { margin: 8px 0 2px; font: 600 22px/27px Outfit, sans-serif; }
+.pldots { display: flex; gap: 6px; margin-top: 14px; }
+.pldots i { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,.28); }
+.pldots i.on { background: rgba(255,255,255,.95); }
+.plpage, .pgpage { padding: 4px 18px 40px; }
+.plpage .pldots { margin: 0 4px 18px; }
+.plpage .pldots i { background: rgba(var(--accent-rgb),.28); }
+.plpage .pldots i.on { background: var(--accent); }
+.plline { margin: 4px 4px 16px; font: 400 16px/23px Outfit, sans-serif; color: var(--muted); }
+.plcard { margin-bottom: 12px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb),.05); overflow: hidden; }
+.plcard.now { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb),.6); }
+.plhead { display: flex; align-items: center; width: 100%; padding: 15px 18px; border: 0; background: none; text-align: left; color: var(--ink); }
+.plnum { flex: none; width: 38px; height: 38px; margin-right: 14px; border-radius: 50%; display: grid; place-items: center; font: 600 16px Outfit, sans-serif; background: rgba(var(--accent-rgb),.16); color: var(--accent); }
+.plcard.done .plnum { background: var(--accent); color: var(--on-accent); }
+.plcard.ahead .plnum { background: rgba(var(--ink-rgb),.07); color: var(--muted); }
+.pltx { flex: 1; display: flex; flex-direction: column; }
+.pltx b { font: 600 17.5px/23px Outfit, sans-serif; }
+.plcard.ahead .pltx b { color: var(--muted); }
+.pltx small { font: 400 14px/19px Outfit, sans-serif; color: var(--muted); }
+.plbody { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .3s cubic-bezier(.4,0,.2,1), visibility .3s; }
+.plcard.open .plbody { grid-template-rows: 1fr; visibility: visible; }
+.plin { min-height: 0; overflow: hidden; }
+.plin .plw:last-child { margin-bottom: 8px; }
+.plw { display: flex; align-items: center; min-height: 50px; padding: 0 18px; font: 400 17.5px Outfit, sans-serif; color: var(--ink); text-decoration: none; }
+.plw i { flex: 1; margin-left: 9px; font: italic 400 13px Outfit, sans-serif; color: var(--accent); }
+.plgo { flex: none; color: var(--muted); opacity: .6; }
+.pltick { flex: none; width: 24px; height: 24px; margin-right: 13px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb),.4); }
+.pltick.on { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.pltick svg { width: 15px; height: 15px; }
+
+.pgpage > * { margin-bottom: 14px; }
+.pgstreak { border-radius: 26px; padding: 20px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+.pgstreak .kick { font: 600 12px Outfit, sans-serif; letter-spacing: 1.4px; color: rgba(255,255,255,.9); }
+.pgrun { display: flex; align-items: flex-end; }
+.pgrun b { font: 600 54px/60px Outfit, sans-serif; margin-right: 14px; }
+.pgrun span { font: 400 15px Outfit, sans-serif; color: rgba(255,255,255,.88); padding-bottom: 12px; }
+.pgweek { display: flex; justify-content: space-between; margin-top: 10px; }
+.pgweek div { text-align: center; }
+.pgweek span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); }
+.pgweek span.on { background: rgba(255,255,255,.95); color: var(--tick); }
+.pgweek span.now { box-shadow: inset 0 0 0 2px #fff; }
+.pgweek svg { width: 18px; height: 18px; }
+.pgweek small { display: block; margin-top: 4px; font: 400 12px Outfit, sans-serif; color: rgba(255,255,255,.85); }
+.pgtiles { display: flex; gap: 10px; }
+.pgtiles div { flex: 1; padding: 16px 6px; border-radius: 20px; text-align: center; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb),.05); }
+.pgtiles b { display: block; font: 600 26px Outfit, sans-serif; color: var(--accent); }
+.pgtiles span { font: 400 13.5px Outfit, sans-serif; color: var(--muted); }
+.pgpanel { padding: 18px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb),.05); }
+.pgpanel h3 { margin: 0 0 12px; font: 600 17px Outfit, sans-serif; color: var(--ink); }
+.pgpanel p { margin: 0; font: 400 15.5px Outfit, sans-serif; color: var(--muted); }
+.pgbars { display: flex; gap: 10px; }
+.pgbars > div { flex: 1; text-align: center; }
+.pgbars span { display: block; height: 16px; font: 400 12.5px Outfit, sans-serif; color: var(--muted); }
+.pgbars > div > div { height: 74px; margin-top: 3px; display: flex; align-items: flex-end; }
+.pgbars i { display: block; width: 100%; border-radius: 8px; background: var(--accent); opacity: .5; transform-origin: bottom; }
+.pgbars .nil i { opacity: .12; }
+.pgbars .now:not(.nil) i { opacity: 1; }
+.pgbars small { display: block; margin-top: 5px; font: 400 12.5px Outfit, sans-serif; color: var(--muted); }
+.pgbars .now small { font-weight: 600; }
+.pgbtn { display: inline-block; margin-top: 14px; padding: 13px 24px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 600 15.5px Outfit, sans-serif; text-decoration: none; }
+.pgline { display: flex; padding: 5px 0; font: 400 15.5px Outfit, sans-serif; color: var(--muted); }
+.pgline span { flex: 1; } .pgline b { font-weight: 600; color: var(--ink); }
+.pgw { padding: 0; min-height: 48px; font-size: 17px; border-top: 1px solid rgba(var(--ink-rgb),.07); }
+h3 + .pgw { border-top: 0; }
+
+/* Review, the other way round: the meaning shown, the word recalled. */
+.rvclue { border-radius: 26px; padding: 26px 22px; text-align: center; background: var(--surface); box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb),.35); }
+.rvclue .kk { font: 600 11px Outfit, sans-serif; letter-spacing: 1.4px; color: var(--accent); }
+.rvclue .c { margin: 12px 0 10px; font: 400 20px/28px Outfit, sans-serif; color: var(--ink); }
+.rvclue .p { font: italic 400 15px Outfit, sans-serif; color: var(--muted); }
+.rvrow { gap: 10px; }
+.rvrow .rvbtn { padding-left: 8px; padding-right: 8px; }
+.rvprog { display: block; margin-top: 12px; text-decoration: none; box-sizing: border-box; }

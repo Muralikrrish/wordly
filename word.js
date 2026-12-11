@@ -514,6 +514,7 @@ const Word = (() => {
     const exP = extras().catch(() => null);
     await Promise.race([Promise.all([defP, exP]), new Promise((r) => setTimeout(r, 1500))]);
     addRecent(id);
+    if (!returning) Learn.logOpen(data.byId.get(id));
     const acc = accentOf(seed);
     const accHex = `rgb(${acc.join(",")})`;
     view.style.cssText += `;--acc:${accHex};--acc-rgb:${acc.join(",")};--acc08:rgba(${acc},.08);--acc16:rgba(${acc},.16);--acc18:rgba(${acc},.18);--acc22:rgba(${acc},.22);--acc30:rgba(${acc},.30)`;

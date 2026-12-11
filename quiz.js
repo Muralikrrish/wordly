@@ -1216,5 +1216,15 @@ const Quiz = (() => {
         <div class="wfoot"><span>Read the full entry</span>${openPill()}</div></div></div></div>`;
   }
 
-  return { banner, wireBanner, hubPage, playPage, wordsPage, loadBank, planDaily, shareResult };
+  /** For "Your progress": the answers so far and the days played. */
+  function stats() {
+    const ps = Object.values(S().progress), day = today();
+    const right = ps.reduce((n, p) => n + p[3], 0), wrong = ps.reduce((n, p) => n + p[4], 0);
+    return { answered: right + wrong, right, streak: streak(day), best: Math.max(S().best, streak(day)),
+      days: [...new Set([...Object.keys(S().daily), ...Object.keys(S().log)].map(Number))] };
+  }
+  /** The meaning clue for an entry (once the bank is loaded), or undefined. */
+  const clueOf = (eid) => bank && bank.find((q) => q.eid === eid)?.clue;
+
+  return { banner, wireBanner, hubPage, playPage, wordsPage, loadBank, planDaily, shareResult, stats, clueOf };
 })();

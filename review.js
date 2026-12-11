@@ -1,10 +1,9 @@
 /* Wordly web — the daily review (ReviewScreen.kt, UserDataDb review table).
    Words the reader searched for, saved, listed or looked up from another app
-   come back at growing gaps (tomorrow, then 3, 7, 16, 35, 90 days) until they
-   stick. Kept by word and type (localStorage "review"), so it survives data
+   come back at growing gaps (tomorrow, 3 days, a week, then longer and longer:
+   Learn.next) until they stick. Kept by word and type (localStorage "review"), so it survives data
    updates that renumber the words. */
 const Review = (() => {
-  const GAPS = [3, 7, 16, 35, 90];
   const SESSION = 20;
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const all = () => store.get("review", {});           // {"word|type": {w, t, s, d, a}}
@@ -18,20 +17,24 @@ const Review = (() => {
     store.set("review", r);
   }
   const addId = (id) => add(data.byId.get(id));
-  const due = () => Object.values(all()).filter((x) => x.d != null && x.d <= today()).sort((a, b) => a.d - b.d || a.a - b.a);
+  // Those overdue the most for the wait they were given (so nearest to being forgotten) first.
+  const due = () => {
+    const t = today(), late = (x) => (t - x.d + 1) / Math.max(1, Learn.stateOf(x).g);
+    return Object.values(all()).filter((x) => x.d != null && x.d <= t).sort((a, b) => late(b) - late(a) || (b.l ?? 0) - (a.l ?? 0) || a.a - b.a);
+  };
   // At most one session's worth (UserDataDb.reviewDueCount): never a daunting pile.
   const dueCount = () => Math.min(due().length, SESSION);
   function nextDay() {
     const t = today(), ds = Object.values(all()).map((x) => x.d).filter((d) => d != null && d > t);
     return ds.length ? Math.min(...ds) : null;
   }
-  function answer(item, knew) {
+  function answer(item, recall) {
     const r = all(), k = keyOf(item.w, item.t), x = r[k];
     if (!x) return;
-    if (!knew) { x.s = 0; x.d = today() + 1; }
-    else if (x.s >= GAPS.length) { x.s += 1; x.d = null; }
-    else { x.d = today() + GAPS[x.s]; x.s += 1; }
+    const [st, d] = Learn.next(Learn.stateOf(x), recall, x.d ?? today(), today());
+    Object.assign(x, st, { d });
     store.set("review", r);
+    Learn.logReview();
   }
   function drop(item) { const r = all(); delete r[keyOf(item.w, item.t)]; store.set("review", r); }
   const entryOf = (x) => (data.byNorm.get(x.w.toLowerCase()) || []).find((e) => e.type === x.t);
@@ -40,13 +43,21 @@ const Review = (() => {
   function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0; return h; }
 
   // Home: "6 words to review", never in the colour group of the Word of the Day or the Daily Challenge (Palette.review).
-  function banner(wotdSeed) {
-    const n = dueCount();
-    if (!n) return "";
-    const t = today();
+  function seedFor(t) {
     const avoid = new Set([family(((t % 10) + 10) % 10), family(challengeSeed(t))]);
     const pool = [...Array(10).keys()].filter((i) => !avoid.has(family(i)));
-    const seed = pool[((t % pool.length) + pool.length) % pool.length];
+    return pool[((t % pool.length) + pool.length) % pool.length];
+  }
+  // The first-week plan's card: the one colour group the other home cards leave (Palette.plan).
+  function planSeed(t) {
+    const avoid = new Set([family(((t % 10) + 10) % 10), family(challengeSeed(t)), family(seedFor(t))]);
+    const pool = [...Array(10).keys()].filter((i) => !avoid.has(family(i)));
+    return pool[((t % pool.length) + pool.length) % pool.length];
+  }
+  function banner() {
+    const n = dueCount();
+    if (!n) return "";
+    const seed = seedFor(today());
     return `<a class="banner rvban sheen" data-press="0.98" data-r href="#/review" style="background:${gradient(seed)}">
       <span class="rvtx"><span class="kick">TODAY'S REVIEW</span><h3>${n === 1 ? "1 word to review" : `${n} words to review`}</h3>
       <span class="sub">A minute now keeps them for good.</span></span><span class="rvgo">Start</span></a>`;
@@ -67,6 +78,11 @@ const Review = (() => {
       if (!e) { drop(x); continue; }        // no longer in the dictionary
       cards.push({ x, e });
     }
+    // Words that have begun to stick are asked the other way round: the meaning shown, the word recalled.
+    if (cards.some((c) => c.x.s >= 2)) {
+      await Quiz.loadBank().catch(() => {});
+      for (const c of cards) if (c.x.s >= 2) c.clue = Quiz.clueOf(c.e.id);
+    }
     const st = { i: 0, shown: false, knew: 0 };
     const prons = new Map();
     await Promise.all(cards.map(({ e }) => definition(e.id).then((d) => d && d[2] && prons.set(e.id, d[2])).catch(() => {})));
@@ -74,7 +90,7 @@ const Review = (() => {
 
     function done(title, body, filled) {
       return `<div class="rvdone"><span class="rvtick">${ICON_CHECK}</span><h2>${esc(title)}</h2><p>${body}</p>
-        <button class="rvbtn ${filled ? "on" : ""}" data-press="0.96" data-a="home">Back to home</button></div>`;
+        <button class="rvbtn ${filled ? "on" : ""}" data-press="0.96" data-a="home">Back to home</button>${filled ? `<a class="rvbtn rvprog" data-press="0.96" href="#/progress">See your progress</a>` : ""}</div>`;
     }
     function draw(animate) {
       let html;
@@ -84,23 +100,24 @@ const Review = (() => {
           esc("Words you search for, save, put in a list or look up from another app come back here: tomorrow, then after 3 days, a week, and longer, until they stick.")
           + (nextDay() != null ? `<br><br>${esc(nextLine(nextDay()))}` : "") + (learned ? `<br><br>Words learned so far: ${learned}.` : ""), false);
       } else if (st.i >= cards.length) {
-        const miss = cards.length - st.knew;
-        html = done("All done for today", esc(`You remembered ${st.knew} of ${cards.length}.`
+        const total = cards.filter((c) => !c.again).length, miss = total - st.knew;
+        html = done("All done for today", esc(`You remembered ${st.knew} of ${total}.`
           + (miss ? (miss === 1 ? " The one you missed comes back tomorrow." : " The ones you missed come back tomorrow.") : ""))
           + (nextDay() != null ? `<br><br>${esc(nextLine(nextDay()))}` : ""), true);
       } else {
-        const { e } = cards[st.i];
+        const { e, clue, again } = cards[st.i], asking = clue && !st.shown;
         const seed = ((hash(e.word.toLowerCase()) % 10) + 10) % 10;
         const pron = prons.get(e.id);
         html = `<div class="rvs"><div class="rvof">${st.i + 1} of ${cards.length}</div>
           <div class="rvbar"><i style="width:${Math.max(2, (st.i / cards.length) * 100)}%"></i></div>
-          <div class="rvcard"><div class="rvface sheen" style="background:${gradient(seed)}"><div class="kk">DO YOU REMEMBER?</div>
-            <div class="w">${esc(e.word)}</div><div class="p">${pos(e.type)}</div></div>
-          ${pron ? `<div class="sayit rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span class="sp">${Word.sayItHtml(pron)}</span></div>` : ""}
+          <div class="rvcard">${asking ? `<div class="rvclue"><div class="kk">WHICH WORD MEANS THIS?</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
+            : `<div class="rvface sheen" style="background:${gradient(seed)}"><div class="kk">${again ? "ONE MORE LOOK" : clue ? "THE WORD IS" : "DO YOU REMEMBER?"}</div>
+            <div class="w">${esc(e.word)}</div><div class="p">${pos(e.type)}</div></div>`}
+          ${pron && !asking ? `<div class="sayit rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span class="sp">${Word.sayItHtml(pron)}</span></div>` : ""}
           ${st.shown ? `<div class="rvopen"><div class="dprose rvmean">${esc(e.preview || "")}</div>
               <a class="rvfull" href="#/word/${e.id}">Open the full definition</a>
-              <div class="rvrow"><button class="rvbtn" data-press="0.96" data-a="no">Not yet</button><button class="rvbtn on" data-press="0.96" data-a="yes">I knew it</button></div></div>`
-            : `<p class="rvhint">Think of what it means, then check.</p><button class="rvbtn on wide" data-press="0.96" data-a="show">Show meaning</button>`}
+              <div class="rvrow"><button class="rvbtn" data-press="0.96" data-a="no">Not yet</button>${again ? "" : `<button class="rvbtn" data-press="0.96" data-a="almost">Almost</button>`}<button class="rvbtn on" data-press="0.96" data-a="yes">Knew it</button></div></div>`
+            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p><button class="rvbtn on wide" data-press="0.96" data-a="show">${asking ? "Show the word" : "Show meaning"}</button>`}
           <button class="rvstop" data-a="stop">Stop reviewing this word</button></div></div>`;
       }
       body.innerHTML = html;
@@ -131,8 +148,14 @@ const Review = (() => {
         if (navigator.vibrate) navigator.vibrate(8);
         if (a === "home") return back();
         if (a === "show") { st.shown = true; return draw("reveal"); }
-        if (a === "yes" || a === "no") { answer(cur.x, a === "yes"); if (a === "yes") st.knew++; st.i++; st.shown = false; return draw(true); }
-        if (a === "stop") { drop(cur.x); cards.splice(st.i, 1); st.shown = false; return draw(true); }
+        if (a === "yes" || a === "no" || a === "almost") {
+          if (!cur.again) {
+            answer(cur.x, a);
+            if (a === "yes") st.knew++;
+            if (a === "no") cards.push({ x: cur.x, e: cur.e, again: true });   // once more before the end
+          }
+          st.i++; st.shown = false; return draw(true); }
+        if (a === "stop") { drop(cur.x); cards.splice(st.i, 1); for (let j = cards.length - 1; j >= st.i; j--) if (cards[j].x === cur.x) cards.splice(j, 1); st.shown = false; return draw(true); }
       }));
     }
     view.innerHTML = Settings.subBar("Review") + `<div class="rvbody"></div>`;
@@ -142,5 +165,5 @@ const Review = (() => {
   }
 
   const ICON_CHECK = `<svg viewBox="0 0 24 24" width="40" height="40"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="currentColor"/></svg>`;
-  return { add, addId, dueCount, banner, page };
+  return { add, addId, dueCount, banner, page, seedFor, planSeed };
 })();

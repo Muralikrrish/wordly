@@ -1,7 +1,7 @@
 {
   "name": "Wordly",
   "short_name": "Wordly",
-  "description": "An English dictionary and vocabulary builder: 125,000+ words, nearly 18,000 explained in depth.",
+  "description": "An English dictionary and vocabulary builder: nearly 50,000 words, phrases and idioms explained in depth.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

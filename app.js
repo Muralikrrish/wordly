@@ -492,7 +492,8 @@ async function home(view, opts = {}) {
         <span class="more">Read more</span>
       </a>
       ${installCard()}
-      ${Review.banner(seed)}
+      ${Learn.banner(Review.planSeed(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)))}
+      ${Review.banner()}
       <div data-r>${Quiz.banner()}</div>
       <div class="home-head" data-r><h2>Word collections</h2><a class="see" href="#/collections">See all</a></div>
       <div style="height:12px"></div>
@@ -604,11 +605,12 @@ async function route() {
     await loadIndex();
     await fixIds();
   } catch {
-    $app.innerHTML = `<div class="empty"><h2>Can't reach Wordly</h2>Connect to the internet once so Wordly can download its words.</div>`;
+    $app.innerHTML = `<div class="empty noreach"><h2>Can't reach Wordly</h2>Connect to the internet once so Wordly can download its words.</div>`;
     document.getElementById("splash")?.remove();
     return;
   }
 
+  $app.querySelector(".noreach")?.remove();
   // Redirects (no screen of their own).
   if (parts[0] === "random") {
     let pool = data.index.filter((e) => e.f);
@@ -646,6 +648,8 @@ async function route() {
     case "privacy": Menu.privacyPage($view); break;
     case "say": Menu.sayGuidePage($view); break;
     case "review": await Review.page($view); break;
+    case "plan": Learn.planPage($view); break;
+    case "progress": Learn.progressPage($view); break;
     case "quiz": await (parts[1] === "play" ? Quiz.playPage($view, { returning })
       : parts[1] === "words" ? Quiz.wordsPage($view, params.get("tab")) : Quiz.hubPage($view)); break;
     default: await home($view);
