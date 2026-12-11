@@ -89,7 +89,7 @@ const Review = (() => {
     const back = () => history.back();
 
     function done(title, body, filled) {
-      return `<div class="rvdone"><span class="rvtick">${ICON_CHECK}</span><h2>${esc(title)}</h2><p>${body}</p>
+      return `<div class="rvdone"><span class="rvtick">${ICON_CHECK}</span><h2>${esc(title)}</h2><p>${msgLines(body)}</p>
         <button class="rvbtn ${filled ? "on" : ""}" data-press="0.96" data-a="home">Back to home</button>${filled ? `<a class="rvbtn rvprog" data-press="0.96" href="#/progress">See your progress</a>` : ""}</div>`;
     }
     function draw(animate) {
@@ -97,13 +97,13 @@ const Review = (() => {
       if (!cards.length) {
         const r = Object.values(all()), learned = r.filter((x) => x.d == null).length;
         html = done(r.length ? "Nothing to review today" : "Words come back here",
-          esc("Words you search for, save, put in a list or look up from another app come back here: tomorrow, then after 3 days, a week, and longer, until they stick.")
-          + (nextDay() != null ? `<br><br>${esc(nextLine(nextDay()))}` : "") + (learned ? `<br><br>Words learned so far: ${learned}.` : ""), false);
+          "Words you look up or save come back here.\nFirst the next day, then after 3 days, a week and longer, until they stick."
+          + (nextDay() != null ? `\n${nextLine(nextDay())}` : "") + (learned ? `\nWords learned so far: ${learned}.` : ""), false);
       } else if (st.i >= cards.length) {
         const total = cards.filter((c) => !c.again).length, miss = total - st.knew;
-        html = done("All done for today", esc(`You remembered ${st.knew} of ${total}.`
-          + (miss ? (miss === 1 ? " The one you missed comes back tomorrow." : " The ones you missed come back tomorrow.") : ""))
-          + (nextDay() != null ? `<br><br>${esc(nextLine(nextDay()))}` : ""), true);
+        html = done("All done for today", `You remembered ${st.knew} of ${total}.`
+          + (miss ? (miss === 1 ? "\nThe one you missed comes back tomorrow." : "\nThe ones you missed come back tomorrow.") : "")
+          + (nextDay() != null ? `\n${nextLine(nextDay())}` : ""), true);
       } else {
         const { e, clue, again } = cards[st.i], asking = clue && !st.shown;
         const seed = ((hash(e.word.toLowerCase()) % 10) + 10) % 10;

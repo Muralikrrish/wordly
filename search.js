@@ -98,7 +98,7 @@ const Search = (() => {
   // spring(0.75, 180); the icon floats ±3 px on a 2.6 s breath.
   function emptyState(title, message, top = 36) {
     return `<div class="empty2" style="padding-top:${top}px"><span class="disc"><span class="float">${LENS}</span></span>
-      <div class="t">${esc(title)}</div><div class="m">${esc(message)}</div></div>`;
+      <div class="t">${esc(title)}</div><div class="m">${msgLines(message)}</div></div>`;
   }
 
   /* Wires the search bar inside a home view. `hero` folds away while the bar
@@ -297,7 +297,7 @@ const Search = (() => {
         rise(out);
         return;
       }
-      out.innerHTML = emptyState("No matches", `Nothing found for “${q.trim()}”. Check the spelling, or try just the first few letters.`);
+      out.innerHTML = emptyState("No matches", `Nothing found for “${q.trim()}”.\nCheck the spelling, or try just the first few letters.`);
       const e = out.querySelector(".empty2");
       new Spring(0, { damping: 0.75, stiffness: 180, onUpdate: (v) => {
         e.style.opacity = Math.min(1, Math.max(0, v)); e.style.transform = `translateY(${((1 - v) * 24).toFixed(1)}px)`;

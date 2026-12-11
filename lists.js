@@ -225,7 +225,7 @@ const Lists = (() => {
     const o = document.createElement("div");
     o.className = "pover";
     o.innerHTML = `<div class="pcard" role="dialog" aria-label="${esc(title)}">
-      ${mark ? `<span class="pmark"><span class="pmd">${LOGO}</span></span>` : ic ? `<span class="pdisc">${ic}</span>` : ""}<div class="pt">${esc(title)}</div><div class="pm">${esc(message)}</div>
+      ${mark ? `<span class="pmark"><span class="pmd">${LOGO}</span></span>` : ic ? `<span class="pdisc">${ic}</span>` : ""}<div class="pt">${esc(title)}</div><div class="pm">${msgLines(message)}</div>
       ${field ? `<input class="pfield" maxlength="${LIST_NAME_MAX + 5}" placeholder="e.g. Words for my essay" value="${esc(initial)}" autocapitalize="sentences" enterkeyhint="done"><div class="perr"></div>` : ""}
       <div class="pbtns"><button class="pbtn" data-press="0.94" data-a="stay">${esc(stay)}</button><button class="pbtn on ${danger ? "danger" : ""}" data-press="0.94" data-a="go">${esc(goLabel)}</button></div></div>`;
     document.body.appendChild(o);
@@ -470,7 +470,7 @@ const Lists = (() => {
         const off = (e) => { if (!m.contains(e.target)) { m.remove(); removeEventListener("pointerdown", off, true); } };
         setTimeout(() => addEventListener("pointerdown", off, true), 0);
         m.querySelector('[data-a="rename"]').onclick = () => { m.remove(); prompt({ icon: EDIT, title: "Rename list", message: "Give this list a new name.", field: (n) => (n.trim() === l.name ? null : nameProblem(n, l.id)), initial: l.name, stay: "Cancel", goLabel: "Save", onGo: (n) => { L.rename(l.id, n); drawChips(); } }); };
-        m.querySelector('[data-a="delete"]').onclick = () => { m.remove(); prompt({ title: `Delete “${l.name}”?`, message: "The list goes, but its words stay in the dictionary and in any other list or Saved words.", stay: "Keep", goLabel: "Delete", danger: true, onGo: () => { L.remove(l.id); listId = SAVED; listsPage(view, "saved"); } }); };
+        m.querySelector('[data-a="delete"]').onclick = () => { m.remove(); prompt({ title: `Delete “${l.name}”?`, message: "Only the list will be removed.\nIts words stay in the dictionary and in your other lists.", stay: "Keep", goLabel: "Delete", danger: true, onGo: () => { L.remove(l.id); listId = SAVED; listsPage(view, "saved"); } }); };
       };
     }
     drawChips(); drawPage(); wireMenu();
@@ -478,7 +478,7 @@ const Lists = (() => {
   // The friendly empty screen with the bookmark.
   function Search_empty(title, message) {
     return `<div class="empty2" style="padding-top:48px"><span class="disc"><span class="float">${ICONS.ic_bookmark_outline}</span></span>
-      <div class="t">${esc(title)}</div><div class="m">${esc(message)}</div><a class="eact" data-press="0.94" href="#/word/${wordOfTheDay().entry.id}?c=${wordOfTheDay().seed}&w=1">Explore today's word</a></div>`;
+      <div class="t">${esc(title)}</div><div class="m">${msgLines(message)}</div><a class="eact" data-press="0.94" href="#/word/${wordOfTheDay().entry.id}?c=${wordOfTheDay().seed}&w=1">Explore today's word</a></div>`;
   }
 
   // ---- Recent (grouped Today / Yesterday / Earlier) --------------------------

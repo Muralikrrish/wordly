@@ -32,6 +32,9 @@ const pos = (t) => POS[t] || (t.endsWith(" (slang)") ? (POS[t.slice(0, -8)] || t
 
 // ---- tiny helpers --------------------------------------------------------
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// A short centred message, one sentence a line: the first says the main thing,
+// the rest are smaller and softer. (Android MessageLines, ui/Common.kt.)
+const msgLines = (t) => String(t).split("\n").map((l) => `<span class="mln">${esc(l)}</span>`).join("");
 const go = (hash) => { location.hash = hash; };
 const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
@@ -738,8 +741,8 @@ addEventListener("pointerdown", (e) => {
   }, { passive: false });
 }
 
-// ---- long word previews in lists: 3 lines, a soft fade and an arrow -----
-// Every list row's preview (.wrow .g) shows its first 3 lines; a longer one
+// ---- long word previews in lists: 4 lines, a soft fade and an arrow -----
+// Every list row's preview (.wrow .g) shows its first 4 lines; a longer one
 // fades softly at the bottom. A tap anywhere on the row opens the word; only
 // the round arrow at its top right opens the whole preview in place (the rows
 // below glide down), and closes it again.
@@ -786,7 +789,7 @@ const Gist = (() => {
       g.style.maxHeight = g.scrollHeight + "px";   // from its full height...
       g.offsetHeight;                              // (layout now)
       g.classList.remove("gopen");
-      g.style.maxHeight = "";                      // ...back to 3 lines
+      g.style.maxHeight = "";                      // ...back to 4 lines
     }
     if (m) label(m, open);
   }

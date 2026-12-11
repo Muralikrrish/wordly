@@ -574,7 +574,7 @@ const Quiz = (() => {
       const keeps = s.mode === MODE_DAILY || s.mode === MODE_PRACTICE;
       kb && kb.blur();
       Lists.prompt({ icon: null, mark: true, title: "Leave this round?",
-        message: keeps ? "Your answers so far are saved, so you can pick up right where you left off." : "This replay isn't saved, so you'll start again from the first question.",
+        message: keeps ? "Your answers so far are saved.\nPick up where you left off anytime." : "This replay isn't saved.\nNext time starts from the first question.",
         stay: "Keep playing", goLabel: "Leave", onGo: () => exit() });
       return;
     }
@@ -922,10 +922,10 @@ const Quiz = (() => {
     el.className = "qres";
     const sentence = {
       daily: `You got ${score} of ${total} right in today's challenge.`,
-      retake: `You got ${score} of ${total} right this time. Your score for today stays ${sum.dailyResult ? sum.dailyResult.score : score}/${total}, from your first attempt.`,
-      practice: `You got ${score} of ${total} right. Missed ones come back in a few days.`,
-      preview: `You got ${score} of ${total} right in today's practice. Missed ones come back in a few days.`,
-      pretake: `You got ${score} of ${total} right this time. Today's practice score stays ${sum.practiceRight}/${sum.practiceAnswered}, from your first answers.`,
+      retake: `You got ${score} of ${total} right this time.\nYour score for today stays ${sum.dailyResult ? sum.dailyResult.score : score}/${total}, from your first attempt.`,
+      practice: `You got ${score} of ${total} right.\nMissed ones come back in a few days.`,
+      preview: `You got ${score} of ${total} right in today's practice.\nMissed ones come back in a few days.`,
+      pretake: `You got ${score} of ${total} right this time.\nToday's practice score stays ${sum.practiceRight}/${sum.practiceAnswered}, from your first answers.`,
     }[s.mode];
     const title = { daily: "Daily Challenge", retake: "Daily Challenge  ·  Retake", practice: "Practice round", preview: "Today's practice", pretake: "Practice  ·  Retake" }[s.mode];
     let buttons = "";
@@ -936,7 +936,7 @@ const Quiz = (() => {
     const daily = s.mode === MODE_DAILY || s.mode === MODE_RETAKE;
     el.innerHTML = `<div class="rscroll"><div class="rtop"><button class="icon-btn" aria-label="Close" data-close>${CLOSE}</button><span>${esc(title)}</span></div>
       <div class="rbody"><div style="height:12px"></div><div class="ring"><canvas></canvas><div class="rnum"><b>0</b><span>out of ${total}</span></div></div>
-      <div style="height:20px"></div><div class="rhead">${headline(score, total)}</div><div style="height:6px"></div><div class="rsent">${esc(sentence)}</div>
+      <div style="height:20px"></div><div class="rhead">${headline(score, total)}</div><div style="height:6px"></div><div class="rsent">${msgLines(sentence)}</div>
       <div style="height:10px"></div><div class="rpts">${pointsOf(s)} of ${total * 3} points</div><div style="height:18px"></div>
       <div class="rdots">${patternOf(s).match(/.{1,10}/g).map((row) => `<div>${[...row].map((c) => `<i style="background:${c === "1" ? RIGHT : WRONG}"></i>`).join("")}</div>`).join("")}</div>
       ${s.mode === MODE_DAILY && sum.streak > 0 ? `<div style="height:20px"></div><div class="spill"><span class="sfl">${flame(true, 30)}</span><span class="sroll"><span>${s.celebrateStreak ? Math.max(0, sum.streak - 1) : sum.streak}-day streak</span></span></div>` : ""}
@@ -1139,7 +1139,7 @@ const Quiz = (() => {
     view.querySelector("[data-back]").onclick = () => history.back();
     const host = view.querySelector(".qwords");
     if (!days.length) {
-      host.innerHTML = `<div class="empty"><h2>No words yet</h2>Words you answer in the Daily Challenge and Practice gather here, day by day, with how well you know each one.</div>`;
+      host.innerHTML = `<div class="empty"><h2>No words yet</h2>${msgLines("Words from your challenges gather here.\nYou'll see how well you know each one.")}</div>`;
       return;
     }
     const stats = wordStatsOn(day).map((x, i) => [x, i]).sort((a, b) => a[0].status - b[0].status || a[1] - b[1]).map((x) => x[0]);
