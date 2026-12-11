@@ -273,6 +273,7 @@ const SECTIONS = {
   "Persuasion toolkit": ["The words of rhetoric and argument", 6, "❝"],
   "Curiosities": ["Idioms, word stories, look-alikes and more", 4, "✦"],
   "Idioms by theme": ["Idioms sorted by what they're about", 9, "❞"],
+  "Lost words": ["Rare, forgotten words from dawn to midnight", 7, "☾"],
 };
 const COLOR = { gre: 1, ielts: 6, core: 9 };
 const GLYPH = { gre: "🎓︎", ielts: "✓", core: "Aa" };
@@ -294,6 +295,7 @@ const COL_SEED = {
   eponyms: 5, foreign: 8, idioms: 1, phrasal: 0, confused: 4, second: 2, stories: 7,
   idm_body: 0, idm_animals: 5, idm_food: 3, idm_money: 8, idm_sea: 6, idm_war: 1, idm_nature: 9,
   idm_games: 4, idm_secrets: 2, idm_talk: 7, idm_friends: 5, idm_work: 0, idm_time: 8, idm_trouble: 3, idm_success: 1,
+  lost_dawn: 6, lost_day: 3, lost_evening: 8, lost_night: 2,
 };
 const COL_ICON = {
   gre: "ic_col_gre", ielts: "ic_col_exam", core: "ic_col_book", virtues: "ic_col_star", flaws: "ic_col_warning",
@@ -306,6 +308,7 @@ const COL_ICON = {
   per_winning: "ic_col_people", idm_body: "ic_col_head", idm_money: "ic_col_money", idm_sea: "ic_col_globe",
   idm_war: "ic_col_warning", idm_games: "ic_col_badge", idm_secrets: "ic_col_mask", idm_talk: "ic_col_chat",
   idm_friends: "ic_col_people", idm_time: "ic_col_pulse", idm_success: "ic_col_star", idm_trouble: "ic_col_scales",
+  lost_dawn: "ic_col_bulb", lost_day: "ic_col_people", lost_evening: "ic_col_chat", lost_night: "ic_col_heart",
 };
 const colSeed = (id, fallback) => COL_SEED[id] ?? fallback;
 const colIcon = (id) => COL_ICON[id] || (id.startsWith("fam_") ? "ic_col_root" : id.startsWith("idm_") ? "ic_col_quote" : "ic_collections");
@@ -316,6 +319,7 @@ const SECTION = {
   "Persuasion toolkit": ["The words of rhetoric and argument", 5, "ic_col_chat"],
   "Curiosities": ["Idioms, word stories, look-alikes and more", 2, "ic_col_star"],
   "Idioms by theme": ["Idioms sorted by what they're about", 4, "ic_col_quote"],
+  "Lost words": ["Rare, forgotten words from dawn to midnight", 7, "ic_col_scroll"],
 };
 const OPEN_SECTION = "Exam prep";
 const icon = (name, cls = "") => `<span class="ico ${cls}">${ICONS[name] || ""}</span>`;
