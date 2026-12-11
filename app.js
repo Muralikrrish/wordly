@@ -744,7 +744,7 @@ addEventListener("pointerdown", (e) => {
 // ---- long word previews in lists: 4 lines, a soft fade and an arrow -----
 // Every list row's preview (.wrow .g) shows its first 4 lines; a longer one
 // fades softly at the bottom. A tap anywhere on the row opens the word; only
-// the round arrow at its top right opens the whole preview in place (the rows
+// the round arrow at its bottom right opens the whole preview in place (the rows
 // below glide down), and closes it again.
 // A preview left open stays open when you come back to the list.
 const Gist = (() => {
@@ -767,9 +767,8 @@ const Gist = (() => {
       m.innerHTML = `<i>${CHEV}</i>`;
       label(m, false);
       g.after(m);
-      g.parentElement.classList.add("gmored");
       if (opened.has(keyOf(g))) toggle(g, true);  // was left open: open at once
-    } else if (!over && m) { m.remove(); g.parentElement.classList.remove("gmored"); }
+    } else if (!over && m) m.remove();
   }
   function toggle(g, instant = false) {
     const open = !g.classList.contains("gopen");

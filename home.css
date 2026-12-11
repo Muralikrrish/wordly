@@ -173,22 +173,28 @@
 .hrow { display: block; padding: 0 6px; border-radius: 12px; }
 .hrow-wrap { border-bottom: 1px solid rgba(var(--ink-rgb),.14); }
 .wrow { padding: 11px 0; position: relative; }
-.wrow.gmored > div:first-child { padding-right: 36px; }
 .wrow .w { font: 400 18px Outfit, sans-serif; color: var(--ink); }
 .wrow .t { font: italic 400 13px Outfit, sans-serif; color: var(--accent); margin-left: 10px; }
 .wrow .g { font: 400 14.5px/20px Outfit, sans-serif; color: var(--muted); margin-top: 4px; overflow: hidden; max-height: 80px;
   transition: max-height .46s cubic-bezier(.22, 1, .36, 1), --gf .34s ease; }
 /* A long preview: its first 4 lines, softly fading out (never a cut "…").
-   A tap on the row opens the word; only the round arrow at its top right
-   opens the preview in place. (Android WordRow, ui/Common.kt.) */
+   A tap on the row opens the word; only the round arrow at its bottom right,
+   where the text trails off, opens the preview in place. (Android WordRow.) */
 @property --gf { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .wrow .g.gov { --gf: 22px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gf)), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gf)), transparent); }
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - var(--gf)), transparent),
+    linear-gradient(#000, #000) top / 100% calc(100% - var(--gf)) no-repeat,
+    linear-gradient(to right, #000 calc(100% - 75px), transparent calc(100% - 34px)) bottom / 100% var(--gf) no-repeat;
+  mask: linear-gradient(to bottom, #000 calc(100% - var(--gf)), transparent),
+    linear-gradient(#000, #000) top / 100% calc(100% - var(--gf)) no-repeat,
+    linear-gradient(to right, #000 calc(100% - 75px), transparent calc(100% - 34px)) bottom / 100% var(--gf) no-repeat;
+  -webkit-mask-composite: source-in, source-over; mask-composite: intersect, add; }
+/* Opened, the last line leaves the arrow its room. */
+.wrow .g.gov::after { content: ""; display: inline-block; width: 36px; height: 1px; }
 .wrow .g.gov.gopen { --gf: 0px; }
-.gmore { position: absolute; top: 0; right: -8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+.gmore { position: absolute; bottom: 0; right: -9px; width: 44px; height: 40px; display: flex; align-items: center; justify-content: center;
   color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; animation: gmoreIn .32s ease both; }
-.gmore i { position: relative; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.gmore i { position: relative; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .gmore i::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .11; }
 .gmore svg { position: relative; width: 20px; height: 20px; transition: transform .38s cubic-bezier(.34, 1.4, .5, 1); }
 .gmore.gopen svg { transform: rotate(180deg); }
