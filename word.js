@@ -125,7 +125,13 @@ const Word = (() => {
   // The file name is worked out from the word + spelling (tools/pack_audio.py
   // webname), so a tap plays at once with nothing to look up first.
   const pronOf = new Map();          // word (lower case) → its spelling, as pages load
-  const sayFile = (word, pron) => "data/say/" + word.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "__" + pron.replace(/[^A-Za-z0-9]+/g, "_") + ".mp3";
+  // Names that differ only in capitals (Digest DY-jest / dy-JEST) would be one file on
+  // Windows, so one of each pair gets a new name (tools/web_audio.py writes this list).
+  const SAYFIX = /*SAYFIX*/{"digest__dy_JEST":"digest__dy_JEST_2","discharge__dis_CHARJ":"discharge__dis_CHARJ_2","ferment__fur_MENT":"ferment__fur_MENT_2","import__im_PORT":"import__im_PORT_2","imprint__im_PRINT":"imprint__im_PRINT_2","incense__in_SENS":"incense__in_SENS_2","inlay__in_LAY":"inlay__in_LAY_2","interdict__in_tur_DIKT":"interdict__in_tur_DIKT_3","intern__in_TURN":"intern__in_TURN_2","intrigue__in_TREEG":"intrigue__in_TREEG_2","override__oh_vur_RYD":"override__oh_vur_RYD_3","pervert__pur_VURT":"pervert__pur_VURT_2","preload__pree_LOHD":"preload__pree_LOHD_2","purport__pur_PORT":"purport__pur_PORT_2","rethink__ree_THINGK":"rethink__ree_THINGK_2","rewrite__ree_RYT":"rewrite__ree_RYT_2","survey__sur_VAY":"survey__sur_VAY_2","torment__tor_MENT":"torment__tor_MENT_2","transfer__trans_FUR":"transfer__trans_FUR_2","transport__trans_PORT":"transport__trans_PORT_2","underground__uhn_dur_GROWND":"underground__uhn_dur_GROWND_3","uplift__uhp_LIFT":"uplift__uhp_LIFT_2"}/*END SAYFIX*/;
+  const sayFile = (word, pron) => {
+    const n = word.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "__" + pron.replace(/[^A-Za-z0-9]+/g, "_");
+    return "data/say/" + (SAYFIX[n] || n) + ".mp3";
+  };
   // Clips play through Web Audio, not an <audio> element: iPhone shows every
   // <audio> sound as "Now Playing" in the Dynamic Island / lock screen, but not
   // these. The session type "playback" keeps them audible with the silent switch
