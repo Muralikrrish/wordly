@@ -446,10 +446,60 @@ const Word = (() => {
     }).join("");
   }
 
+  // ---- while a definition is on its way ------------------------------------
+  // The word's letters ripple, jumble and slide back into place over soft
+  // shimmering lines, with something curious to read (as in the app:
+  // DefinitionLoading.kt). It waits a beat, so a quick load never flashes it.
+  const FACTS = ["The dot over an “i” is called a tittle.", "“Goodbye” began as “God be with you”.",
+    "“Bookkeeper” has three double letters in a row.", "Take away the last four letters of “queue” and it still sounds the same.",
+    "“Alphabet” comes from the first two Greek letters, alpha and beta.", "“Muscle” comes from the Latin for “little mouse”.",
+    "A sentence that uses every letter of the alphabet is called a pangram.", "“Dreamt” is one of the very few common words that end in “mt”.",
+    "“Nickname” was once “an eke name”, meaning an extra name.", "“Rhythms” has no a, e, i, o or u.",
+    "“E” is the letter English uses most.", "A word that reads the same backwards, like “level”, is a palindrome."];
+
+  function loadingBody(e) {
+    const parts = e.word.split(/[ -]/).map((p) => p.replace(/[^\p{L}]/gu, "")).filter((p) => p.length > 1 && p.length < 12);
+    const word = (parts.sort((a, b) => b.length - a.length)[0] || "Wordly").toUpperCase();
+    const n = word.length;
+    const order = shuffleArr([...word].map((_, i) => i)), to = [];
+    order.forEach((k, i) => { to[k] = order[(i + 1) % n]; });
+    const tiles = [...word].map((c, i) => `<i style="--k:${to[i] - i};--n:${n};--lift:${(to[i] > i ? -1 : 1) * Math.min(20, 5 * Math.abs(to[i] - i) + 6)}px;--tilt:${i % 2 ? -9 : 9}deg"><b style="animation-delay:${(i * 0.0924).toFixed(3)}s">${esc(c)}</b></i>`).join("");
+    return `<div class="dloadwrap">${e.preview ? `<div class="dprose intro"><p>${esc(e.preview)}</p></div><div style="height:34px"></div>` : `<div style="height:22px"></div>`}
+      <div class="dload" role="status" aria-label="Loading the full definition"><div class="dltiles" style="--n:${n}">${tiles}</div>
+      <div class="fact"></div><div class="bars"><u></u><u></u><u></u><u></u><u></u></div></div></div>`;
+  }
+  function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /** Changes the line under the letters every few seconds; returns a stop. */
+  function runLoading(box) {
+    if (!box) return null;
+    const el = box.querySelector(".fact"), facts = shuffleArr([...FACTS]);
+    let n = 0, timer = 0;
+    const show = (html) => {
+      const first = !el.innerHTML;
+      const put = () => { el.innerHTML = html; el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "ease-out" }); };
+      if (first) put(); else el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 220 }).onfinish = put;
+    };
+    const step = () => {
+      if (!el.isConnected) return;
+      if (navigator.onLine === false) { if (n !== -1) show("You're offline. The full definition will appear here as soon as you're connected."); n = -1; timer = setTimeout(step, 1500); return; }
+      if (n <= 0) { show("Bringing you the full definition…"); n = 1; timer = setTimeout(step, 1600); return; }
+      show(`<small>DID YOU KNOW?</small>${esc(facts[n++ % facts.length])}`); timer = setTimeout(step, 4600);
+    };
+    step();
+    return () => clearTimeout(timer);
+  }
+
   // ---- the page ------------------------------------------------------------
   const CHEV = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>`;
 
-  async function render(view, id, seed, { wotd = false, returning = false } = {}) {
+  /** Builds the page; done once it can be shown (a definition still on its way
+      fills in afterwards, so the page never waits long to open). */
+  function render(view, id, seed, opts) {
+    return new Promise((ready, fail) => build(view, id, seed, opts, ready).then(ready, fail));
+  }
+
+  async function build(view, id, seed, { wotd = false, returning = false } = {}, ready) {
     const e = data.byId.get(id);
     if (!e) return notFound();
     seed = seed ?? randomSeed();
@@ -482,7 +532,7 @@ const Word = (() => {
         <div class="fold f-pos" style="height:30px"><div class="pos">${pos(e.type)}</div></div>
         ${headPron ? `<div class="fold f-pron" style="height:44px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="#fff" stroke="none"/></svg></button></div></div>` : ""}
         <div class="tail"></div></div></header>
-      <div class="wp-body"><div class="top-space"></div><div class="body-in"><div class="loading">…</div></div></div></div>`;
+      <div class="wp-body"><div class="top-space"></div><div class="body-in">${defNow ? "" : loadingBody(e)}</div></div></div>`;
     const head = view.querySelector(".wp-head");
     const body = view.querySelector(".wp-body");
     const wordEl = view.querySelector(".word");
@@ -548,10 +598,22 @@ const Word = (() => {
     view.appendChild(t);
     view.cleanup = () => { removeEventListener("scroll", onScroll); t.cleanup(); document.querySelector(".savednote")?.remove(); view.dispatchEvent(new Event("wp-clean")); };
 
-    const def = await defP;
+    const waited = !defNow;
+    if (waited) ready();
+    const stopFacts = waited ? runLoading(view.querySelector(".dload")) : null;
+    let def = await defP;
     const bodyIn = view.querySelector(".body-in");
-    if (!bodyIn) return;
-    if (!def) { bodyIn.innerHTML = `<div class="empty">Couldn't load this word. Check your connection and try again.</div>`; return; }
+    // No connection, or it dropped: keep trying for as long as the page is open.
+    for (let wait = 1500; !def && bodyIn && bodyIn.isConnected; wait = Math.min(wait * 2, 8000)) {
+      await new Promise((r) => { const t = setTimeout(done, wait); function done() { clearTimeout(t); removeEventListener("online", done); r(); } addEventListener("online", done); });
+      if (bodyIn.isConnected) def = await definition(id).catch(() => null);
+    }
+    stopFacts?.();
+    if (!bodyIn || !bodyIn.isConnected || !def) return;
+    if (waited) {
+      await bodyIn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished.catch(() => {});
+      bodyIn.getAnimations().forEach((a) => a.cancel());
+    }
     const [intro, sections, pron] = def;
     if (pron) pronOf.set(e.word.toLowerCase(), pron);
     const ex = (await exP) || { stories: {}, mixups: [], families: [] };
