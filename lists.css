@@ -44,10 +44,7 @@ h1.bigt { margin: 0; padding: 4px 22px 8px; font: 600 30px/36px Outfit, sans-ser
 .spill .die { display: inline-block; width: 14px; height: 14px; }
 .spill .die svg { display: block; }
 .lhead { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 24px 4px; font: 600 14px Outfit, sans-serif; letter-spacing: 1px; color: var(--accent); }
-.crow2 { padding: 0 14px; }
-.clink { display: block; padding: 0 10px; border-radius: 14px; }
-.clink:active { background: rgba(var(--ink-rgb),.06); }
-.cdiv { height: 1px; margin: 0 10px; background: rgba(var(--ink-rgb),.10); }
+.crow2 { padding: 6px 16px; }
 
 /* word families */
 .fsearch { display: flex; align-items: center; height: 52px; margin: 2px 20px 6px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--surface); }
@@ -91,10 +88,20 @@ h1.bigt { margin: 0; padding: 4px 22px 8px; font: 600 30px/36px Outfit, sans-ser
 .sbtn { width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0; background: #E5484D; color: #fff;
   display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(.6); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sbtn svg { width: 22px; height: 22px; display: block; }
-.sfg { display: block; position: relative; background: var(--bg); padding: 0 20px; touch-action: pan-y; }
-.sdiv { height: 1px; background: rgba(var(--ink-rgb),.10); }
+.sfg { display: block; position: relative; padding: 6px 16px; touch-action: pan-y; }
 .shint { text-align: center; padding-top: 18px; font: 400 13px Outfit, sans-serif; color: rgba(var(--muted-rgb),.7); }
-.dlabel { padding: 20px 20px 2px; font: 600 13.5px Outfit, sans-serif; letter-spacing: 1.2px; color: var(--accent); }
+.dlabel { display: flex; align-items: center; gap: 14px; padding: 16px 22px 6px; font: 600 17px Outfit, sans-serif; color: var(--ink); }
+.dlabel::after { content: ""; flex: 1; height: 1px; background: rgba(var(--ink-rgb),.14); }
+/* The soft wash of colour at the top of Recent and My lists: it stays put behind the
+   words as they scroll; the sticky bar and the status-bar strip carry the same wash. */
+:root { --glow: radial-gradient(circle 300px at 0 20px, rgba(85,70,165,.50), transparent), radial-gradient(circle 220px at 55% 0, rgba(132,65,104,.34), transparent), radial-gradient(circle 270px at 100% 70px, rgba(36,112,109,.50), transparent); }
+:root[data-theme="light"] { --glow: radial-gradient(circle 300px at 0 20px, rgba(205,197,244,.85), transparent), radial-gradient(circle 220px at 55% 0, rgba(243,203,221,.75), transparent), radial-gradient(circle 270px at 100% 70px, rgba(188,228,216,.9), transparent); }
+.lglow { position: fixed; left: 0; right: 0; top: 0; height: 420px; pointer-events: none; background: var(--glow); }
+.lglow ~ .subbar { background: var(--glow), var(--bg); }
+.lglow ~ .bigt, .lglow ~ .lpage, .lglow ~ .lchips { position: relative; }
+.lglow ~ .lpage.lold { position: absolute; }
+body:has(.lglow)::before { background: var(--glow), var(--bg); }
+@media (min-width: 641px) { .lglow ~ .subbar { background-attachment: fixed; } }
 .undo { position: fixed; left: 50%; bottom: calc(22px + var(--bottom)); z-index: 40; transform: translateX(-50%); display: flex; align-items: center;
   padding: 0 6px 0 22px; border-radius: 999px; background: var(--surface); border: 1px solid rgba(var(--ink-rgb),.10); box-shadow: 0 8px 24px rgba(0,0,0,.45);
   overflow: hidden; white-space: nowrap; }

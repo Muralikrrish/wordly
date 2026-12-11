@@ -60,7 +60,7 @@ const Lists = (() => {
   // A list's colour (WordLists.kt listColor): Saved words = the accent; a list
   // = its palette hue's soft stop; the Wishlist a fixed hue.
   const SAVED = 0, WISH = -2;
-  const listColor = (id) => (id === SAVED ? "#93C2D8" : PALETTE[((id === WISH ? 5 : id * 3) % 10 + 10) % 10][0]);
+  const listColor = (id) => (id === SAVED ? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#93C2D8" : PALETTE[((id === WISH ? 5 : id * 3) % 10 + 10) % 10][0]);
   const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const onFill = (hex) => (lum(hex) > 0.45 ? "#14171C" : "#fff");
   const wordCount = (n) => (n === 1 ? "1 word" : `${n} words`);
@@ -73,14 +73,13 @@ const Lists = (() => {
   // tapping Shuffle (as in the app).
   const shuffles = new Map();
 
-  function collectionRow(e, root) {
+  function collectionRow(e, seed, root) {
     let w = esc(e.word);
     if (root) {
       const at = e.word.toLowerCase().indexOf(root);
       if (at >= 0) w = `<span class="dim">${esc(e.word.slice(0, at))}<b>${esc(e.word.slice(at, at + root.length))}</b>${esc(e.word.slice(at + root.length))}</span>`;
     }
-    return `<div class="crow2"><a class="clink" data-press="0.97" href="#/word/${e.id}"><div class="wrow"><div><span class="w">${w}</span><span class="t">${pos(e.type)}</span></div>
-      <div class="g g3">${esc(e.preview || "")}</div></div></a><div class="cdiv"></div></div>`;
+    return `<div class="crow2">${Cards.html(e, seed, w)}</div>`;
   }
 
   async function collection(view, c, { seed, icon: iconName, family = null, returning = false }) {
@@ -127,13 +126,14 @@ const Lists = (() => {
       if (c.keepOrder) rows = c.items.map((i) => data.byId.get(i)).filter(Boolean);
       const lettered = !c.keepOrder && rows.length >= 40 && sort !== "Shuffle";
       let html = "", letter = null;
+      const colours = Cards.seeds(rows.map((e) => e.id));
       rows.forEach((e) => {
         if (lettered) {
           const ch = e.word.normalize("NFD")[0];
           const L1 = /\p{L}/u.test(ch) ? ch.toUpperCase() : "#";
           if (L1 !== letter) { letter = L1; html += `<div class="lhead">${esc(letter)}</div>`; }
         }
-        html += collectionRow(e, family ? rootIn(e.word) : null);
+        html += collectionRow(e, colours.get(e.id), family ? rootIn(e.word) : null);
       });
       out.innerHTML = html;
       view.querySelectorAll(".spill").forEach((p) => p.classList.toggle("on", p.dataset.s === sort));
@@ -360,9 +360,9 @@ const Lists = (() => {
       });
     });
   }
+  const colours = new Map();      // the words' card colours, kept while the app is open
   const swipeRow = (e) => `<div class="srow" data-id="${e.id}"><div class="sbg"><button class="sbtn" aria-label="Remove ${esc(e.word)}">${ICONS.ic_trash}</button></div>
-    <a class="sfg" href="#/word/${e.id}"><div class="wrow"><div><span class="w">${esc(e.word)}</span><span class="t">${pos(e.type)}</span></div>
-    <div class="g g3">${esc(e.preview || "")}</div></div><div class="sdiv"></div></a></div>`;
+    <div class="sfg">${Cards.html(e, colours.get(e.id))}</div></div>`;
 
   // The Undo pill: slides up from the bottom; a bar counts down 4.5 s.
   function undoPill(host, word, onUndo) {
@@ -384,7 +384,7 @@ const Lists = (() => {
     else if (tab && /^\d+$/.test(tab)) listId = Number(tab);
     else if (tab === "saved") listId = SAVED;
     const own = L.lists().find((l) => l.id === listId);
-    view.innerHTML = `${subBar("My lists", `<span class="lmenu-slot">${own ? `<button class="icon-btn" id="lmenu" aria-label="List options">${MORE}</button>` : ""}</span>`)}
+    view.innerHTML = `<div class="lglow"></div>${subBar("My lists", `<span class="lmenu-slot">${own ? `<button class="icon-btn" id="lmenu" aria-label="List options">${MORE}</button>` : ""}</span>`)}
       <div class="lchips"></div><div class="lpage"></div>`;
     wireBack(view);
     const chips = view.querySelector(".lchips"), page = view.querySelector(".lpage");
@@ -414,6 +414,7 @@ const Lists = (() => {
           listId === SAVED ? "Tap the bookmark on any word to keep it here for later." : `Open any word, tap its bookmark and pick “${name}” to add it here.`);
         return;
       }
+      Cards.seeds(rows.map((r) => r.e.id), colours);
       page.innerHTML = `<div class="seg"><button data-n="1" class="${newestFirst ? "on" : ""}">${newestFirst ? `<span class="ck">${CHECK}</span>` : ""}Newest</button><button data-n="0" class="${newestFirst ? "" : "on"}">${newestFirst ? "" : `<span class="ck">${CHECK}</span>`}Alphabetical</button></div>
         <div class="srows">${rows.map((r) => swipeRow(r.e)).join("")}</div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
       page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { newestFirst = b.dataset.n === "1"; store.set("savedNewestFirst", newestFirst); drawPage(); }));
@@ -484,7 +485,7 @@ const Lists = (() => {
   // ---- Recent (grouped Today / Yesterday / Earlier) --------------------------
   function recentPage(view) {
     const rows = recent().map((r) => ({ ...r, e: data.byId.get(r.id) })).filter((r) => r.e);
-    view.innerHTML = `${subBar("Recent")}<div class="lpage"></div>`;
+    view.innerHTML = `<div class="lglow"></div>${subBar("Recent")}<div class="lpage"></div>`;
     wireBack(view);
     const page = view.querySelector(".lpage");
     if (!rows.length) {
@@ -494,7 +495,8 @@ const Lists = (() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const label = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); const n = Math.round((today - d) / 86400000); return n === 0 ? "Today" : n === 1 ? "Yesterday" : "Earlier"; };
     let html = "", last = null;
-    for (const r of rows) { const l = label(r.ts); if (l !== last) { html += `<div class="dlabel">${l.toUpperCase()}</div>`; last = l; } html += swipeRow(r.e); }
+    Cards.seeds(rows.map((r) => r.e.id), colours);
+    for (const r of rows) { const l = label(r.ts); if (l !== last) { html += `<div class="dlabel">${l}</div>`; last = l; } html += swipeRow(r.e); }
     page.innerHTML = `<div class="srows">${html}</div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
     page.querySelectorAll(".srow").forEach((r) => swipeable(r, () => {
       const e = data.byId.get(Number(r.dataset.id));

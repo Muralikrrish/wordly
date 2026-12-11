@@ -446,6 +446,56 @@ const Word = (() => {
     }).join("");
   }
 
+  // ---- "Inside the word": the word taken apart (Android: ui/InsideCard.kt) ----
+  // The card, from the word's file (tools/build_web.py): t tiles [piece, meaning],
+  // l the literal meaning, p paragraphs, r a row per piece: [tile, spelling,
+  // meaning, [[entry id, "auto|graph|", line]], family id].
+  // Each piece has its own colour: the page's, then three that stand well apart from it.
+  const MATES = [[2, 4, 6], [7, 4, 8], [4, 0, 6], [1, 5, 8], [1, 7, 9], [8, 4, 1], [2, 8, 4], [1, 4, 9], [5, 1, 3], [2, 5, 1]];
+  // …as the piece's letters: the full colour on the cream page, its bright twin on the dark one.
+  const BRIGHT = ["#4FC3BB", "#6FA0F0", "#9A8BF5", "#CE7FD4", "#F0809F", "#F2896C", "#E8A44A", "#D3B13F", "#83C566", "#54C495"];
+  function insideCard(c, e, seed, still) {
+    seed = ((seed % 10) + 10) % 10;
+    const n = c.t.length, cols = [seed, ...MATES[seed]].slice(0, n);
+    const rgb = cols.map((k) => Settings.isDark() ? BRIGHT[k] : PALETTE[k][0]);
+    const rich = (t) => esc(t).replace(/\{(\d):([^{}]+)\}/g, (_, k, x) => `<b class="pc" style="color:${rgb[k - 1]}">${x}</b>`)
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    const small = (t) => esc(t).replace(/\*([^*]+)\*/g, "<u>$1</u>");
+    const mids = cols.map((k) => PALETTE[k]);
+    const blend = n === 1 ? gradient(seed) : `linear-gradient(100deg, ${mids.map((p, i) => `${p[0]} ${Math.round((100 * i) / (n - 1))}%`).join(", ")})`;
+    const rows = c.r.map(([k, show, meaning, items, fam]) => `<div class="inlead"><span class="inpill" style="--c:${rgb[k]}">${esc(show)}</span><span>means <b style="color:${rgb[k]}">${esc(meaning)}</b> here too</span></div>
+      <div class="inrow">${items.map(([id, parts, line]) => { const [a, b, z] = parts.split("|"); return `<a class="incard sheen" data-press="0.96" href="#/word/${id}?c=${cols[k]}" style="background:${gradient(cols[k])}"><span class="inw">${esc(a)}<b>${esc(b)}</b>${esc(z || "")}</span><span class="inm">${small(line)}</span></a>`; }).join("")}
+        ${fam ? `<a class="incard inall" data-press="0.96" href="#/family/${fam}" style="--c:${rgb[k]}"><span>See the whole family</span><span class="ar">→</span></a>` : ""}</div>`).join("");
+    return `<div class="wcard inside${still ? " go still" : ""}" data-n="${n}" data-cols="${rgb.join("|")}"><div class="hd"><span class="disc">${icon("ic_col_root")}</span><span class="kk">INSIDE THE WORD</span></div>
+      <div class="intiles n${n}">${c.t.map(([p, m], i) => `<div class="intile" style="--c:${rgb[i]};--i:${i}"><b>${esc(p)}</b><i></i><span>${esc(m)}</span></div>`).join("")}</div>
+      <svg class="inlines" height="38" aria-hidden="true"></svg>
+      <div class="inword"><div class="sheen" style="background:${blend};--glow:${rgb[0]}"><b>${esc(e.word.toLowerCase())}</b><span>${esc(c.l)}</span></div></div>
+      <div class="intext">${c.p.map((p) => `<p>${rich(p)}</p>`).join("")}</div>${rows}</div>`;
+  }
+  // The lines from the tiles down to the word: drawn to fit the card's width,
+  // and drawing themselves the first time the card is seen.
+  function runInside(box) {
+    const svg = box.querySelector(".inlines"), n = Number(box.dataset.n), cols = box.dataset.cols.split("|");
+    const draw = () => {
+      const w = svg.clientWidth, h = 38;
+      if (!w) return;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.innerHTML = cols.map((c, i) => {
+        const x = ((i + 0.5) / n) * w, m = w / 2;
+        return `<linearGradient id="ing${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${h}"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${cols[0]}"/></linearGradient>
+          <path pathLength="1" d="M${x} 1 C${x} ${h * 0.62} ${m + 0.01} ${h * 0.38} ${m + 0.01} ${h}" stroke="url(#ing${i})"/>`;
+      }).join("");
+    };
+    draw();
+    new ResizeObserver(draw).observe(svg);
+    // Each coloured card glints once, when it first comes on the screen (as the home's cards do).
+    const glint = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { glint.unobserve(x.target); x.target.classList.add("on"); } }), { threshold: 0.4 });
+    box.querySelectorAll(".sheen").forEach((x) => glint.observe(x));
+    if (box.classList.contains("go")) return;
+    const seen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { seen.disconnect(); box.classList.add("go"); } }, { rootMargin: "0px 0px -18% 0px" });
+    seen.observe(box.querySelector(".inword"));
+  }
+
   // ---- while a definition is on its way ------------------------------------
   // The word's letters ripple, jumble and slide back into place over soft
   // shimmering lines, with something curious to read (as in the app:
@@ -615,15 +665,15 @@ const Word = (() => {
       await bodyIn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished.catch(() => {});
       bodyIn.getAnimations().forEach((a) => a.cancel());
     }
-    const [intro, sections, pron] = def;
+    const [intro, sections, pron, inside] = def;
     if (pron) pronOf.set(e.word.toLowerCase(), pron);
     const ex = (await exP) || { stories: {}, mixups: [], families: [] };
     const story = ex.stories[id];
     const mixes = ex.mixups.filter((m) => m.items.some(([eid]) => eid === id));
     const fams = ex.families.filter((f) => f.items.includes(id));
-    const hasAfter = story || mixes.length || fams.length;
+    const hasAfter = story || mixes.length || fams.length || inside;
     bodyIn.innerHTML = `${pron && !headPron ? `<div class="sayit" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(pron)}</span></div>` : ""}${intro ? `<div class="dprose intro">${intro}</div><div style="height:${(Settings.paraGap() + 18).toFixed(1)}px"></div>` : ""}
-      ${hasAfter ? `<div class="after">${story ? storyCard(story) : ""}${mixCard(mixes, id)}${familyCards(fams, id)}</div><div style="height:22px"></div>` : ""}
+      ${hasAfter ? `<div class="after">${story ? storyCard(story) : ""}${mixCard(mixes, id)}${inside ? insideCard(inside, e, seed, !animate) : familyCards(fams, id)}</div><div style="height:22px"></div>` : ""}
       <div class="secs">${sections.map(([h], i) => `<div class="sec2" data-i="${i}"><div class="shd" data-press="0.975"><span class="sico">${icon(sectionIcon(h))}</span>
         <span class="title">${esc(h)}</span><span class="chev">${CHEV}</span></div><div class="body"></div></div>`).join("")}</div>
       <div class="dfoot"><div class="orn"><i></i><b></b><i></i></div><br>
@@ -641,6 +691,8 @@ const Word = (() => {
       if (animate) say.animate([{ opacity: 0, transform: "translate3d(0, 8px, 0)" }, { opacity: 1, transform: "none" }],
         { duration: 420, delay: 60, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "backwards" });
     }
+
+    if (inside) runInside(bodyIn.querySelector(".inside"));
 
     // The cascade: the opening's lines, then the cards, then each section card.
     if (animate) {

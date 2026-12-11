@@ -14,16 +14,16 @@
   background-image: linear-gradient(to bottom right,
     transparent 36%, rgba(255,255,255, calc(var(--s) * 0.4)) 43%, rgba(255,255,255, var(--s)) 50%,
     rgba(255,255,255, calc(var(--s) * 0.4)) 57%, transparent 64%);
-  background-size: 300% 300%; background-position: 50% 50%; background-repeat: no-repeat;
   will-change: transform; animation: sheen 8.5s linear infinite;
 }
 /* One glint as a card first appears, then still (Sheen.kt). */
 .sheen::before { animation: sheen 3.8s linear 450ms 1 both; }
 .sheen.soft::before { --s: 0.07; }
 .sheen > * { position: relative; z-index: 1; }
-/* The glow band sits in the middle of a card-sized layer that slides corner to corner
+/* The glow band sits in the middle of a card-sized layer, stretched three times over so its
+   edges never show inside the card, that slides corner to corner
    (a moved layer, not a repainted gradient: no paint work while it runs). */
-@keyframes sheen { 0% { transform: translate3d(-100%, -100%, 0); } 100% { transform: translate3d(100%, 100%, 0); } }
+@keyframes sheen { 0% { transform: translate3d(-100%, -100%, 0) scale(3); } 100% { transform: translate3d(100%, 100%, 0) scale(3); } }
 
 /* The flowing wordmark: a closed 17-colour wheel repeating end to end, moving
    one way forever — one turn every 17 s (shared clock: see Motion.syncFlow). */
@@ -169,9 +169,32 @@
 .banner .open svg { width: 20px; height: 20px; }
 
 /* home list rows (WordRow) */
-.hrows { padding: 0 20px; }
-.hrow { display: block; padding: 0 6px; border-radius: 12px; }
-.hrow-wrap { border-bottom: 1px solid rgba(var(--ink-rgb),.14); }
+.hrows { padding: 4px 18px 0; }
+.hrow-wrap { padding: 6px 0; }
+/* A word in a list as its own soft-coloured card (ColorCards.kt). */
+.lcard { display: block; border-radius: 24px; padding: 4px 17px 3px 19px; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 0 0 1px var(--ce); -webkit-user-drag: none; }
+.lcard .lch { display: flex; align-items: center; gap: 10px; }
+.lcard .lct { flex: 1; min-width: 0; }
+.lcard .lcw { display: flex; align-items: baseline; }
+.lcard .wrow .w { font: 600 21px/25px Outfit, sans-serif; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lcard .wrow .t { font-size: 14px; color: var(--ca); white-space: nowrap; }
+.lcard .lcp { font: 400 14px/18px Outfit, sans-serif; letter-spacing: .2px; margin-top: 1px; color: rgba(var(--ink-rgb),.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcard .lcp b { font-weight: 600; color: var(--ink); }
+.lcard .lcp i { font-style: normal; opacity: .5; }
+
+.lcard .wrow .g { margin-top: 8px; }
+.lcard .wrow .gmore { color: var(--ca); }
+.lcard .wrow .gmore i::before { opacity: .13; }
+.lcs { flex: none; width: 41px; height: 41px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.28); position: relative; -webkit-tap-highlight-color: transparent; transition: transform .18s; }
+.lcs:not(.q)::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }   /* a larger touch area */
+.lcs:not(.q):active { transform: scale(.88); }
+.lcs .spk { width: 20px; height: 20px; }
+.lcs.q { font: 600 25px/1 Outfit, sans-serif; padding-top: 10px; }
+.lcs.talk .w1 { animation: sayw 700ms linear infinite; }
+.lcs.talk .w2 { animation: sayw 700ms linear -525ms infinite; }
+.lcard.sheen:not(.on)::before { animation: none; transform: translate3d(-100%, -100%, 0) scale(3); }
+.lcard.sheen::before { --s: .08; }
+:root[data-theme="light"] .lcard.sheen::before { --s: .45; }
 .wrow { padding: 11px 0; position: relative; }
 .wrow .w { font: 400 18px Outfit, sans-serif; color: var(--ink); }
 .wrow .t { font: italic 400 13px Outfit, sans-serif; color: var(--accent); margin-left: 10px; }

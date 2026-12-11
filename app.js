@@ -432,10 +432,70 @@ function bgIcons() {
   }).join("")}</div>`;
 }
 
-function wordRow(e) {
-  return `<div class="wrow"><div><span class="w">${esc(e.word)}</span><span class="t">${pos(e.type)}</span></div>
-    <div class="g">${esc(e.preview || "")}</div></div>`;
-}
+// A word in a list as its own soft-coloured card (ColorCards.kt): the word and
+// its type, how it is said, the start of its meaning, and a round speaker to
+// hear it. The word's page opens in the card's colour.
+const Cards = (() => {
+  const BRIGHT = ["#4FC3BB", "#6FA0F0", "#9A8BF5", "#CE7FD4", "#F0809F", "#F2896C", "#E8A44A", "#D3B13F", "#83C566", "#54C495"];
+  const own = (id) => (((id % 1009) * 37) % 101) % 10;
+  /* Which colour each word of a list wears: kept in `map` once given (removing a
+     word never repaints the others), and never the hue group of the two cards before it. */
+  function seeds(ids, map = new Map()) {
+    ids.forEach((id, i) => {
+      if (map.has(id)) return;
+      const near = (...at) => at.map((d) => ids[i + d]).filter((x) => map.has(x)).map((x) => family(map.get(x)));
+      const want = own(id), all = Array.from({ length: 10 }, (_, k) => (want + k * 3) % 10);
+      const free = (set) => all.find((c) => !set.includes(family(c)));
+      map.set(id, free(near(-2, -1, 1, 2)) ?? free(near(-1, 1)) ?? want);
+    });
+    return map;
+  }
+  function tint(seed) {
+    const page = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#13171B";
+    const [soft, mid] = PALETTE[seed];
+    return Settings.isDark()
+      ? `--c1:${lerpHex(page, soft, 0.52)};--c2:${lerpHex(page, soft, 0.20)};--ce:${lerpHex(page, soft, 0.82)};--ca:${BRIGHT[seed]}`
+      : `--c1:${lerpHex(page, soft, 0.15)};--c2:${lerpHex(lerpHex(page, "#FFFFFF", 0.4), soft, 0.04)};--ce:${lerpHex(page, soft, 0.30)};--ca:${mid}`;
+  }
+  function html(e, seed, wordHtml = esc(e.word)) {
+    const phrase = e.word.includes(" ") || /^(idm|phr|exp)/.test(e.type);
+    return `<a class="lcard sheen" data-press="0.98" draggable="false" href="#/word/${e.id}?c=${seed}" style="${tint(seed)}"><div class="wrow">
+      <div class="lch"><div class="lct"><div class="lcw"><span class="w">${wordHtml}</span><span class="t">${pos(e.type)}</span></div>${phrase ? "" : `<div class="lcp" data-i="${e.id}">&nbsp;</div>`}</div>
+        ${phrase ? `<span class="lcs q" aria-hidden="true" style="background:${gradient(seed)}">“”</span>`
+      : `<span class="lcs" role="button" aria-label="Hear ${esc(e.word)}" data-w="${esc(e.word)}" data-i="${e.id}" style="background:${gradient(seed)}">${Word.SPEAKER}</span>`}</div>
+      <div class="g">${esc(e.preview || "")}</div></div></a>`;
+  }
+  const pronOf = async (id) => { try { const d = await definition(id); return (d && d[2]) || null; } catch (_) { return null; } };
+  // As a card comes into view it glints once and learns how its word is said
+  // (that lives in the word's own file, so the word also opens at once).
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((x) => {
+    const card = x.target;
+    card.seen = x.isIntersecting;
+    if (!x.isIntersecting) return;
+    card.classList.add("on");
+    setTimeout(async () => {
+      const slot = card.querySelector(".lcp");
+      if (!card.seen || !card.isConnected || !slot || slot.dataset.ok) return;
+      slot.dataset.ok = "1";
+      const pron = await pronOf(Number(slot.dataset.i));
+      if (pron) slot.innerHTML = Word.sayItHtml(pron); else slot.remove();
+    }, 140);
+  }), { rootMargin: "60px" }) : null;
+  const watch = (root) => root.querySelectorAll?.(".lcard:not([data-io])").forEach((c) => { c.dataset.io = "1"; if (io) io.observe(c); else c.classList.add("on"); });
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n)))).observe(document.body, { childList: true, subtree: true });
+  // The speaker says the word; the rest of the card opens it.
+  let talking = null;
+  Word.speech.listeners.add(() => talking?.classList.toggle("talk", Word.speech.preparing || Word.speech.speaking));
+  addEventListener("click", async (ev) => {
+    const b = ev.target.closest && ev.target.closest(".lcs[data-w]");
+    if (!b || ev.defaultPrevented) return;
+    ev.preventDefault(); ev.stopPropagation();
+    talking?.classList.remove("talk");
+    talking = b;
+    Word.speak(b.dataset.w, await pronOf(Number(b.dataset.i)));
+  });
+  return { seeds, html };
+})();
 
 function collectionCard(c, fallbackSeed) {
   return `<a class="ccard sheen soft" data-press href="#/collection/${c.id}" style="background:${gradient(colSeed(c.id, fallbackSeed))}">
@@ -507,7 +567,7 @@ async function home(view, opts = {}) {
       ${groups.map((g, i) => { const [blurb, s, ic] = SECTION[g] || ["Word collections", i, "ic_collections"];
         return sectionCard(g, blurb, s, ic, `#/section/${encodeURIComponent(g)}`); }).join("")}</div>
       ${recents.length ? `<div class="home-head" data-r style="padding-bottom:2px"><h2>Recent searches</h2><a class="see" href="#/lists/recent">See all</a></div>
-        <div class="hrows">${recents.map((e) => `<div class="hrow-wrap" data-r><a class="hrow" href="#/word/${e.id}">${wordRow(e)}</a></div>`).join("")}</div>` : ""}
+        <div class="hrows">${recents.map((e) => `<div class="hrow-wrap" data-r>${Cards.html(e, Cards.seeds(recents.map((r) => r.id)).get(e.id))}</div>`).join("")}</div>` : ""}
       <div class="home-bottom"></div>
     </div>`;
   view.querySelectorAll(".wm").forEach(Motion.syncFlow);
