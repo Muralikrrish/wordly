@@ -721,8 +721,8 @@ addEventListener("pointerdown", (e) => {
   addEventListener("touchstart", (e) => {
     // Links, buttons and the word page's tray buttons (Safari also held back
     // the tray's Back while a definition was still revealing).
-    // (A long word preview's own tap opens the preview in place instead.)
-    const a = e.touches.length === 1 && e.target.closest && !e.target.closest(".g.gov, .gmore")
+    // (A long preview's round arrow opens it in place instead.)
+    const a = e.touches.length === 1 && e.target.closest && !e.target.closest(".gmore")
       && e.target.closest('a[href^="#/"], button, [role="button"], .tray2 .slot');
     t0 = a && performance.now() - lastScroll > 120
       ? { a, x: e.touches[0].clientX, y: e.touches[0].clientY, at: performance.now() } : null;
@@ -738,11 +738,11 @@ addEventListener("pointerdown", (e) => {
   }, { passive: false });
 }
 
-// ---- long word previews in lists: 3 lines, a soft fade and More ---------
+// ---- long word previews in lists: 3 lines, a soft fade and an arrow -----
 // Every list row's preview (.wrow .g) shows its first 3 lines; a longer one
-// fades softly at the bottom and gets a small "More ⌄" under it. Tapping the
-// preview or More opens the whole preview in place (the rows below glide
-// down), tapping again closes it; tapping the word still opens the entry.
+// fades softly at the bottom. A tap anywhere on the row opens the word; only
+// the round arrow at its top right opens the whole preview in place (the rows
+// below glide down), and closes it again.
 // A preview left open stays open when you come back to the list.
 const Gist = (() => {
   const CHEV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>`;
@@ -750,9 +750,7 @@ const Gist = (() => {
   const keyOf = (g) => (g.closest("a")?.getAttribute("href") || "") + "|" + g.textContent.slice(0, 40);
   const more = (g) => (g.nextElementSibling?.classList.contains("gmore") ? g.nextElementSibling : null);
   function label(m, open) {
-    const l = m.querySelector(".gl");
-    l.style.opacity = "0";
-    setTimeout(() => { l.textContent = open ? "Less" : "More"; l.style.opacity = ""; }, 140);
+    m.setAttribute("aria-label", open ? "Show less of the meaning" : "Show more of the meaning");
     m.classList.toggle("gopen", open);
   }
   function measure(g) {
@@ -763,10 +761,12 @@ const Gist = (() => {
     if (over && !m) {
       m = document.createElement("span");
       m.className = "gmore"; m.setAttribute("role", "button");
-      m.innerHTML = `<span class="gl">More</span>${CHEV}`;
+      m.innerHTML = `<i>${CHEV}</i>`;
+      label(m, false);
       g.after(m);
+      g.parentElement.classList.add("gmored");
       if (opened.has(keyOf(g))) toggle(g, true);  // was left open: open at once
-    } else if (!over && m) m.remove();
+    } else if (!over && m) { m.remove(); g.parentElement.classList.remove("gmored"); }
   }
   function toggle(g, instant = false) {
     const open = !g.classList.contains("gopen");
@@ -788,7 +788,7 @@ const Gist = (() => {
       g.classList.remove("gopen");
       g.style.maxHeight = "";                      // ...back to 3 lines
     }
-    if (m) instant ? (m.querySelector(".gl").textContent = open ? "Less" : "More", m.classList.toggle("gopen", open)) : label(m, open);
+    if (m) label(m, open);
   }
   const ro = "ResizeObserver" in window ? new ResizeObserver((es) => es.forEach((e) => measure(e.target))) : null;
   const watch = (root) => root.querySelectorAll?.(".wrow .g").forEach((g) => {
@@ -801,12 +801,12 @@ const Gist = (() => {
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n))))
     .observe(document.body, { childList: true, subtree: true });
   watch(document.body);
-  // The tap: on the preview or More, never the link around them.
+  // The tap: only on the arrow, never the link around it.
   addEventListener("click", (e) => {
-    const t = e.target.closest && e.target.closest(".g.gov, .gmore");
+    const t = e.target.closest && e.target.closest(".gmore");
     if (!t) return;
     e.preventDefault(); e.stopPropagation();
-    toggle(t.classList.contains("gmore") ? t.previousElementSibling : t);
+    toggle(t.previousElementSibling);
   }, true);
   return { measure, toggle };
 })();

@@ -172,25 +172,26 @@
 .hrows { padding: 0 20px; }
 .hrow { display: block; padding: 0 6px; border-radius: 12px; }
 .hrow-wrap { border-bottom: 1px solid rgba(var(--ink-rgb),.14); }
-.wrow { padding: 11px 0; }
+.wrow { padding: 11px 0; position: relative; }
+.wrow.gmored > div:first-child { padding-right: 36px; }
 .wrow .w { font: 400 18px Outfit, sans-serif; color: var(--ink); }
 .wrow .t { font: italic 400 13px Outfit, sans-serif; color: var(--accent); margin-left: 10px; }
 .wrow .g { font: 400 14.5px/20px Outfit, sans-serif; color: var(--muted); margin-top: 4px; overflow: hidden; max-height: 60px;
   transition: max-height .46s cubic-bezier(.22, 1, .36, 1), --gf .34s ease; }
-/* A long preview: its first 3 lines, softly fading out (never a cut "…"), and
-   a small More toggle. Tapping the preview or the toggle opens it in place;
-   tapping the word still opens the entry. (Android WordRow, ui/Common.kt.) */
+/* A long preview: its first 3 lines, softly fading out (never a cut "…").
+   A tap on the row opens the word; only the round arrow at its top right
+   opens the preview in place. (Android WordRow, ui/Common.kt.) */
 @property --gf { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.wrow .g.gov { --gf: 22px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+.wrow .g.gov { --gf: 22px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gf)), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--gf)), transparent); }
 .wrow .g.gov.gopen { --gf: 0px; }
-.gmore { display: flex; align-items: center; width: max-content; margin: 2px 0 1px; padding: 2px 10px 2px 0;
-  font: 400 12.5px/16px Outfit, sans-serif; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent;
-  animation: gmoreIn .32s ease both; }
-.gmore svg { width: 16px; height: 16px; margin-left: 1px; transition: transform .38s cubic-bezier(.34, 1.4, .5, 1); }
+.gmore { position: absolute; top: 0; right: -8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; animation: gmoreIn .32s ease both; }
+.gmore i { position: relative; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.gmore i::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .11; }
+.gmore svg { position: relative; width: 20px; height: 20px; transition: transform .38s cubic-bezier(.34, 1.4, .5, 1); }
 .gmore.gopen svg { transform: rotate(180deg); }
-.gmore .gl { display: inline-block; transition: opacity .16s ease; }
 @keyframes gmoreIn { from { opacity: 0; } }
 .home-bottom { height: 32px; }
 .view { min-height: 100vh; background: var(--bg); }
