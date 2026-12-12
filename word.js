@@ -662,6 +662,13 @@ const Word = (() => {
     }
     return out + esc(w.slice(at));
   }
+  // The slim bar's little circle shows the page's own top: the painting, or for a word without one,
+  // its landscape around the sun and the mountains (user, 12 Dec 2026: it was a plain colour).
+  function miniScene(P) {
+    const top = Math.max(60, Math.min(150, Math.round(P.sy - 50))), size = 345 - top;
+    const x = Math.round(Math.max(0, Math.min(384 - size, P.sx - size / 2)));
+    return `<svg viewBox="${x} ${top} ${size} ${size}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Sky.head(P)}</svg>`;
+  }
   // The pieces join to become the word (user, 12 Dec 2026): the lines draw down from the tiles, a
   // copy of each piece flies down its line and lands in its place in the word, which then glints.
   function joinPieces(box) {
@@ -860,7 +867,7 @@ const Word = (() => {
         <div class="fold f-pos" style="height:30px"><div class="pos">${pos(e.type)}</div></div>
         ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button></div></div>` : ""}
         <div class="tail"></div></div>
-        <div class="pw-mini"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
+        <div class="pw-mini"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}>${pic ? "" : miniScene(P)}</span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
       <div class="wp-body"><div class="top-space"></div><div class="body-in">${defNow ? "" : loadingBody(e)}</div></div></div>`;
     const head = view.querySelector(".wp-head");
     const body = view.querySelector(".wp-body");
