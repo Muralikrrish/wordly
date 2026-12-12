@@ -278,6 +278,9 @@ const tidy = (raw) => sharedWords(raw).replace(/[’‘]/g, "'").replace(/^[^\p{
 
 // ---- word of the day (same pick as the app) -------------------------------
 function wordOfTheDay() {
+  // Painted world: the day's picture word, once its list is loaded (Painted.load()).
+  const pid = Painted.todayId(), pe = pid != null && data.byId.get(pid);
+  if (pe) { const day = Math.floor(Date.now() / 86400000); return { entry: pe, seed: ((day % 10) + 10) % 10 }; }
   // DictionaryDb.featurableIds(); an older cached word list without the flag
   // falls back to single short words.
   let pool = data.index.filter((e) => e.f);
@@ -528,7 +531,18 @@ function installCard() {
 store.set("visits", store.get("visits", 0) + 1);
 
 async function home(view, opts = {}) {
-  const { entry, seed } = wordOfTheDay();
+  const painted = !opts.explore && opts.query === undefined;
+  if (painted) await Painted.load();
+  let { entry, seed } = wordOfTheDay();
+  // Painted world: the day's word with its memory picture (only when it has one).
+  // "#/?pw=word" previews any word that has a picture.
+  if (painted) {
+    const pw = new URLSearchParams(location.hash.split("?")[1] || "").get("pw");
+    const pe = pw ? data.index.find((e) => e.word.toLowerCase() === pw.toLowerCase()) : null;
+    if (pe) entry = pe;
+    const p = Painted.pic(entry.word);
+    if (p) return Painted.home(view, entry, seed, p, await extras().catch(() => null), (id) => data.byId.get(id));
+  }
   const cols = await collections();
   const open = cols.filter((c) => c.group === OPEN_SECTION);
   const groups = [...new Set(cols.map((c) => c.group))].filter((g) => g !== OPEN_SECTION);
@@ -568,8 +582,8 @@ async function home(view, opts = {}) {
         return sectionCard(g, blurb, s, ic, `#/section/${encodeURIComponent(g)}`); }).join("")}</div>
       ${recents.length ? `<div class="home-head" data-r style="padding-bottom:2px"><h2>Recent searches</h2><a class="see" href="#/lists/recent">See all</a></div>
         <div class="hrows">${recents.map((e) => `<div class="hrow-wrap" data-r>${Cards.html(e, Cards.seeds(recents.map((r) => r.id)).get(e.id))}</div>`).join("")}</div>` : ""}
-      <div class="home-bottom"></div>
-    </div>`;
+      <div class="home-bottom"></div>${opts.explore || opts.query !== undefined ? '<div class="explore-pad"></div>' : ""}
+    </div>${opts.explore || opts.query !== undefined ? Painted.dock("search") : ""}`;
   view.querySelectorAll(".wm").forEach(Motion.syncFlow);
   view.querySelectorAll("[data-r]").forEach((el) => tracker.add(el));
   view.querySelector("#menu").onclick = () => Menu.open();
@@ -594,7 +608,7 @@ async function home(view, opts = {}) {
 // Search lives on the home screen (search.js, stage 3); a search link opens
 // home with the search filled in.
 function searchPage(q) {
-  return home($view, { query: q, focus: false });
+  return home($view, { query: q, focus: q === "" });
 }
 
 // The word page lives in word.js (stage 2).
@@ -705,6 +719,7 @@ async function route() {
     case "family": await familyPage(parts[1], { returning }); break;
     case "lists": listsPage(parts[1] || "saved"); break;
     case "collections": await collectionsPage(); break;
+    case "explore": await home($view, { explore: true }); break;
     case "settings": (parts[1] === "font" ? Settings.fontPage : parts[1] === "layout" ? Settings.layoutPage : Settings.settingsPage)($view); break;
     case "more": Menu.morePage($view); break;
     case "about": Menu.aboutPage($view); break;

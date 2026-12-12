@@ -1226,5 +1226,5 @@ const Quiz = (() => {
   /** The meaning clue for an entry (once the bank is loaded), or undefined. */
   const clueOf = (eid) => bank && bank.find((q) => q.eid === eid)?.clue;
 
-  return { banner, wireBanner, hubPage, playPage, wordsPage, loadBank, planDaily, shareResult, stats, clueOf };
+  return { banner, wireBanner, hubPage, playPage, wordsPage, loadBank, planDaily, shareResult, stats, clueOf, summarize };
 })();
