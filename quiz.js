@@ -543,14 +543,16 @@ const Quiz = (() => {
     if (!s) { location.replace("#/quiz"); return; }
     playView = view;
     view.classList.add("qview");
-    view.innerHTML = `<div class="qplay"></div>`;
+    const PWQ = typeof Sky !== "undefined";   // painted world: the game under the sky of the hour
+    if (PWQ) { view.classList.add("pwq"); document.documentElement.classList.add("pw-q"); view.dataset.top = Sky.full().sky[0]; }   // the sky runs up behind the clock (and tints Safari's bar)
+    view.innerHTML = `<div class="qplay">${PWQ ? '<div class="qsky" aria-hidden="true"></div>' : ""}</div>`;
     const root = view.querySelector(".qplay");
     // Fill exactly the visible area (it shrinks while the iPhone keyboard is up).
     const vv = window.visualViewport;
     const fit = () => { if (vv) { root.style.top = `${vv.offsetTop}px`; root.style.height = `${vv.height}px`; } };
     fit();
     vv && vv.addEventListener("resize", fit); vv && vv.addEventListener("scroll", fit);
-    view.cleanup = () => { vv && vv.removeEventListener("resize", fit); vv && vv.removeEventListener("scroll", fit); kb && kb.blur(); detachInput(); if (session()) session().scroll = root.querySelector(".qpage")?.scrollTop || 0; };
+    view.cleanup = () => { document.documentElement.classList.remove("pw-q"); vv && vv.removeEventListener("resize", fit); vv && vv.removeEventListener("scroll", fit); kb && kb.blur(); detachInput(); if (session()) session().scroll = root.querySelector(".qpage")?.scrollTop || 0; };
     if (s.finished) root.appendChild(results(s));
     else root.appendChild(roundView(s, returning));
     startFlames();
@@ -592,16 +594,39 @@ const Quiz = (() => {
   function roundView(s, returning) {
     const el = document.createElement("div");
     el.className = "qround";
-    el.innerHTML = `<div class="qtop"><button class="icon-btn" aria-label="Close" data-close>${CLOSE}</button>
-      <div class="segs">${s.questions.map(() => "<i></i>").join("")}</div><span class="qcount"></span></div>
-      <div class="qstage"></div>
+    const PW = !!(playView && playView.classList.contains("pwq"));
+    el.innerHTML = PW ? `<div class="qtop"><button class="icon-btn" aria-label="Close" data-close>${CLOSE}</button>
+      <div class="qmid"><span class="qcount"></span><div class="segs">${s.questions.map(() => "<i></i>").join("")}</div></div><span class="qpts"><svg viewBox="0 0 24 24" width="16" height="16"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" fill="currentColor"/></svg><b></b></span></div>`
+      : `<div class="qtop"><button class="icon-btn" aria-label="Close" data-close>${CLOSE}</button>
+      <div class="segs">${s.questions.map(() => "<i></i>").join("")}</div><span class="qcount"></span></div>`;
+    el.innerHTML += `<div class="qstage"></div>
       <div class="qnext"><div class="qnrow"></div></div>`;
     el.querySelector("[data-close]").onclick = leave;
     const stage = el.querySelector(".qstage"), nextBar = el.querySelector(".qnext");
     const segs = [...el.querySelectorAll(".segs i")];
     const paintTop = () => {
+      if (PW) {   // "Word 1 of 10", a dot for each word (the current one long), the points so far
+        segs.forEach((g, i) => { const r = isRight(s, i); g.style.width = i === s.index ? "18px" : "7px"; g.style.background = i === s.index ? "#7BE0C3" : r === true ? RIGHT : r === false ? WRONG : "#ffffff40"; });
+        el.querySelector(".qcount").textContent = `Word ${s.index + 1} of ${s.questions.length}`;
+        el.querySelector(".qpts b").textContent = pointsOf(s);
+        return;
+      }
       segs.forEach((g, i) => { const r = isRight(s, i); g.style.background = r === true ? RIGHT : r === false ? WRONG : i === s.index ? "rgba(var(--accent-rgb),.55)" : "rgba(var(--ink-rgb),.10)"; });
       el.querySelector(".qcount").textContent = `${s.index + 1}/${s.questions.length}`;
+    };
+    // The painted ground sits just above the meaning card, wherever the screen puts it.
+    const placeSky = () => {
+      const sky = playView && playView.querySelector(".qsky"), card = page && page.querySelector(".scard2");
+      if (!sky || !card) return;
+      const root = sky.parentElement, y = Math.round(card.getBoundingClientRect().top - root.getBoundingClientRect().top + (page.scrollTop || 0) - 24);
+      // the sky of the hour; the game on a deep ground of the hour's own colour, so the white
+      // letter tiles and the keyboard always read clearly (12 Dec 2026)
+      const P = Sky.full(), g = Sky.deep(P), light = P.hInk !== "#FFFFFF";
+      const key = `${P.sky[0]}|${g}|${y}|${root.clientWidth}`;
+      playView.classList.toggle("pwq-light", light); playView.style.setProperty("--qfg", P.hInk);
+      for (const [n, v] of [["--qg", g], ["--qcard", Sky.mixc(g, "#FFFFFF", 0.08)], ["--qkb", Sky.mixc(g, "#000000", 0.28)], ["--qkey", Sky.mixc(g, "#FFFFFF", 0.15)]]) playView.style.setProperty(n, v);
+      sky.style.background = P.sky[0];   // a tall phone shows more sky above the scene
+      if (sky.dataset.k !== key) { sky.dataset.k = key; Sky.fillAt(sky, { ...P, g }, y, root.clientWidth, Sky.game, 252); }
     };
     // The bar under an answered question: rises in on spring(0.8, 380), drops away in 200 ms.
     let barShown = false;
@@ -644,6 +669,10 @@ const Quiz = (() => {
       } else if (page) page.remove();
       page = fresh;
       paintTop();
+      if (PW) {
+        fresh.addEventListener("qfit", () => { if (fresh === page) placeSky(); });
+        requestAnimationFrame(() => { if (fresh._fit) fresh._fit(); placeSky(); });
+      }
       setBar(answeredNow(s), instant);
     }
     function next() {
@@ -672,9 +701,13 @@ const Quiz = (() => {
     const pg = document.createElement("div");
     pg.className = "qpage";
     const pickNow = () => s.picks[idx];
-    pg.innerHTML = `<div class="qin"><div style="height:10px"></div><div class="qk">${modeLabel(s)}</div><div style="height:4px"></div>
+    const PW = !!(playView && playView.classList.contains("pwq"));
+    const when = PW && s.mode === "daily" && !s.review ? ((h) => h >= 5 && h < 12 ? "THIS MORNING'S GAME" : h >= 12 && h < 17 ? "TODAY'S GAME" : h >= 17 && h < 20 ? "THIS EVENING'S GAME" : "TONIGHT'S GAME")(Sky.hour().h) : modeLabel(s);
+    pg.innerHTML = (PW ? `<div class="qin"><div class="qk">${when}</div><div class="qtitle">Guess the secret word</div>
+      <div class="scard2"><div class="qmk">THE MEANING</div>`
+      : `<div class="qin"><div style="height:10px"></div><div class="qk">${modeLabel(s)}</div><div style="height:4px"></div>
       <div class="qhint">Type the word that has this meaning.</div><div style="height:14px"></div>
-      <div class="scard2"><div class="clue">“${esc(q.clue)}”</div><div class="capwrap"><span class="capsule">${esc(q.text)}</span></div></div>
+      <div class="scard2">`) + `<div class="clue">“${esc(q.clue)}”</div><div class="capwrap"><span class="capsule">${esc(q.text)}</span></div></div>
       <div style="height:18px"></div><div class="rin"></div><div class="why"></div><div style="height:87px"></div></div>`;
     const capwrap = pg.querySelector(".capwrap"), why = pg.querySelector(".why");
     const answered = () => pickNow() != null;
@@ -801,7 +834,12 @@ const Quiz = (() => {
       const row = (letters) => [...letters].map((c) => `<button class="qkey" data-k="${c}">${c.toUpperCase()}</button>`).join("");
       keysEl = document.createElement("div");
       keysEl.className = "qkeys";
-      keysEl.innerHTML = `<div class="kr">${row("qwertyuiop")}</div>
+      const PWK = !!(playView && playView.classList.contains("pwq"));
+      const extraKeys = extra.map((c) => `<button class="qkey soft" style="flex:${1.5 / extra.length}" data-k="${c === "'" ? "&#39;" : c}">${c === "'" ? "&#39;" : c}</button>`).join("");
+      keysEl.innerHTML = PWK ? `<div class="kr">${row("qwertyuiop")}</div>
+        <div class="kr"><i class="half"></i>${row("asdfghjkl")}<i class="half"></i></div>
+        <div class="kr"><button class="qkey soft wide" data-del aria-label="Delete">${BACKSPACE}</button>${extraKeys}${row("zxcvbnm")}<button class="qcheck wide" data-check disabled>Check</button></div>`
+        : `<div class="kr">${row("qwertyuiop")}</div>
         <div class="kr"><i class="half"></i>${row("asdfghjkl")}<i class="half"></i></div>
         <div class="kr">${extra.length ? extra.map((c) => `<button class="qkey soft" style="flex:${1.5 / extra.length}" data-k="${c === "'" ? "&#39;" : c}">${c === "'" ? "&#39;" : c}</button>`).join("") : '<i class="wide"></i>'}${row("zxcvbnm")}<button class="qkey soft wide" data-del aria-label="Delete">${BACKSPACE}</button></div>
         <button class="qcheck" data-check disabled>Check</button>`;
@@ -820,22 +858,28 @@ const Quiz = (() => {
     }
     function paint() {
       const answered = pick() != null, solved = answered && isCorrect(pick());
-      const W = (host.clientWidth || Math.min(innerWidth, 640) - 40);
-      const gap = n > 11 ? 4 : 6;
+      const W = (host.clientWidth || Math.min(innerWidth, 640) - 40) - (playView && playView.classList.contains("pwq") ? 20 : 0);
+      const PWT = !!(playView && playView.classList.contains("pwq"));
+      const gap = PWT ? 3 : n > 11 ? 4 : 6;
       const perRowMax = Math.max(14, Math.floor((W + gap) / (20 + gap)));
       const rows = tileRows(answer, perRowMax);
       const widest = Math.max(...rows.map(([a, b]) => b - a));
-      const tile = Math.min(42, (W - gap * (widest - 1)) / widest);
-      const rad = Math.min(9, tile * 0.32), fs = Math.min(20, Math.max(12, tile * 0.5));
+      const tile = Math.min(PWT ? 36 : 42, (W - gap * (widest - 1)) / widest), tall = PWT ? 1.43 : 1.25;
+      const rad = Math.min(PWT ? 8 : 9, tile * 0.32), fs = Math.min(PWT ? 19 : 20, Math.max(12, tile * (PWT ? 0.68 : 0.5)));
       const e = entry(), f = free(), rv = revealed();
       const activeAt = !answered && f.length ? f[typed.length] : -1;
       tilesEl.style.gap = `${gap}px`;
       tilesEl.innerHTML = rows.map(([a, b]) => `<div class="trow2" style="gap:${gap}px">${Array.from({ length: b - a }, (_, k) => {
         const i = a + k, letter = answered ? answer[i] : e[i];
-        const bg = solved ? "rgba(var(--right-rgb),.16)" : answered ? "rgba(var(--wrong-rgb),.14)" : "var(--surface)";
-        const edge = solved ? "rgba(var(--right-rgb),.7)" : answered ? "rgba(var(--wrong-rgb),.6)" : i === activeAt ? "var(--accent)" : "rgba(var(--ink-rgb),.10)";
-        const ink = solved ? RIGHT : answered ? WRONG : rv.has(i) ? "var(--accent)" : "var(--ink)";
-        return `<span class="tile" style="width:${tile}px;height:${tile * 1.25}px;border-radius:${rad}px;background:${bg};box-shadow:inset 0 0 0 ${i === activeAt ? 1.5 : 1}px ${edge};color:${ink};font-size:${fs}px">${letter ? esc(letter) : ""}</span>`;
+        let bg = solved ? "rgba(var(--right-rgb),.16)" : answered ? "rgba(var(--wrong-rgb),.14)" : "var(--surface)";
+        let edge = solved ? "rgba(var(--right-rgb),.7)" : answered ? "rgba(var(--wrong-rgb),.6)" : i === activeAt ? "var(--accent)" : "rgba(var(--ink-rgb),.10)";
+        let ink = solved ? RIGHT : answered ? WRONG : rv.has(i) ? "var(--accent)" : "var(--ink)", ring = `inset 0 0 0 ${i === activeAt ? 1.5 : 1}px ${edge}`;
+        if (PWT && !answered) {
+          if (letter) { bg = "#fff"; ink = rv.has(i) ? "#1E8F75" : "#0E1033"; ring = "none"; }
+          else if (i === activeAt) { bg = "transparent"; ring = "inset 0 0 0 2px #7BE0C3, 0 0 12px #7BE0C3aa"; }
+          else { bg = "#ffffff12"; ring = "inset 0 0 0 1px #ffffff2e"; }
+        }
+        return `<span class="tile" style="width:${tile}px;height:${tile * tall}px;border-radius:${rad}px;background:${bg};box-shadow:${ring};color:${ink};font-size:${fs}px">${letter ? esc(letter) : ""}</span>`;
       }).join("")}</div>`).join("");
       const msg = host.querySelector(".tmsg");
       const typedWrong = answered && (s.typed[idx] || "").trim() && !accept.includes(s.typed[idx]);
@@ -848,7 +892,7 @@ const Quiz = (() => {
         return;
       }
       const c = clues();
-      pills.innerHTML = `<button class="bpill" data-press="0.94" data-hint>${c === 0 ? "Show the first letter" : c === 1 ? "Show the last letter" : "Reveal the word"}</button>`;
+      pills.innerHTML = `<button class="bpill" data-press="0.94" data-hint>${playView && playView.classList.contains("pwq") ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>' : ""}${c === 0 ? "Show the first letter" : c === 1 ? "Show the last letter" : "Reveal the word"}</button>`;
       pills.querySelector("[data-hint]").onclick = () => {
         if (c >= LADDER_HINTS) { s.typed[idx] = ""; onPick(RECALL_MISS); paint(); } else clue();
       };
@@ -856,16 +900,27 @@ const Quiz = (() => {
       if (keysEl) keysEl.querySelector("[data-check]").disabled = !e.every((x) => x != null);
       fitClue();
     }
+    if (pg) pg._fit = () => fitClue();
     // A long meaning shrinks (18 px down to 12) until the page fits without scrolling.
     function fitClue() {
       if (!pg || !pg.classList.contains("typing")) return;
       const cl = pg.querySelector(".clue");
       if (!cl) return;
-      let fs = 18;
+      const PWF = !!(playView && playView.classList.contains("pwq"));
+      const qin = pg.querySelector(".qin");
+      if (PWF) qin.style.paddingTop = "";
+      let fs = PWF ? 21 : 18;
       cl.style.fontSize = ""; cl.style.lineHeight = "";
       while (fs > 12 && pg.scrollHeight > pg.clientHeight + 1) {
         fs -= 1;
-        cl.style.fontSize = fs + "px"; cl.style.lineHeight = Math.round(fs * 1.45) + "px";
+        cl.style.fontSize = fs + "px"; cl.style.lineHeight = Math.round(fs * (PWF ? 1.38 : 1.45)) + "px";
+      }
+      // Painted game: the meaning, tiles and hint sit just above the keyboard (25 px, as in the
+      // approved mock-up); any spare height goes to the sky on top. It stays put once answered.
+      if (PWF && keysEl && pg.isConnected) {
+        const free = keysEl.getBoundingClientRect().top - host.getBoundingClientRect().bottom - 25;
+        if (free > 0) qin.style.paddingTop = Math.floor(free) + "px";
+        pg.dispatchEvent(new CustomEvent("qfit"));
       }
     }
     paint();

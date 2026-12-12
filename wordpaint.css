@@ -1,0 +1,299 @@
+/* Painted world: the word page (approved "Look 3" word page), in the colours of the hour
+   (Design A "The sky all the way down", user's pick 12 Dec 2026). word.js hourVars() sets
+   --pg0/1/2 (the page: top, middle, bottom), --phink (the word over the sky), --pacc, the glass
+   card colours and the app's own theme colours; .pw-lt marks the light hours. */
+html.pw-word, html.pw-word body { background: var(--pwg2, #251238); }
+.view.pw { color: var(--ink); }
+/* the page carries the sky's colours down: top colour under the header, then middle, then bottom */
+.view.pw .wp-body { min-height: 100vh; background: linear-gradient(var(--pg0) 0 var(--hh, 300px), var(--pg1) calc(var(--hh, 300px) + 280px), var(--pg2) calc(var(--hh, 300px) + 680px)); }
+/* The painted sky of the hour behind the word: sun or moon, clouds, mountains, pines and a hill in the page's colour */
+.view.pw .wp-head { background: var(--psky0) !important; text-align: left; color: var(--phink); }
+.view.pw .wp-head.haspic { background: var(--pg0) !important; }
+.view.pw .pw-hsky { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.view.pw .pw-hsky svg { display: block; width: 100%; height: 100%; }
+.view.pw .wp-head.sheen::after { display: none; }
+.view.pw .wp-head .label { color: var(--phlabel); padding: 0 14px 0 24px; height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* the hour's name, top right (it folds away with the label row) */
+.view.pw .pw-hour { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 20px; background: var(--phpill); color: var(--phink);
+  font: 600 13px/18px Outfit, sans-serif; letter-spacing: 0; white-space: nowrap; }
+.view.pw .pw-hour svg { width: 15px; height: 15px; flex: none; }
+.view.pw .wp-head .word { font: 700 54px/62px Outfit, sans-serif; letter-spacing: -1.6px; padding: 0 24px; transform-origin: 24px 50%;
+  white-space: nowrap; text-shadow: var(--phshadow); }
+.view.pw .wp-head .pos { padding: 0 24px; font: italic 400 17px Outfit, sans-serif; color: var(--phink); }
+.view.pw .wp-head .hpron { justify-content: flex-start; padding: 2px 24px 0; }
+.view.pw .wp-head .hpron .sayit { background: var(--phpill); color: var(--phink); border-radius: 30px; padding: 8px 16px; font-size: 17px; }
+.view.pw .wp-head .hpron .sayit b, .view.pw .wp-head .hpron .sayit svg { color: var(--phink); }
+.view.pw .wp-head .hinfo { color: var(--phink); background: var(--phpill); }
+.view.pw .wp-head .tail { height: 104px; }
+.view.pw .wp-head.haspic .tail { height: 16px; }
+.view.pw .wp-head.hasp .f-pos { display: none; }      /* the word type sits beside the say-it pill instead */
+.view.pw .wp-head .hpos { font: italic 400 17px Outfit, sans-serif; color: var(--phink); text-shadow: var(--phshadow); }
+.view.pw .wp-head .hpron { gap: 10px; }
+/* A word with its own painted picture: the picture on top (never anything on it), its wavy edge
+   melting into the page, the caption under it, then the word (like Home). */
+.view.pw .wp-head.haspic .in { padding-top: 6px; }
+.view.pw .f-pic { position: relative; padding-top: var(--top); overflow: hidden; }
+.view.pw .f-pic .pwglow { position: absolute; left: 0; right: 0; top: 0; height: var(--top); overflow: hidden; z-index: 1; }
+.view.pw .f-pic .pwglow img { position: absolute; left: -4%; width: 108%; bottom: 0; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleY(-1); filter: blur(16px); }
+.view.pw .f-pic .pwglow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#00000059, #0000 55%); }
+.view.pw .pwpic { position: relative; aspect-ratio: 4 / 3; max-height: 360px; overflow: hidden; background: var(--pg1); }
+.view.pw .pwpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.view.pw .pwpic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 26px; }
+.view.pw .pwcap { display: flex; gap: 10px; margin: 6px 24px 0; font: 15px/20.5px Outfit, sans-serif; color: var(--muted); text-wrap: balance; }
+.view.pw .pwcap::before { content: ""; width: 4px; align-self: stretch; border-radius: 3px; background: linear-gradient(#FFC24B, #F0765F); flex: none; }
+.view.pw .pwcap b { color: var(--pcapb); font-weight: 600; }
+/* Cards (Inside the word, mix-ups) and the sections: frosted glass, so the page's colours show through */
+.view.pw .wcard { border-radius: 28px; background: var(--pcard); border: 1px solid var(--pcardb); box-shadow: var(--pcardsh); }
+.view.pw .wcard .kk { color: var(--pacc); }
+.view.pw .wcard .disc { background: var(--pdisc); color: var(--pacc); }
+/* The sections: each with its own colour; one open at a time */
+.view.pw .sec2 .shd { border-radius: 20px; background: var(--pcard); border: 1px solid var(--pcardb); padding: 12px; box-shadow: var(--pcardsh); }
+.view.pw .sec2.open .shd { border-radius: 20px 20px 0 0; border-bottom-color: transparent; box-shadow: none; }
+.view.pw .sec2 .sico { border-radius: 50%; background: var(--sc); color: #2B1B54; }
+.view.pw .sec2 .title { font-size: 15.5px; line-height: 20px; }
+.view.pw .sec2 .chev { background: none; color: var(--ink); opacity: .7; }
+.view.pw .sec2 .body { margin: 0; background: var(--pcard); border-radius: 0 0 20px 20px; }
+.view.pw .sec2.open .body { box-shadow: inset 1px 0 var(--pcardb), inset -1px 0 var(--pcardb), inset 0 -1px var(--pcardb); }
+.view.pw .sec2 .body .dprose { padding: 2px 16px 16px; }
+.view.pw .sec2:nth-child(7n+1) { --sc: #B5A6FF; } .view.pw .sec2:nth-child(7n+2) { --sc: #FF9C86; } .view.pw .sec2:nth-child(7n+3) { --sc: #7BE0A0; }
+.view.pw .sec2:nth-child(7n+4) { --sc: #FFC24B; } .view.pw .sec2:nth-child(7n+5) { --sc: #FF8FB1; } .view.pw .sec2:nth-child(7n+6) { --sc: #8CCBFF; }
+.view.pw .sec2:nth-child(7n+7) { --sc: #D9B8FF; }
+/* Example sentences: a rule in the hour's accent, the book font in italics, the word picked out */
+.view.pw .dprose blockquote { border-left: 3px solid var(--pacc); padding: 2px 0 2px 12px; font-style: italic; }
+.view.pw .dprose blockquote strong, .view.pw .dprose blockquote b { font-style: normal; color: var(--phl); }
+.view.pw .dprose strong { color: var(--ink); }
+/* Story behind the word (design A, user's pick 12 Dec): the story in the book font, then what it meant and what it means */
+.view.pw .sA { border-radius: 22px; padding: 16px 18px 18px; background: color-mix(in srgb, var(--pc) 14%, var(--pmixb)); border: 1px solid color-mix(in srgb, var(--pc) 38%, transparent); }
+.view.pw .sA .hd { display: flex; align-items: center; gap: 12px; color: color-mix(in srgb, var(--pc) 55%, var(--phi)); }
+.view.pw .sA .disc { width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--pc) 26%, transparent); display: grid; place-items: center; flex: none; }
+.view.pw .sA .disc .ico { width: 20px; height: 20px; }
+.view.pw .sA .kk { font: 600 11px Outfit, sans-serif; letter-spacing: 1.4px; }
+.view.pw .sA .tx { margin: 12px 0 0; font-family: var(--read-font); font-size: calc(var(--read-size) * 0.98); line-height: var(--read-lh); color: var(--ink); }
+.view.pw .sA .tn { display: grid; grid-template-columns: 1fr 22px 1fr; gap: 6px; margin-top: 16px; }
+.view.pw .sA .c { border-radius: 16px; padding: 10px 12px; background: color-mix(in srgb, var(--pc) 24%, var(--pmixb)); display: flex; flex-direction: column; gap: 2px; }
+.view.pw .sA .c.now { background: var(--pc); color: #fff; }
+.view.pw .sA .c i { font: normal 600 10px Outfit, sans-serif; letter-spacing: 1.2px; opacity: .75; }
+.view.pw .sA .c b { font: 600 15px/19px Outfit, sans-serif; }
+.view.pw .sA .c span { font: 400 12.5px/16px Outfit, sans-serif; opacity: .85; }
+.view.pw .sA .ar { align-self: center; color: color-mix(in srgb, var(--pc) 55%, var(--phi)); }
+/* The page runs up behind the clock: the sky (or the picture's glow) fills that strip, no flat band. */
+html.pw-word body::before { background: transparent; box-shadow: none; }
+/* Scrolled: a slim bar in the page's top colour with the word's picture (or a little sky), the word, how to say it and a speaker */
+.view.pw .wp-head .f-word { overflow: visible; }
+.view.pw .pw-mini { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 12px; padding: 0 18px 9px; opacity: 0; pointer-events: none;
+  background: var(--pg0); text-align: left; cursor: pointer; z-index: 2; }
+.view.pw .pw-mini::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, #0000, var(--faint), #0000); }
+.view.pw .pw-mini .th { width: 42px; height: 42px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #FFC24B;
+  background: linear-gradient(var(--psky0), var(--psky2)) center / cover; }
+.view.pw .pw-mini .mw { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.view.pw .pw-mini .mw b { font: 700 23px/26px Outfit, sans-serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view.pw .pw-mini .mw > span { font: 400 14px/19px Outfit, sans-serif; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view.pw .pw-mini .mw .sp b { font: inherit; font-weight: 700; color: var(--ink); } .view.pw .pw-mini .mw .sp i { font-style: normal; }
+.view.pw .pw-mini .msp { width: 42px; height: 42px; border-radius: 50%; flex: none; background: var(--faint); display: grid; place-items: center; color: var(--ink); }
+.view.pw .pw-mini .msp svg { width: 20px; height: 20px; }
+/* Example sentences given as a list of quotes look like the mock-up: a rule, italics, the word picked out */
+.view.pw .sec2 .dprose ul:has(> li > em:only-child) { list-style: none; padding-left: 0; }
+.view.pw .sec2 .dprose li:has(> em:only-child) { border-left: 3px solid var(--pacc); padding: 2px 0 2px 12px; }
+.view.pw .dprose .hw, .view.pw .dprose .hw .rv { color: var(--phl); font-weight: 700; font-style: normal; }
+/* The bottom bar: back, text size, save, share (the speaker lives in the header) */
+.view.pw .tray2 [data-k="listen"] { display: none; }
+/* A long pronunciation: smaller pill, then no guide button, then no word type (it is in the slim bar too) */
+.view.pw .wp-head .hpron { flex-wrap: nowrap; overflow: hidden; } .view.pw .wp-head .hpron .sp { white-space: nowrap; }
+.view.pw .wp-head .hpron.t1 .sayit { font-size: 15px; padding: 7px 12px; gap: 8px; } .view.pw .wp-head .hpron.t1 { gap: 8px; }
+.view.pw .wp-head .hpron.t2 .hinfo { display: none; } .view.pw .wp-head .hpron.t3 .hpos { display: none; }
+
+/* Painted pages (sky.js Sky.paint): the sky of the hour on top, the page in its ground
+   colour, text in its ink; the status bar turns solid once the page scrolls. */
+html.pw-s, html.pw-s body { background: var(--pg); }
+html.pw-s body::before { background: transparent; transition: background .2s; }
+html.pw-s.pw-up body::before { background: var(--pg); }
+.view.pwp { position: relative; min-height: 100dvh; --ink: var(--pfg); --ink-rgb: var(--pfg-rgb);
+  /* the hour's colours all the way down (Design A): top colour under the sky, then middle, then bottom */
+  background: linear-gradient(var(--pg) 0 calc(var(--top) + var(--hill) + 10px), var(--pg1, var(--pg)) calc(var(--top) + var(--hill) + 320px), var(--pg2, var(--pg)) calc(var(--top) + var(--hill) + 720px)); }
+.view.pwp-light { --muted: #5a5262; --outline: rgba(var(--pfg-rgb), .14); --surface: #fff; --container: rgba(var(--pfg-rgb), .07); }
+.view.pwp-dark { --muted: #CBB6D6; --outline: #ffffff24; --surface: #ffffff14; --container: #ffffff1c; }
+.view.pwp .pw-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
+.view.pwp .pw-band svg { display: block; width: 100%; height: 100%; }
+
+/* Painted world: search (approved "rest of the app" mock-up, 12 Dec 2026). The search pill
+   on the sky, results on cards; the word's matching letters in coral. */
+.view.pws { --pcard: #fff; --pword: #3A2350; --pmuted: #5a5262; --pmatch: #E0604A; }
+.view.pws.pwp-S { --pcard: #FFF3E2; --pword: #2B1B54; }
+.view.pws.pwp-N { --pcard: #23265F; --pword: #fff; --pmuted: #B9C1F5; --pmatch: #FFC24B; }
+.view.pws .hero { background: none; position: relative; }
+.view.pws .s3 { background: none; transition: background .2s; }
+html.pw-up .view.pws .s3 { background: var(--pg); }
+.view.pws .sbar { height: 52px; border-radius: 28px; background: #fff !important; color: #3A2350; box-shadow: 0 6px 18px #0002; border: 0; }
+.view.pws .sbar input { color: #3A2350; font-size: 17.5px; } .view.pws .sbar input::placeholder { color: #3A235099; }
+.view.pws .sbar .lead, .view.pws .sbar .clr { color: #3A2350; }
+.view.pws .chips-wrap, .view.pws .results { position: relative; z-index: 1; }
+.view.pws .results { padding: 0 14px; display: flex; flex-direction: column; gap: 9px; margin-top: calc(var(--hill) - 58px); }   /* cards start under the painted hill */
+.view.pws .rrow { background: var(--pcard); border-radius: 20px; box-shadow: 0 4px 14px #3a235014; overflow: hidden; }
+.view.pws .rdiv { display: none; }
+.view.pws .rlink { padding: 11px 15px 12px; display: block; }
+.view.pws .wrow .w { font: 700 18px/23px Outfit, sans-serif; color: var(--pword); }
+.view.pws .wrow .w .dim { color: var(--pword); opacity: 1; } .view.pws .wrow .w b { color: var(--pmatch); font-weight: 700; }
+.view.pws .wrow .t { font: italic 400 14px Outfit, sans-serif; margin-left: 6px; }
+.view.pws .rrow:nth-child(5n+1) .t { color: #7B5BD8; } .view.pws .rrow:nth-child(5n+2) .t { color: #2E9F6B; } .view.pws .rrow:nth-child(5n+3) .t { color: #2E7FE0; }
+.view.pws .rrow:nth-child(5n+4) .t { color: #C2335A; } .view.pws .rrow:nth-child(5n+5) .t { color: #B5651D; }
+.view.pws.pwp-N .rrow:nth-child(5n+1) .t { color: #B5A6FF; } .view.pws.pwp-N .rrow:nth-child(5n+2) .t { color: #7BE0A0; } .view.pws.pwp-N .rrow:nth-child(5n+3) .t { color: #8CCBFF; }
+.view.pws.pwp-N .rrow:nth-child(5n+4) .t { color: #FF8FB1; } .view.pws.pwp-N .rrow:nth-child(5n+5) .t { color: #FFD36E; }
+.view.pws .wrow .g { font: 400 14px/19px Outfit, sans-serif; color: var(--pmuted); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: none; -webkit-mask: none; mask: none; }
+.view.pws .gmore { display: none; }
+
+/* Painted world: My lists (approved mock-up): the chosen colour cards under the sky. */
+.view.pwl .lglow { display: none; }
+.view.pwl .subbar { background: none; transition: background .2s; }
+.view.pwl .subbar.mini { background: var(--pg); }
+.view.pwl .subbar > .icon-btn[data-back] { width: 42px; height: 42px; margin: 1px; background: var(--psb); color: var(--psf); box-shadow: 0 4px 12px #0002; }
+.view.pwl h1.bigt { position: relative; font: 700 36px/42px Outfit, sans-serif; letter-spacing: -.6px; color: var(--pfg); padding: 0 22px 6px; margin-top: calc(var(--hill) - 66px); }   /* just under the hill, as in the mock-up */
+.view.pwl .lchips { padding: 8px 18px 6px; gap: 8px; }
+.view.pwl .lchip, .view.pwl .lnew { border: 0; border-radius: 22px; padding: 9px 16px; font: 600 15px/18px Outfit, sans-serif; background: #fff; color: var(--pfg); box-shadow: 0 2px 8px #3a235018; }
+.view.pwl .lchip.on { background: var(--pfg); color: #fff; }
+.view.pwl.pwp-dark .lchip, .view.pwl.pwp-dark .lnew { background: #ffffff17; color: #fff; box-shadow: none; }
+.view.pwl.pwp-dark .lchip.on { background: #fff; color: var(--pg); }
+.view.pwl .lchip .ci, .view.pwl .lchip .dot, .view.pwl .lchip .lc { display: none; }
+.view.pwl .lnew { gap: 3px; padding-left: 12px; } .view.pwl .lnew .ci, .view.pwl .lnew .ci svg { width: 17px; height: 17px; }
+.view.pwl .seg { margin: 6px 18px 4px; height: 36px; border: 0; background: rgba(var(--pfg-rgb), .07); padding: 3px; gap: 3px; }
+.view.pwl .seg button { border: 0 !important; border-radius: 999px; font: 500 14.5px Outfit, sans-serif; color: rgba(var(--pfg-rgb), .75); }
+.view.pwl .seg button.on { background: #fff; color: var(--pfg); box-shadow: 0 1px 4px #3a23501c; }
+.view.pwl.pwp-dark .seg button.on { background: #ffffff26; color: #fff; }
+.view.pwl .sfg { padding: 5.5px 14px; }
+.view.pwl .lcard { border-radius: 22px; padding: 14px 16px; }
+.view.pwl .lcard .wrow .w { font: 700 21px/25px Outfit, sans-serif; color: #2c2335; }
+.view.pwl.pwp-dark .lcard .wrow .w { color: #fff; }
+.view.pwl .lcard .wrow .t { font: italic 400 15px Outfit, sans-serif; margin-left: 6px; }
+.view.pwl .lcard .lcp { color: #4a4458; } .view.pwl.pwp-dark .lcard .lcp { color: #E9DDF0; }
+.view.pwl .lcard .lcs { width: 42px; height: 42px; align-self: flex-start; }
+.view.pwl .lcard .wrow .g { font: 400 14.5px/20.5px Outfit, sans-serif; color: #5a5262; margin-top: 8px; padding-right: 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: none; -webkit-mask: none; mask: none; }
+.view.pwl.pwp-dark .lcard .wrow .g { color: #CBB6D6; }
+.view.pwl .lcard .gmore { display: none; }
+.view.pwl .shint { color: rgba(var(--pfg-rgb), .6); }
+
+/* Painted world: Settings (approved mock-up): each row its own white card under the sky. */
+.view.pwset .subbar { background: none; transition: background .2s; }
+.view.pwset .subbar.mini { background: var(--pg); }
+.view.pwset .subbar > .icon-btn[data-back] { width: 42px; height: 42px; margin: 1px; background: var(--psb); color: var(--psf); box-shadow: 0 4px 12px #0002; }
+.view.pwset h1.bigt { position: relative; font: 700 36px/42px Outfit, sans-serif; letter-spacing: -.6px; color: var(--pfg); padding: 0 22px 2px; margin-top: calc(var(--hill) - 72px); }
+.view.pwset .sgroup { position: relative; margin: 14px 14px 0 !important; gap: 10px; border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+.view.pwset .sitem { background: #fff; border-radius: 22px; padding: 14px 16px; box-shadow: 0 4px 14px #14305a12; overflow: hidden; }
+.view.pwset .sitem + .sitem::before { display: none; }
+.view.pwset .sitem::after { border-radius: 22px; }
+.view.pwset .stile2 { background: #F0765F !important; margin-right: 14px; }
+.view.pwset .sitem[data-act="layout"] .stile2 { background: #2E7FE0 !important; }
+.view.pwset .sitem[data-act="sky"] .stile2 { background: #E8A33A !important; }
+.view.pwset .stx b { font: 700 17px Outfit, sans-serif; color: var(--pfg); }
+.view.pwset .stx small { color: #5b6b80; }
+.view.pwset .schev { color: #9aa8b8; opacity: 1; }
+.view.pwset.pwp-dark .sitem { background: #ffffff14; box-shadow: none; }
+.view.pwset.pwp-dark .stx b { color: #fff; } .view.pwset.pwp-dark .stx small { color: #CBB6D6; }
+/* the Sky picker: a small painted sky beside each choice */
+.skrow { display: flex; align-items: center; gap: 14px; width: calc(100% - 24px); margin: 0 12px; padding: 9px 8px; text-align: left; border-radius: 18px; }
+.skrow.on { background: rgba(var(--accent-rgb), .1); }
+.skrow .tfx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.skrow .tfx b { font: 600 17px Outfit, sans-serif; color: var(--ink); } .skrow .tfx small { font: 400 14px/19px Outfit, sans-serif; color: var(--muted); margin-top: 1px; }
+.skth { flex: none; width: 74px; height: 50px; border-radius: 14px; overflow: hidden; display: block; box-shadow: inset 0 0 0 1px #0000000f; }
+.skth svg { display: block; width: 100%; height: 100%; }
+.skth.four { display: grid; grid-template-columns: repeat(4, 1fr); }
+.skth.four i { display: block; overflow: hidden; } .skth.four svg { width: 74px; margin-left: calc(-74px * var(--o, 0)); }
+.skth.four i:nth-child(2) svg { margin-left: -18.5px; } .skth.four i:nth-child(3) svg { margin-left: -37px; } .skth.four i:nth-child(4) svg { margin-left: -55.5px; }
+
+/* Painted world: Review my words (approved mock-up), in the hour's colours (12 Dec): a white card by day
+   (frosted at night); the word's picture appears only with the meaning, its caption on a little label. */
+.view.pwr { --rk: var(--pacc, #C2335A); --rw: var(--pfg, #3A2350); --rmu: #5a5262; --rtx: #2c2335; --rcard: #fff; --rline: #d9cbb8; --rbar: #eadfd0; --rfill: #F0765F; --ron: #F0765F; --ronf: #fff; --rof: #7a6f86; --rstop: #8a7f96; }
+.view.pwr.pwp-dark { --rk: var(--pacc, #FFC3D0); --rw: #fff; --rmu: #CBB6D6; --rtx: #EBDDEA; --rcard: rgba(255,255,255,.08); --rline: #ffffff33; --rbar: #ffffff1c; --rfill: #FFC24B; --ron: #FFC24B; --ronf: #2B1B54; --rof: #CBB6D6; --rstop: #CBB6D6; }
+.view.pwr .subbar { background: none; pointer-events: none; position: relative; z-index: 3; }
+.view.pwr .subbar > * { pointer-events: auto; }
+.view.pwr .subbar > .icon-btn[data-back] { width: 42px; height: 42px; margin: 1px; background: #fff; color: #3A2350; box-shadow: 0 4px 12px #0002; }
+.view.pwr.pwp-dark .subbar > .icon-btn[data-back] { background: #ffffff1f; color: #fff; box-shadow: none; }
+.view.pwr .rvs { padding: 0 16px; margin-top: -47px; position: relative; z-index: 2; pointer-events: none; }
+.view.pwr .rvs > * { pointer-events: auto; }
+.view.pwr .rvhd { display: flex; align-items: center; height: 30px; padding: 0 4px 0 58px; }
+.view.pwr .rvhd b { font: 700 24px/30px Outfit, sans-serif; color: var(--rw); }
+.view.pwr .rvof { margin-left: auto; padding: 0; font: 400 15px Outfit, sans-serif; color: var(--rof); }
+.view.pwr .rvbar { margin: 10px 4px 0 58px; height: 6px; border-radius: 4px; background: var(--rbar); }
+.view.pwr .rvbar i { border-radius: 4px; background: var(--rfill); }
+.view.pwr .rvcard { margin-top: 18px; padding: 0 0 20px; border-radius: 28px; background: var(--rcard); box-shadow: 0 10px 30px #3a235020; overflow: hidden; }
+.view.pwr.pwp-dark .rvcard { box-shadow: inset 0 0 0 1px #ffffff1c; }
+.view.pwr .rvpic { position: relative; height: 218px; }
+.view.pwr .rvpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.view.pwr .rvcap { position: absolute; left: 10px; bottom: 8px; width: min(236px, calc(100% - 40px)); display: flex; gap: 8px; padding: 10px 13px 11px 11px; border-radius: 14px; background: #FFF8EC; color: #2B1B54;
+  box-shadow: 0 10px 26px #0007; font: 400 14.5px/19.5px Outfit, sans-serif; text-wrap: balance; transform: rotate(-1.5deg); }
+.view.pwr .rvcap svg { flex: none; color: #D83C62; margin-top: 1px; } .view.pwr .rvcap b { color: #C2335A; font-weight: 600; }
+.view.pwr .rvin { padding: 18px 22px 0; }
+.view.pwr .rvface { background: none !important; padding: 0; text-align: left; box-shadow: none; color: var(--rw); border-radius: 0; }
+.view.pwr .rvface .kk { font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: var(--rk); }
+.view.pwr .rvface .w { font: 700 36px/42px Outfit, sans-serif; letter-spacing: -.8px; color: var(--rw); margin-top: 2px; overflow-wrap: anywhere; }
+.view.pwr .rvsay { display: flex; align-items: center; gap: 8px; margin: 2px 0 0 !important; font: 400 15px Outfit, sans-serif !important; color: var(--rmu); cursor: pointer; }
+.view.pwr .rvsay svg { width: 18px; height: 18px; flex: none; } .view.pwr .rvsay b { color: var(--rw); }
+.view.pwr .rvmean { padding: 0 !important; margin-top: 12px; font: 400 15px/22px Literata, Georgia, serif; color: var(--rtx); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.view.pwr .rvfull { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 0; font: 600 15px Outfit, sans-serif; color: var(--rk); text-decoration: none; }
+.view.pwr .rvhint { margin: 14px 0 0; font: 400 15.5px Outfit, sans-serif; color: var(--rmu); }
+.view.pwr .rvclue { background: none; box-shadow: none; padding: 0; text-align: left; border-radius: 0; }
+.view.pwr .rvclue .kk { font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: var(--rk); }
+.view.pwr .rvclue .c { margin: 10px 0 8px; font: 400 20px/29px Literata, Georgia, serif; color: var(--rtx); }
+.view.pwr .rvclue .p { color: var(--rmu); }
+.view.pwr .rvrow { display: flex; gap: 8px; margin: 22px 14px 0; }
+.view.pwr .rvbtn { height: 48px; padding: 0 8px; border-radius: 26px; border: 1.5px solid var(--rline); background: none; color: var(--rw); font: 600 16px Outfit, sans-serif; }
+.view.pwr .rvbtn.on { background: var(--ron); border-color: var(--ron); color: var(--ronf); }
+.view.pwr .rvstop { margin: 14px 0 28px; font: 400 14.5px Outfit, sans-serif; color: var(--rstop); }
+.view.pwr .rvdone { padding-top: 90px; }
+.view.pwr .rvtick { background: color-mix(in srgb, var(--ron) 16%, transparent); color: var(--ron); }
+.view.pwr .rvdone h2 { color: var(--rw); } .view.pwr .rvdone p { color: var(--rmu); }
+
+/* Painted world: the side menu (approved mock-up): plum drawer, the sky of the hour on top,
+   "Wordly" under the hill, line icons in their own colours, the open page in gold. */
+.dscrim:has(+ .drawer.pwd) { background: #08031acc; }
+.drawer.pwd { width: min(304px, 84vw); padding-top: 0; background: var(--dg, #2B1B54); color: #fff; border-radius: 0 32px 32px 0; box-shadow: 10px 0 40px #0008; }
+.drawer.pwd .dsky { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
+.drawer.pwd .dsky svg { display: block; width: 100%; height: 100%; }
+.drawer.pwd .dhead { position: relative; padding: calc(var(--top) + clamp(110px, 100dvh - var(--top) - var(--bottom, 0px) - 620px, 149px)) 24px 0; }   /* shorter screens: a little less sky so all items fit */
+.drawer.pwd .dwp { font: 700 32px/38px Outfit, sans-serif; letter-spacing: -.5px; color: #fff; }
+.drawer.pwd .dname small { font: 400 15px/19px Outfit, sans-serif; color: #E9CFE0; margin-top: 2px; }
+.drawer.pwd .dhead + .ditem { margin-top: 21px; }
+.drawer.pwd .ditem { position: relative; height: 44px; margin: 0 10px; padding: 0 14px; gap: 14px; border-radius: 24px; color: #fff; }
+.drawer.pwd .ditem .dic { display: grid; color: var(--mc); }
+.drawer.pwd .ditem .dlab { font: 500 16.5px Outfit, sans-serif; }
+.drawer.pwd .ditem.on { background: #FFC24B; color: #2B1B54; }
+.drawer.pwd .ditem.on .dic { color: #2B1B54; }
+.drawer.pwd .ditem.on .dlab { font-weight: 700; }
+.drawer.pwd .dbadge { background: #FF8FB1; color: #2B1B54; font: 700 13px Outfit, sans-serif; border-radius: 12px; padding: 2px 9px; }
+.drawer.pwd .ddiv { margin: 6px 24px; background: #ffffff18; }
+
+/* Painted world: the daily game (approved mock-up "at night"): the sky of the hour over a
+   night-blue ground, the meaning on an indigo card, white letter tiles, Wordly's keyboard. */
+.view.pwq .qplay { background: var(--qg, #0E1033); color: #fff; --ink: #fff; --ink-rgb: 255,255,255; --muted: #B9C1F5; --surface: var(--qcard, #1D2058); --accent: #7BE0C3; --accent-rgb: 123,224,195; --on-accent: var(--qg, #0E1033); }
+.view.pwq .qsky { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
+.view.pwq .qsky svg { display: block; width: 100%; height: 100%; }
+.view.pwq .qround { z-index: 1; }
+.view.pwq .qtop { padding: calc(5px + var(--top)) 18px 0; gap: 10px; justify-content: space-between; }
+.view.pwq .qtop .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: #ffffff22; color: #fff; flex: none; }
+.view.pwq .qtop .icon-btn svg { width: 20px; height: 20px; }
+.view.pwq .qmid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.view.pwq .qcount { margin: 0; font: 600 15px Outfit, sans-serif; color: #fff; }
+.view.pwq .segs { flex: none; gap: 5px; height: 7px; margin-top: 7px; }
+.view.pwq .segs i { flex: none; width: 7px; border-radius: 5px; transition: width .38s cubic-bezier(.4,0,.2,1), background-color .38s; }
+.view.pwq .qpts { display: flex; align-items: center; gap: 6px; flex: none; min-width: 42px; justify-content: center; background: #FFC24B; color: #2B1B54; border-radius: 20px; padding: 7px 12px; font: 700 15px Outfit, sans-serif; }
+.view.pwq .qin { padding: 0 18px; }
+.view.pwq .qk { margin-top: clamp(4px, calc(100dvh - var(--top) - 754px), 58px); padding-left: 6px; font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #7BE0C3; text-shadow: 0 1px 8px #0008; white-space: normal; }
+.view.pwq .qtitle { margin-top: 3px; padding-left: 6px; font: 700 27px/33px Outfit, sans-serif; color: #fff; text-shadow: 0 2px 12px #000a; }
+.view.pwq .scard2 { margin-top: clamp(26px, calc(100dvh - var(--top) - 742px), 64px); border-radius: 24px; background: var(--qcard, #1D2058); box-shadow: inset 0 0 0 1px #ffffff1a; padding: 16px 20px 20px; position: relative; }
+.view.pwq .qmk { font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #9AA2F0; margin-bottom: 8px; }
+.view.pwq .clue { font: 400 21px/29px Literata, Georgia, serif; color: #fff; }
+.view.pwq .rin { margin-top: 12px; }   /* + the 18px spacer = the mock-up's 30 */
+.view.pwq .tile { font-weight: 700; text-transform: uppercase; }
+.view.pwq .tpills { margin-top: 20px; }
+.view.pwq .bpill { display: inline-flex; align-items: center; gap: 8px; height: auto; padding: 10px 18px; border-radius: 24px; background: #ffffff1c; color: #fff; font: 600 15px Outfit, sans-serif; }
+.view.pwq .tpts { margin-top: 11px; font: 400 14px/19px Outfit, sans-serif; color: #B9C1F5; }
+.view.pwq .qkeys { margin: auto -18px 0; padding: 14px 8px max(8px, var(--bottom)); gap: 9px; background: var(--qkb, #15183F); border-radius: 26px 26px 0 0; }
+.view.pwq .qkeys .kr { gap: 5px; }
+.view.pwq .qkey { height: 50px; border-radius: 9px; background: var(--qkey, #2A2E6E); color: #fff; font: 600 19px Outfit, sans-serif; box-shadow: 0 2px 0 #0006; }
+.view.pwq .qkey.soft { background: var(--qkey, #2A2E6E); box-shadow: 0 2px 0 #0006; }
+.view.pwq .qkey:active { background: #3A3F8C; }
+.view.pwq .qkeys .wide { flex: 1.6; }
+.view.pwq .qcheck { margin: 0; height: 50px; border-radius: 9px; background: #7BE0C3; color: var(--qg, #0E1033); font: 600 14px Outfit, sans-serif; box-shadow: 0 2px 0 #0006; }
+.view.pwq .qcheck:disabled { background: #7BE0C3; color: var(--qg, #0E1033); opacity: .45; }
+/* by morning and afternoon the sky is light: the heading turns dark to stay readable */
+.view.pwq.pwq-light .qk { color: #1F7A68; text-shadow: 0 1px 8px #fff9; }
+.view.pwq.pwq-light .qtitle { color: var(--qfg); text-shadow: 0 1px 12px #fff9; }
+html.pw-q body::before { background: transparent; }

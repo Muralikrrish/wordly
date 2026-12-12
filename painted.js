@@ -31,7 +31,7 @@ const Painted = (() => {
     play: '<path d="M8 5.5v13l10.5-6.5z"/>',
     saved: '<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/>',
   };
-  const WAVE = '<svg viewBox="0 0 384 34" preserveAspectRatio="none"><path d="M0 10 C70 32 140 2 200 18 S330 34 384 6 V34 H0Z" fill="#2B1B54"/></svg>';
+  const WAVE = '<svg viewBox="0 0 384 34" preserveAspectRatio="none"><path d="M0 10 C70 32 140 2 200 18 S330 34 384 6 V34 H0Z" style="fill:var(--pg0,#2B1B54)"/></svg>';
 
   // Bottom bar (design B, 12 Dec): Home · Game · Search (raised; opens Explore with
   // the search box) · Sky · Saved. Game and Sky carry their counts.
@@ -87,6 +87,19 @@ const Painted = (() => {
     }
     const E = new Map(days.map((d) => [d[0].id, d[0]])), offs = [];
     view.innerHTML = `<div class="pw-feed"></div>${dock("home")}`;
+    // The colours of the hour under each picture (Design A, user's pick 12 Dec 2026): the page
+    // carries the sky's colours down; dark text by day, white at night; the bottom bar to match.
+    const P = typeof Sky !== "undefined" && Sky.hour ? Sky.hour() : null;
+    if (P) {
+      const lt = !P.dark, ink = P.ink, a = Sky.rgba;
+      const V = { "--pg0": P.g[0], "--pg1": P.g[1], "--pg2": P.g[2], "--pink": ink,
+        "--pmut": lt ? Sky.mixc(ink, P.g[1], 0.22) : "#EBD9EE", "--pcapb": lt ? P.acc : "#FFD36E",
+        "--ppill": lt ? a(ink, 0.08) : "#ffffff1f", "--ppill2": lt ? a(ink, 0.16) : "#ffffff38", "--pheart": lt ? "#E0456A" : "#FF8A9E",
+        "--pleafsh": lt ? a(ink, 0.28) : "#0007", "--pshadow": lt ? a(ink, 0.2) : "#0006",
+        "--pdock": lt ? "#FFFFFF" : Sky.mixc(P.g[2], "#FFFFFF", 0.13), "--pdockink": lt ? ink : "#FFFFFF", "--pdocksh": lt ? a(ink, 0.18) : "#0006" };
+      for (const k in V) view.style.setProperty(k, V[k]);
+      document.documentElement.style.setProperty("--pwhome", P.g[1]);
+    }
     const feed = view.querySelector(".pw-feed");
     let shown = 0;
     const more = (k) => {
@@ -117,7 +130,8 @@ const Painted = (() => {
     }, { passive: true });
     // Safari's bars take the page's own colour on Home.
     const tc = document.querySelector('meta[name="theme-color"]'), was = tc.getAttribute("content");
-    tc.setAttribute("content", "#2B1B54");
+    tc.setAttribute("content", days[0][1][2] || "#2B1B54");   // the top is today's picture: its own colour
+    view.dataset.top = days[0][1][2] || "#2B1B54";           // (the router sets the bar from this after each page)
     document.documentElement.classList.add("painted-on");   // the space beside a centred page is the same purple
     const undo = view.cleanup;
     view.cleanup = () => {

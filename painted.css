@@ -12,13 +12,14 @@
   :root { --u: max(0.82px, min(calc(min(100vw, 440px) / 402), calc((100vh - var(--sat) - var(--dockb)) / 770.5))); } }
 /* The phone's own text size setting never changes Wordly (user's rule, Dec 2026). */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-html.painted-on, html.painted-on body { background: #2B1B54; }
+html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .pw-feed { isolation: isolate; height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior-y: contain;
   margin-bottom: calc(-32px - var(--bottom)); scrollbar-width: none; }   /* the page's own bottom padding isn't needed here */
 .pw-feed::-webkit-scrollbar { display: none; }
 /* Each day's poster snaps into place; its rounded, shadowed bottom edge slides over the next one. */
 .ph { position: relative; width: calc(var(--u) * 402); min-height: 100dvh; margin: 0 auto; scroll-snap-align: start; scroll-snap-stop: always;
-  border-radius: 0 0 calc(var(--u) * 40) calc(var(--u) * 40); box-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 40) #0006; background: #2B1B54; color: #fff; display: flex; flex-direction: column;
+  border-radius: 0 0 calc(var(--u) * 40) calc(var(--u) * 40); box-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 40) var(--pshadow, #0006); color: var(--pink, #fff);
+  background: linear-gradient(var(--pg0, #2B1B54) calc(var(--sat) * 1.1 + var(--u) * 300), var(--pg1, #2B1B54) 72%, var(--pg2, #2B1B54)); display: flex; flex-direction: column;
   padding: calc(var(--sat) * 1.1) 0 calc(var(--dockb) + var(--u) * 88);   /* no strip at all when the browser has its own top bar */ box-sizing: border-box; }
 /* Spare room (a shorter meaning, a taller phone) is shared out evenly between the parts of
    the page, a few pixels each, instead of collecting as one gap under the story button. */
@@ -28,15 +29,15 @@ html.painted-on, html.painted-on body { background: #2B1B54; }
 .ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ph-pic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: calc(var(--u) * 26); }
 .ph-cap { display: flex; gap: calc(var(--u) * 10); margin: calc(var(--u) * 6) calc(var(--u) * 24) 0; align-items: flex-start;
-  font: calc(var(--u) * 15)/calc(var(--u) * 20.5) Outfit, sans-serif; color: #EBD9EE; text-wrap: balance; }
+  font: calc(var(--u) * 15)/calc(var(--u) * 20.5) Outfit, sans-serif; color: var(--pmut, #EBD9EE); text-wrap: balance; }
 .ph-cap::before { content: ""; width: calc(var(--u) * 4); align-self: stretch; border-radius: calc(var(--u) * 3); background: linear-gradient(#FFC24B, #F0765F); flex: none; }
-.ph-cap b { color: #FFD36E; font-weight: 600; }
+.ph-cap b { color: var(--pcapb, #FFD36E); font-weight: 600; }
 .ph-wrow { display: flex; align-items: center; gap: calc(var(--u) * 12); margin: calc(var(--u) * 8) calc(var(--u) * 22) 0; }
 /* The day's tear-off calendar page (user's pick, 12 Dec): its top takes the day's picture
    colour (--pc, the same as the story button), so it changes every day. */
 .ph-leaf { position: relative; flex: none; width: calc(var(--u) * 48); height: calc(var(--u) * 57); border-radius: calc(var(--u) * 8);
   background: linear-gradient(#FFFBF3, #F4E3C6); color: #2B1B54; display: flex; flex-direction: column; align-items: center; overflow: hidden;
-  transform: rotate(-4deg); box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 14) #0007;
+  transform: rotate(-4deg); box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 14) var(--pleafsh, #0007);
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--u) * 3) no-repeat,
     conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--u) * 6) calc(var(--u) * 3) repeat-x;
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--u) * 3) no-repeat,
@@ -48,16 +49,16 @@ html.painted-on, html.painted-on body { background: #2B1B54; }
 .ph-leaf b::before { left: calc(var(--u) * 10); } .ph-leaf b::after { right: calc(var(--u) * 10); }
 .ph-leaf span { font: 700 calc(var(--u) * 22)/calc(var(--u) * 24) Outfit, sans-serif; margin-top: calc(var(--u) * 1); }
 .ph-leaf i { font: normal 600 calc(var(--u) * 10)/calc(var(--u) * 12) Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.8); color: #7A6A99; }
-.ph-word { flex: 1; min-width: 0; margin: 0; color: #fff; text-decoration: none; display: block;
+.ph-word { flex: 1; min-width: 0; margin: 0; color: var(--pink, #fff); text-decoration: none; display: block;
   font: 700 calc(var(--u) * 50)/calc(var(--u) * 62) Outfit, sans-serif; letter-spacing: calc(var(--u) * -1.7); white-space: nowrap; overflow: hidden; }
 .ph-row { display: flex; justify-content: space-between; align-items: center; margin: calc(var(--u) * 6) calc(var(--u) * 22) 0; min-height: calc(var(--u) * 40); }
-.ph-say { display: inline-flex; gap: calc(var(--u) * 9); align-items: center; font: calc(var(--u) * 16) Outfit, sans-serif; background: #ffffff1f;
-  border-radius: calc(var(--u) * 22); padding: calc(var(--u) * 7) calc(var(--u) * 14); color: #fff; border: 0; }
-.ph-say svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); } .ph-say.talk { background: #ffffff38; }
+.ph-say { display: inline-flex; gap: calc(var(--u) * 9); align-items: center; font: calc(var(--u) * 16) Outfit, sans-serif; background: var(--ppill, #ffffff1f);
+  border-radius: calc(var(--u) * 22); padding: calc(var(--u) * 7) calc(var(--u) * 14); color: var(--pink, #fff); border: 0; }
+.ph-say svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); } .ph-say.talk { background: var(--ppill2, #ffffff38); }
 .ph-acts { display: flex; gap: calc(var(--u) * 8); }
-.ph-act { width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: #ffffff1f; display: grid; place-items: center; color: #fff; border: 0; padding: 0; }
-.ph-act svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); } .ph-act.on { color: #FF8A9E; }
-.ph-prev { display: block; margin: calc(var(--u) * 11) calc(var(--u) * 22) 0; color: #fff; text-decoration: none;
+.ph-act { width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: var(--ppill, #ffffff1f); display: grid; place-items: center; color: var(--pink, #fff); border: 0; padding: 0; }
+.ph-act svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); } .ph-act.on { color: var(--pheart, #FF8A9E); }
+.ph-prev { display: block; margin: calc(var(--u) * 11) calc(var(--u) * 22) 0; color: var(--pink, #fff); text-decoration: none;
   font: calc(var(--u) * 16)/calc(var(--u) * 22.5) Outfit, sans-serif; }
 .ph-story { margin: calc(var(--u) * 14) calc(var(--u) * 22) 0; height: calc(var(--u) * 46); border-radius: calc(var(--u) * 24); padding: 0 calc(var(--u) * 16);
   display: flex; align-items: center; gap: calc(var(--u) * 9); font: 600 calc(var(--u) * 16) Outfit, sans-serif; color: #fff; text-decoration: none; }
@@ -65,13 +66,13 @@ html.painted-on, html.painted-on body { background: #2B1B54; }
 .ph-story svg { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
 /* Bottom bar on Home and Explore: Home · Game · Search (raised) · Sky · Saved */
 .dock5 { position: fixed; left: calc(50% - var(--u) * 187); width: calc(var(--u) * 374); bottom: var(--dockb); height: calc(var(--u) * 64); border-radius: calc(var(--u) * 32);
-  background: #3D2A70; display: flex; align-items: center; justify-content: space-around; z-index: 30; box-shadow: 0 10px 30px #0006; }
-.dock5 a { position: relative; width: calc(var(--u) * 54); height: calc(var(--u) * 46); border-radius: calc(var(--u) * 23); display: grid; place-items: center; color: #fff; }
+  background: var(--pdock, #3D2A70); display: flex; align-items: center; justify-content: space-around; z-index: 30; box-shadow: 0 10px 30px var(--pdocksh, #0006); }
+.dock5 a { position: relative; width: calc(var(--u) * 54); height: calc(var(--u) * 46); border-radius: calc(var(--u) * 23); display: grid; place-items: center; color: var(--pdockink, #fff); }
 .dock5 a svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
 .dock5 a.on { background: #FFC24B; color: #2B1B54; }
 .dock5 a i { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 2); min-width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: calc(var(--u) * 9);
   background: #FFC24B; color: #2B1B54; font: normal 700 calc(var(--u) * 11)/calc(var(--u) * 17) Outfit, sans-serif; text-align: center;
-  padding: 0 calc(var(--u) * 4); box-sizing: border-box; box-shadow: 0 0 0 2px #3D2A70; }
+  padding: 0 calc(var(--u) * 4); box-sizing: border-box; box-shadow: 0 0 0 2px var(--pdock, #3D2A70); }
 .dock5 a.srch { width: calc(var(--u) * 58); height: calc(var(--u) * 58); border-radius: 50%; background: #FFF3E2; color: #2B1B54; margin-top: calc(var(--u) * -26);
   box-shadow: 0 6px 16px #0005; }
 .dock5 a.srch svg { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }

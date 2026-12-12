@@ -83,6 +83,7 @@ const Review = (() => {
       await Quiz.loadBank().catch(() => {});
       for (const c of cards) if (c.x.s >= 2) c.clue = Quiz.clueOf(c.e.id);
     }
+    if (typeof Painted !== "undefined") await Painted.load().catch(() => {});   // the words' pictures
     const st = { i: 0, shown: false, knew: 0 };
     const prons = new Map();
     await Promise.all(cards.map(({ e }) => definition(e.id).then((d) => d && d[2] && prons.set(e.id, d[2])).catch(() => {})));
@@ -108,17 +109,21 @@ const Review = (() => {
         const { e, clue, again } = cards[st.i], asking = clue && !st.shown;
         const seed = ((hash(e.word.toLowerCase()) % 10) + 10) % 10;
         const pron = prons.get(e.id);
-        html = `<div class="rvs"><div class="rvof">${st.i + 1} of ${cards.length}</div>
+        // Painted world (approved mock-up): a white card; its picture comes only WITH the meaning,
+        // so it can never give the answer away.
+        const pic = st.shown && typeof Painted !== "undefined" ? Painted.pic(e.word) : null;
+        html = `<div class="rvs"><div class="rvhd"><b>Review</b><span class="rvof">${st.i + 1} of ${cards.length}</span></div>
           <div class="rvbar"><i style="width:${Math.max(2, (st.i / cards.length) * 100)}%"></i></div>
-          <div class="rvcard">${asking ? `<div class="rvclue"><div class="kk">WHICH WORD MEANS THIS?</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
-            : `<div class="rvface sheen" style="background:${gradient(seed)}"><div class="kk">${again ? "ONE MORE LOOK" : clue ? "THE WORD IS" : "DO YOU REMEMBER?"}</div>
-            <div class="w">${esc(e.word)}</div><div class="p">${pos(e.type)}</div></div>`}
-          ${pron && !asking ? `<div class="sayit rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span class="sp">${Word.sayItHtml(pron)}</span></div>` : ""}
-          ${st.shown ? `<div class="rvopen"><div class="dprose rvmean">${esc(e.preview || "")}</div>
-              <a class="rvfull" href="#/word/${e.id}">Open the full definition</a>
-              <div class="rvrow"><button class="rvbtn" data-press="0.96" data-a="no">Not yet</button>${again ? "" : `<button class="rvbtn" data-press="0.96" data-a="almost">Almost</button>`}<button class="rvbtn on" data-press="0.96" data-a="yes">Knew it</button></div></div>`
-            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p><button class="rvbtn on wide" data-press="0.96" data-a="show">${asking ? "Show the word" : "Show meaning"}</button>`}
-          <button class="rvstop" data-a="stop">Stop reviewing this word</button></div></div>`;
+          <div class="rvcard${pic ? " haspic" : ""}">${pic ? `<div class="rvpic"><img src="data/pics/${pic[0]}.webp" alt=""><div class="rvcap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg><span>${pic[1]}</span></div></div>` : ""}
+          <div class="rvin">${asking ? `<div class="rvclue"><div class="kk">WHICH WORD MEANS THIS?</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
+            : `<div class="rvface"><div class="kk">${again ? "ONE MORE LOOK" : clue ? "THE WORD IS" : "DO YOU REMEMBER?"}</div><div class="w">${esc(e.word)}</div></div>
+            <div class="rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span>${pron ? `<span class="sp">${Word.sayItHtml(pron)}</span> · ` : ""}<i>${pos(e.type)}</i></span></div>`}
+          ${st.shown ? `<div class="rvopen"><div class="rvmean">${esc(e.preview || "")}</div>
+              <a class="rvfull" href="#/word/${e.id}">Open the full definition<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></div>`
+            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p>`}</div>
+          ${st.shown ? `<div class="rvrow"><button class="rvbtn" data-press="0.96" data-a="no">Not yet</button>${again ? "" : `<button class="rvbtn" data-press="0.96" data-a="almost">Almost</button>`}<button class="rvbtn on" data-press="0.96" data-a="yes">Knew it</button></div>`
+            : `<div class="rvrow"><button class="rvbtn on wide" data-press="0.96" data-a="show">${asking ? "Show the word" : "Show meaning"}</button></div>`}</div>
+          <button class="rvstop" data-a="stop">Stop reviewing this word</button></div>`;
       }
       body.innerHTML = html;
       const ease = "cubic-bezier(.4,0,.2,1)";
@@ -141,6 +146,10 @@ const Review = (() => {
         o.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 320, easing: ease })
           .onfinish = () => { o.style.overflow = ""; };
         body.querySelector(".rvmean")?.animate([{ transform: "translate3d(0,10px,0)" }, { transform: "none" }], { duration: 420, easing: ease });
+        // the picture opens above the word, then its caption lands on it
+        const pc = body.querySelector(".rvpic");
+        if (pc) { pc.animate([{ height: "0px", opacity: 0 }, { height: pc.offsetHeight + "px", opacity: 1 }], { duration: 380, easing: ease });
+          body.querySelector(".rvcap")?.animate([{ opacity: 0, transform: "translate3d(0,14px,0) rotate(-4deg) scale(.9)" }, { opacity: 1, transform: "rotate(-1.5deg)" }], { duration: 420, delay: 220, easing: "cubic-bezier(.2,1.3,.4,1)", fill: "backwards" }); }
       }
       body.querySelector(".rvsay")?.addEventListener("click", () => Word.speak(cards[st.i].e.word, prons.get(cards[st.i].e.id)));
       body.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
@@ -158,7 +167,9 @@ const Review = (() => {
         if (a === "stop") { drop(cur.x); cards.splice(st.i, 1); for (let j = cards.length - 1; j >= st.i; j--) if (cards[j].x === cur.x) cards.splice(j, 1); st.shown = false; return draw(true); }
       }));
     }
-    view.innerHTML = Settings.subBar("Review") + `<div class="rvbody"></div>`;
+    const painted = typeof Sky !== "undefined";
+    view.innerHTML = Settings.subBar(painted ? "" : "Review") + `<div class="rvbody"></div>`;
+    if (painted) Sky.paint(view, 0, "pwr", { band: false });   // the hour's colours (12 Dec 2026; was cream by day, plum at night)
     Settings.wireBack(view);
     const body = view.querySelector(".rvbody");
     draw("enter");

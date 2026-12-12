@@ -454,9 +454,10 @@ const Cards = (() => {
     return map;
   }
   function tint(seed) {
-    const page = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#13171B";
+    const pw = document.documentElement.dataset.pwg;   // a painted page sets its own light or dark
+    const page = pw || getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#13171B";
     const [soft, mid] = PALETTE[seed];
-    return Settings.isDark()
+    return (pw ? document.documentElement.dataset.pwd === "1" : Settings.isDark())
       ? `--c1:${lerpHex(page, soft, 0.52)};--c2:${lerpHex(page, soft, 0.20)};--ce:${lerpHex(page, soft, 0.82)};--ca:${BRIGHT[seed]}`
       : `--c1:${lerpHex(page, soft, 0.15)};--c2:${lerpHex(lerpHex(page, "#FFFFFF", 0.4), soft, 0.04)};--ce:${lerpHex(page, soft, 0.30)};--ca:${mid}`;
   }
@@ -532,7 +533,7 @@ store.set("visits", store.get("visits", 0) + 1);
 
 async function home(view, opts = {}) {
   const painted = !opts.explore && opts.query === undefined;
-  if (painted) await Painted.load();
+  await Painted.load().catch(() => {});   // Explore too: its word of the day must be the painted one (12 Dec fix)
   let { entry, seed } = wordOfTheDay();
   // Painted world: the day's word with its memory picture (only when it has one).
   // "#/?pw=word" previews any word that has a picture.
@@ -587,6 +588,8 @@ async function home(view, opts = {}) {
   view.querySelectorAll(".wm").forEach(Motion.syncFlow);
   view.querySelectorAll("[data-r]").forEach((el) => tracker.add(el));
   view.querySelector("#menu").onclick = () => Menu.open();
+  // Painted world search (approved mock-up): results on cards under the sky of the hour.
+  if (opts.query !== undefined && typeof Sky !== "undefined") Sky.paint(view, 186, "pws");
   Quiz.wireBanner(view);
   // How to say the day's word: it lives in the word's own file, so it slots
   // in as soon as that arrives (usually at once: it's fetched early).

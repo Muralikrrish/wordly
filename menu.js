@@ -31,11 +31,22 @@ const Menu = (() => {
     drawer = document.createElement("nav"); drawer.className = "drawer"; drawer.setAttribute("aria-label", "Menu");
     // Each item: its own colour tile (the app's palette), the label, and for
     // Review the count of words due.
+    // Painted world (approved mock-up): a line icon in its own colour, no tile; the open page in gold.
+    const LINE = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const MI = { home: ['<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', "#FFC24B"], wotd: ['<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>', "#FF9C86"],
+      quiz: ['<path d="M13 3 5 13.5h6L10.5 21 19 10h-6z" fill="currentColor"/>', "#7BE0C3"], collections: ['<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>', "#8CCBFF"],
+      families: ['<circle cx="12" cy="5.5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 8v4M12 12l-5 4M12 12l5 4"/>', "#B5A6FF"], review: ['<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/>', "#FF8FB1"],
+      progress: ['<path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/>', "#7BE0A0"], recent: ['<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', "#FFD36E"], lists: ['<path d="M6 4h12v16.5l-6-4.2-6 4.2z"/>', "#FF9C86"],
+      settings: ['<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.5 6.5l2 2M17.5 15.5l2 2M2.5 12h3M18.5 12h3M4.5 17.5l2-2M17.5 8.5l2-2"/>', "#D9B8FF"], more: ['<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>', "#8CCBFF"] };
+    const painted = typeof Sky !== "undefined";
+    if (painted) drawer.classList.add("pwd");
     const item = (key, label, icon, href, seed) => {
+      if (painted) return `<a class="ditem" data-key="${key}" href="${href}"><span class="dic" style="--mc:${MI[key][1]}">${LINE(MI[key][0])}</span><span class="dlab">${label}</span>${key === "review" ? '<span class="dbadge" hidden></span>' : ""}</a>`;
       const [a, b] = PALETTE[seed];
       return `<a class="ditem" data-key="${key}" href="${href}"><span class="dtile" style="background:linear-gradient(135deg, ${a}, ${b})">${icon}</span><span class="dlab">${label}</span>${key === "review" ? '<span class="dbadge"></span>' : ""}</a>`;
     };
-    drawer.innerHTML = `<div class="dhead"><span class="ddisc">${LOGO}</span><span class="dname"><span class="wm dwm">Wordly</span><small>Words, truly explained</small></span></div>
+    drawer.innerHTML = (painted ? `<div class="dsky" aria-hidden="true"></div><div class="dhead"><span class="dname"><b class="dwp">Wordly</b><small>Words, truly explained</small></span></div>`
+      : `<div class="dhead"><span class="ddisc">${LOGO}</span><span class="dname"><span class="wm dwm">Wordly</span><small>Words, truly explained</small></span></div>`) + `
       ${item("home", "Dictionary", ic(I.search, 20), "#/", 0)}
       ${item("wotd", "Word of the day", ic(I.date, 20), "#wotd", 1)}
       ${item("quiz", "Daily challenge", ic(ICONS.ic_challenge, 20), "#/quiz", 3)}
@@ -89,7 +100,15 @@ const Menu = (() => {
     drawer.querySelectorAll(".ditem").forEach((a) => a.classList.toggle("on", a.dataset.key === k));
     const due = Review.dueCount ? Review.dueCount() : 0, badge = drawer.querySelector(".dbadge");
     if (badge) { badge.textContent = due > 99 ? "99+" : due; badge.hidden = !due; }
-    Motion.syncFlow(drawer.querySelector(".wm"));
+    const wm = drawer.querySelector(".wm"); if (wm) Motion.syncFlow(wm);
+    // the sky of the hour on top, the drawer in a deep ground of the hour's own colour (12 Dec 2026)
+    const sky = drawer.querySelector(".dsky");
+    if (sky) {   // the hill sits just above "Wordly", wherever the screen height puts it
+      const P = Sky.full(), g = Sky.deep(P), nm = drawer.querySelector(".dname"), y = Math.round(nm.getBoundingClientRect().top - drawer.getBoundingClientRect().top + drawer.scrollTop - 5);
+      drawer.style.setProperty("--dg", g);
+      const key = `${P.sky[0]}|${g}|${y}|${drawer.offsetWidth}`;
+      if (sky.dataset.k !== key) { sky.dataset.k = key; Sky.fillAt(sky, { ...P, g }, y, drawer.offsetWidth || 304); }
+    }
     animateTo(1);
   }
   function close() { if (drawer && openness > 0) animateTo(0); }

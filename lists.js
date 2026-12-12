@@ -386,6 +386,7 @@ const Lists = (() => {
     const own = L.lists().find((l) => l.id === listId);
     view.innerHTML = `<div class="lglow"></div>${subBar("My lists", `<span class="lmenu-slot">${own ? `<button class="icon-btn" id="lmenu" aria-label="List options">${MORE}</button>` : ""}</span>`)}
       <div class="lchips"></div><div class="lpage"></div>`;
+    if (typeof Sky !== "undefined") Sky.paint(view, 196, "pwl");   // painted world: the colour cards under the sky
     wireBack(view);
     const chips = view.querySelector(".lchips"), page = view.querySelector(".lpage");
     const order = () => [SAVED, ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];

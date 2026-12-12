@@ -268,12 +268,28 @@ const Settings = (() => {
   }
 
   // ---- Settings (SettingsScreen) --------------------------------------------------
+  // ---- Sky (painted world, approved mock-up 12 Dec 2026) ------------------------------
+  // The painted pages' sky follows the time of day, or stays at one time if chosen.
+  const SKIES = [["auto", "Follow the time of day", "A new sky for every hour"], ["M", "Always morning", "Soft peach and lilac"],
+    ["D", "Always afternoon", "Bright blue, the sun up high"], ["S", "Always sunset", "Glowing orange over purple hills"], ["N", "Always night", "Stars, the moon and northern lights"]];
+  const SUN = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>`;
+  const skyMode = () => (["M", "D", "S", "N"].includes(s.sky) ? s.sky : "auto");
+  const skyLine = () => skyMode() === "auto" ? "Follows the time of day, with a new sky every hour" : SKIES.find((x) => x[0] === skyMode())[1];
+  function skySheet(after) {
+    const mini = (k) => typeof Sky === "undefined" ? "" : `<svg viewBox="40 150 300 190" preserveAspectRatio="xMidYMid slice">${Sky.scene(Sky.full({ M: 8, D: 13, S: 18, N: 22 }[k]))}</svg>`;
+    const thumb = (k) => k === "auto" ? `<span class="skth four">${["M", "D", "S", "N"].map((x) => `<i>${mini(x)}</i>`).join("")}</span>` : `<span class="skth">${mini(k)}</span>`;
+    const row = ([k, t, sub]) => `<button class="skrow ${skyMode() === k ? "on" : ""}" data-k="${k}">${thumb(k)}<span class="tfx"><b>${t}</b><small>${sub}</small></span>${skyMode() === k ? `<span class="tfck">${CHECK}</span>` : ""}</button>`;
+    const { el, close } = sheet(`<div class="sht2">Sky</div><div class="tflist">${SKIES.map(row).join("")}<div style="height:24px"></div></div>`);
+    el.querySelectorAll(".skrow").forEach((b) => (b.onclick = () => { s.sky = b.dataset.k; save(); vibrate(); close(); after && after(); }));
+  }
   function settingsPage(view) {
     view.innerHTML = subBar("Settings") + `<div class="sgroup" style="margin-top:12px">
       ${tileHtml({ title: "Font", subtitle: "Typeface, text size, and spacing", seed: 2, act: "font", icon: `<span class="fmark" style="font-family:${font().family}">Aa</span>` })}
-      ${tileHtml({ title: "Layout", subtitle: "Theme and reading margins", seed: 4, act: "layout", icon: `<span class="ico" style="width:22px;height:22px">${ICONS.ic_palette}</span>` })}</div>`;
+      ${tileHtml({ title: "Layout", subtitle: "Theme and reading margins", seed: 4, act: "layout", icon: `<span class="ico" style="width:22px;height:22px">${ICONS.ic_palette}</span>` })}
+      ${tileHtml({ title: "Sky", subtitle: skyLine(), seed: 6, act: "sky", icon: SUN })}</div>`;
+    if (typeof Sky !== "undefined") Sky.paint(view, 150, "pwset");
     wireBack(view);
-    wireTiles(view, (a) => go(`#/settings/${a}`));
+    wireTiles(view, (a) => a === "sky" ? skySheet(() => { view.cleanup && view.cleanup(); view.cleanup = null; view.className = "view"; delete view.dataset.pwk; settingsPage(view); window.__miniTitle && window.__miniTitle(); }) : go(`#/settings/${a}`));
   }
 
   // ---- Font (FontSettingsScreen) ---------------------------------------------------
@@ -376,5 +392,5 @@ const Settings = (() => {
       onChange: (v) => { s.margin = v; save(); apply(); prev.style.padding = `0 ${v}px`; } });
   }
 
-  return { apply, topColor, isDark, reading, paraGap, font, fontOf, FONTS, settingsPage, fontPage, layoutPage, sheet, tileHtml, wireTiles, subBar, wireBack, entrance };
+  return { skyMode, apply, topColor, isDark, reading, paraGap, font, fontOf, FONTS, settingsPage, fontPage, layoutPage, sheet, tileHtml, wireTiles, subBar, wireBack, entrance };
 })();
