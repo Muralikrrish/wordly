@@ -408,47 +408,150 @@ const Word = (() => {
     return el;
   }
 
-  // ---- word page Design C2 (user's pick, 12 Dec 2026) ----------------------------------------
-  // Home's own bar, snapped to the bottom edge (user: "make the dock snapped to the bottom"), with
-  // text size (Aa) as a plain button in the middle instead of Search; back alone in a row above
-  // the picture (nothing on the painting); the heart and share beside the say-it button. The
-  // heart saves (the burst and the little heart flying into Saved, as on Home); on a word already
-  // kept it opens the lists sheet, as the old Save button did. Returns the back row.
+  // ---- Save: "the word flies in" (user's pick, 12 Dec 2026) ---------------------------------
+  // Save: the word lifts off the page in a chip of the hour's colour, is tossed in an arc (slow at
+  // the top, quicker as it falls) with a little trail, and drops into Save, which squashes as it
+  // catches it, pops, ripples, fills with the colour from the top, flicks a few sparks and flips its
+  // label to Saved. Unsave: the bookmark gives a little shake and empties while the word rises out
+  // as a faint outline and fades; the label flips back. Both resolve when the motion is over.
+  const hourAccent = (el) => getComputedStyle(el).getPropertyValue("--gacc").trim() || "#FFC24B";
+  function inkOn(c) {
+    const t = document.createElement("i"); t.style.color = c; document.body.appendChild(t);
+    const m = (getComputedStyle(t).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number); t.remove();
+    return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 > 0.6 ? "#2B1B54" : "#FFFFFF";
+  }
+  function fillCopy(keep, acc) {          // a copy of the bookmark, filled, laid exactly over it
+    const svg = keep.querySelector("svg"), ov = svg.cloneNode(true);
+    ov.querySelectorAll("path").forEach((p) => { p.setAttribute("fill", acc); p.setAttribute("stroke", acc); p.style.fill = acc; });
+    const r = svg.getBoundingClientRect();
+    Object.assign(ov.style, { position: "absolute", left: svg.offsetLeft + "px", top: svg.offsetTop + "px", width: r.width + "px", height: r.height + "px", pointerEvents: "none" });
+    keep.appendChild(ov);
+    return ov;
+  }
+  function flipLabel(b, to, delay) {
+    const from = b.textContent;
+    b.style.display = "inline-grid";
+    b.innerHTML = `<span style="grid-area:1/1">${esc(from)}</span><span style="grid-area:1/1">${esc(to)}</span>`;
+    const [x, y] = b.children;
+    x.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 180, delay, fill: "both", easing: "ease-in" });
+    y.animate([{ opacity: 0, transform: "translateY(9px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 300, delay: delay + 60, fill: "both", easing: "cubic-bezier(.3,1.5,.5,1)" });
+  }
+  function burst(cx, cy, acc, delay, n = 7) {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * (Math.PI * 1.25 / (n - 1)), r = 22 + (i % 2) * 9, s = document.createElement("span"), z = i % 2 ? 4 : 6;
+      s.style.cssText = `position:fixed;z-index:81;left:${cx - z / 2}px;top:${cy - z / 2}px;width:${z}px;height:${z}px;border-radius:50%;background:${acc};box-shadow:0 0 6px ${acc};pointer-events:none`;
+      document.body.appendChild(s);
+      s.animate([{ transform: "translate(0,0) scale(.3)", opacity: 0 }, { transform: `translate(${Math.cos(a) * r * 0.55}px,${Math.sin(a) * r * 0.55}px) scale(1.1)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.2)`, opacity: 0 }], { duration: 440, delay, easing: "cubic-bezier(.2,.8,.3,1)", fill: "both" }).onfinish = () => s.remove();
+    }
+  }
+  function flyIntoSave(view, keep, word) {
+    const acc = hourAccent(keep), svg = keep.querySelector("svg"), b = keep.querySelector("b");
+    const mini = view.querySelector(".pw-mini"), big = view.querySelector(".wp-head .word");
+    const src = (mini && +getComputedStyle(mini).opacity > 0.5 ? mini.querySelector(".mw b") : big) || big;
+    const fr = src.getBoundingClientRect(), to = svg.getBoundingClientRect();
+    const chip = document.createElement("div");
+    chip.className = "flychip"; chip.textContent = word;
+    chip.style.background = acc; chip.style.color = inkOn(acc);
+    chip.style.boxShadow = `0 0 0 4px color-mix(in srgb, ${acc} 32%, transparent), 0 10px 26px rgba(0,0,0,.28)`;
+    document.body.appendChild(chip);
+    const cw = chip.offsetWidth, ch = chip.offsetHeight;
+    const x0 = fr.left + Math.min(fr.width, 240) / 2, y0 = fr.top + fr.height / 2 - 14;
+    const x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
+    const cx = x0 + (x1 - x0) * 0.8, cy = Math.min(y0, y1) - 90;     // the toss: up first, then down into Save
+    const at = (u) => [(1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1, (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1];
+    const pos = (x, y, s, o, off) => ({ transform: `translate(${(x - cw / 2).toFixed(1)}px,${(y - ch / 2).toFixed(1)}px) scale(${s.toFixed(3)})`, opacity: o, offset: off });
+    const LIFT = 0.2, N = 12, kf = [pos(x0, y0 + 14, 0.88, 0, 0), pos(x0, y0, 1.06, 1, LIFT)];
+    for (let i = 1; i <= N; i++) {
+      const t = i / N, u = Math.pow(t, 1.45), [x, y] = at(u);       // slow at the top, quicker as it falls
+      kf.push(pos(x, y, 1.06 - 0.9 * Math.pow(t, 1.2), i === N ? 0 : 1, LIFT + (1 - LIFT) * t));
+    }
+    const D = 760;
+    chip.animate(kf, { duration: D, easing: "linear", fill: "both" }).onfinish = () => chip.remove();
+    // a little trail of glowing dots behind the word
+    for (let k = 1; k <= 3; k++) {
+      const d = document.createElement("span"), z = 9 - k * 2;
+      d.style.cssText = `position:fixed;z-index:79;left:0;top:0;width:${z}px;height:${z}px;border-radius:50%;background:${acc};box-shadow:0 0 8px ${acc};pointer-events:none;opacity:0`;
+      document.body.appendChild(d);
+      const tk = [];
+      for (let i = 0; i <= N; i++) { const t = i / N, [x, y] = at(Math.pow(t, 1.45)); tk.push({ transform: `translate(${(x - z / 2).toFixed(1)}px,${(y - z / 2).toFixed(1)}px)`, opacity: i === 0 || i === N ? 0 : 0.75 - k * 0.18, offset: t }); }
+      d.animate(tk, { duration: D * (1 - LIFT), delay: D * LIFT + k * 45, easing: "linear", fill: "both" }).onfinish = () => d.remove();
+    }
+    // the catch
+    const C = D - 70;
+    const ov = fillCopy(keep, acc);
+    ov.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 240, delay: C + 20, easing: "cubic-bezier(.3,.7,.4,1)", fill: "both" });
+    const squash = [{ transform: "scale(1)" }, { transform: "scaleX(1.18) scaleY(.8)", offset: 0.18 }, { transform: "scale(1.34)", offset: 0.5 }, { transform: "scale(.95)", offset: 0.78 }, { transform: "scale(1)" }];
+    for (const x of [svg, ov]) { x.style.transformOrigin = "50% 60%"; x.animate(squash, { duration: 520, delay: C, easing: "ease-out" }); }
+    const ring = document.createElement("span"), rz = 34;
+    ring.style.cssText = `position:fixed;z-index:80;left:${x1 - rz / 2}px;top:${y1 - rz / 2}px;width:${rz}px;height:${rz}px;border-radius:50%;border:2px solid ${acc};pointer-events:none;opacity:0`;
+    document.body.appendChild(ring);
+    ring.animate([{ transform: "scale(.5)", opacity: 0.95 }, { transform: "scale(2.1)", opacity: 0 }], { duration: 560, delay: C + 30, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }).onfinish = () => ring.remove();
+    burst(x1, y1, acc, C + 60);
+    flipLabel(b, "Saved", C + 40);
+    setTimeout(() => { if (navigator.vibrate) navigator.vibrate([10, 40, 14]); }, C);
+    return new Promise((res) => setTimeout(() => { ov.remove(); res(); }, C + 560));
+  }
+  function flyOutOfSave(keep, word) {
+    const acc = hourAccent(keep), svg = keep.querySelector("svg"), b = keep.querySelector("b");
+    keep.classList.remove("on");                        // the outline shows as the colour drains away
+    const ov = fillCopy(keep, acc);
+    ov.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(100% 0 0 0)" }], { duration: 340, delay: 60, easing: "cubic-bezier(.5,0,.6,1)", fill: "both" });
+    const shake = [{ transform: "rotate(0)" }, { transform: "rotate(-11deg)", offset: 0.22 }, { transform: "rotate(9deg)", offset: 0.5 }, { transform: "rotate(-4deg)", offset: 0.76 }, { transform: "rotate(0)" }];
+    for (const x of [svg, ov]) { x.style.transformOrigin = "50% 15%"; x.animate(shake, { duration: 500, easing: "ease-out" }); }
+    const r = svg.getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2;
+    const ghost = document.createElement("div");
+    ghost.className = "flychip ghost"; ghost.textContent = word; ghost.style.color = acc; ghost.style.borderColor = acc;
+    document.body.appendChild(ghost);
+    const cw = ghost.offsetWidth, ch = ghost.offsetHeight, P = (y, s, o, blur) => ({ transform: `translate(${(x1 - cw / 2).toFixed(1)}px,${(y - ch / 2).toFixed(1)}px) scale(${s})`, opacity: o, filter: `blur(${blur}px)` });
+    ghost.animate([P(y1 - 6, 0.3, 0, 0), { ...P(y1 - 56, 0.75, 0.95, 0), offset: 0.35 }, P(y1 - 170, 0.9, 0, 3)], { duration: 680, delay: 40, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" }).onfinish = () => ghost.remove();
+    flipLabel(b, "Save", 140);
+    return new Promise((res) => setTimeout(() => { ov.remove(); res(); }, 720));
+  }
+
+  // ---- word page: the calm bar (user's pick, 12 Dec 2026) -----------------------------------
+  // Nothing above or on the picture or sky: no back arrow (Home takes you back), no top row, no
+  // raised button. Home's glass bar, snapped to the bottom edge, flat and labelled:
+  // Home · Game · Font · Save · Share. Save keeps the word (Saved, filled); tapping Saved unsaves.
+  // A word kept only in a named list opens the lists sheet instead. While reading down, the bar
+  // folds into a thin reading line along the bottom edge (barEdge in render); it unfolds when
+  // scrolling up a little or at the end. Returns nothing (there is no top row).
   function wordBar(view, e, seed, headPron) {
     view.classList.add("wbar");
-    const head = view.querySelector(".wp-head"), mini = view.querySelector(".pw-mini");
-    const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.5 6.6 4.5c2.1 0 3.4 1.2 5.4 3.3 2-2.1 3.3-3.3 5.4-3.3 3.6 0 5.4 3.8 3.8 6.9C19 15.6 12 20 12 20z"/></svg>';
-    const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M7 11H5v10h14V11h-2"/></svg>';
-    const top = document.createElement("div"); top.className = "wtop";
-    top.innerHTML = `<button class="wb back" aria-label="Back">${BACK}</button>`;
-    head.appendChild(top);
-    // a word on the hour's sky: the back row sits above the label (the fold takes it away again)
-    if (!view.querySelector(".f-pic")) view.querySelector(".wp-head .in").style.paddingTop = "calc(var(--top) + 68px)";
-    mini.insertAdjacentHTML("afterbegin", `<button class="wb back" aria-label="Back">${BACK}</button>`);
-    const acts = `<span class="wacts"><button class="wb heart" aria-label="Save">${HEART}</button><button class="wb share" aria-label="Share">${SHARE}</button></span>`;
-    const row = view.querySelector(".wp-head .hpron");
-    if (row) row.insertAdjacentHTML("beforeend", acts);
-    else view.querySelector(".wp-head .f-pos .pos")?.insertAdjacentHTML("afterend", acts);
-    view.querySelectorAll(".wb.back").forEach((b) => b.addEventListener("click", () => { if (navigator.vibrate) navigator.vibrate(8); history.back(); }));
-    const heart = view.querySelector(".wb.heart"), share = view.querySelector(".wb.share");
-    const paint = () => { const on = Lists.keptAnywhere(e.id); heart.classList.toggle("on", on); heart.setAttribute("aria-label", on ? "Saved" : "Save"); };
-    paint(); heart.refreshMark = paint;
-    heart.addEventListener("click", () => {
-      if (Lists.keptAnywhere(e.id)) { if (navigator.vibrate) navigator.vibrate(8); Lists.saveSheet(e, paint); return; }
-      toggleSaved(e.id); paint();
-      heart.classList.remove("pop"); void heart.offsetWidth; heart.classList.add("pop");
-      if (navigator.vibrate) navigator.vibrate([8, 40, 12]);
-      if (Painted.loved) Painted.loved(heart);
-      savedNote(e);
-    });
-    share.addEventListener("click", () => { if (navigator.vibrate) navigator.vibrate(8); Menu.shareWord(e, seed); });
-    // Home's bar, the raised Search swapped for a plain text-size button
+    const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M7 11H5v10h14V11h-2"/></svg>';
+    const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></svg>';
     const box = document.createElement("div"); box.innerHTML = Painted.dock("");
-    const nav = box.firstElementChild; nav.classList.add("snap");
+    const nav = box.firstElementChild; nav.classList.add("snap", "wdock");
     nav.querySelector("a.srch").outerHTML = `<a href="#/settings/font" class="font" aria-label="Font" data-press><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Font</b></a>`;
-    nav.querySelector("a.star")?.remove();   // no Sky (the daily review) on a word page (user, 12 Dec 2026)
+    nav.querySelector("a.star")?.remove();   // no Sky (the daily review) on a word page
+    nav.querySelector("a.saved").outerHTML = `<a class="keep" role="button" aria-label="Save" data-press>${BOOK}<b>Save</b></a>`;
+    nav.insertAdjacentHTML("beforeend", `<a class="share" role="button" aria-label="Share" data-press>${SHARE}<b>Share</b></a>`);
+    nav.querySelectorAll("a i").forEach((x) => x.remove());   // no counters on a word page
+    const keep = nav.querySelector("a.keep"), share = nav.querySelector("a.share");
+    const inSaved = () => saved().some((r) => r.id === e.id);
+    const paint = () => {
+      const on = Lists.keptAnywhere(e.id);
+      keep.classList.toggle("on", on); keep.setAttribute("aria-label", on ? "Saved" : "Save");
+      keep.querySelector("b").textContent = on ? "Saved" : "Save";
+    };
+    paint(); keep.refreshMark = paint;
+    keep.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (keep.dataset.busy) return;
+      if (!inSaved() && Lists.keptAnywhere(e.id)) { if (navigator.vibrate) navigator.vibrate(8); Lists.saveSheet(e, paint); return; }
+      const on = toggleSaved(e.id);
+      if (navigator.vibrate) navigator.vibrate(8);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        paint(); if (on) savedNote(e); else document.querySelector(".savednote")?.remove(); return;
+      }
+      keep.dataset.busy = "1";
+      (on ? flyIntoSave(view, keep, e.word) : flyOutOfSave(keep, e.word)).then(() => { delete keep.dataset.busy; paint(); });
+      if (on) setTimeout(() => { if (view.isConnected && inSaved()) savedNote(e); }, 1000);
+      else document.querySelector(".savednote")?.remove();
+    });
+    share.addEventListener("click", (ev) => { ev.preventDefault(); if (navigator.vibrate) navigator.vibrate(8); Menu.shareWord(e, seed); });
     view.appendChild(nav);
-    return top;
+    return null;
   }
 
   // "Saved · Add to list · View" above the tray for 4 s.
@@ -461,7 +564,7 @@ const Word = (() => {
     n.querySelector("[data-add]").addEventListener("click", (e) => {
       e.preventDefault();
       n.remove();
-      const t = document.querySelector(".tray2, .wb.heart");
+      const t = document.querySelector(".tray2, .wdock a.keep");
       Lists.saveSheet(entry, () => t && t.refreshMark && t.refreshMark());
     });
     document.body.appendChild(n);
@@ -753,7 +856,7 @@ const Word = (() => {
     const wordEl = view.querySelector(".word");
     const fLabel = view.querySelector(".f-label"), fPos = view.querySelector(".f-pos"), tail = view.querySelector(".tail");
     const fPron = view.querySelector(".f-pron");
-    const ROW = 46, wtop = BAR ? wordBar(view, e, seed, headPron) : null;   // the back row above the picture (46 px)
+    const ROW = 0, wtop = BAR ? wordBar(view, e, seed, headPron) : null;    // no row above the picture (calm bar, 12 Dec 2026)
     wordEl.innerHTML = [...e.word].map((ch) => (ch === " " ? " " : `<span class="lt">${esc(ch)}</span>`)).join("");
     if (fPron) {
       const hs = fPron.querySelector(".sayit");
@@ -839,7 +942,9 @@ const Word = (() => {
       else if (y - trayMark > 28) { show = false; trayMark = y; }
       else if (trayMark - y > 28) { show = true; trayMark = y; }
       else if ((!trayShown && y > trayMark) || (trayShown && y < trayMark)) trayMark = y;
-      if (show !== trayShown) { trayShown = show; view.querySelector(".tray2")?.classList.toggle("away", !show); }
+      if (show !== trayShown) { trayShown = show; view.querySelector(".tray2")?.classList.toggle("away", !show); view.querySelector(".wdock")?.classList.toggle("rl", !show); }
+      const wd = view.querySelector(".wdock");
+      if (wd) wd.style.setProperty("--rp", Math.min(100, Math.max(0, 100 * y / Math.max(1, end + 24))).toFixed(1) + "%");
     };
     const onScroll = () => { if (!foldQueued) { foldQueued = true; requestAnimationFrame(() => { foldQueued = false; fold(); trayEdge(); }); } };
     addEventListener("scroll", onScroll, { passive: true });

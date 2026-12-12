@@ -321,7 +321,6 @@ html.pw-q body::before { background: transparent; }
 /* Word page Design C2 (user's pick, 12 Dec 2026): back alone in a row above the picture (nothing on
    the painting), the part of speech in the label row, the heart and share beside the say-it
    button, and Home's bar snapped to the bottom edge with text size in the middle. */
-.view.pw.wbar .f-pic { padding-top: calc(var(--top) + 54px); }
 .view.pw .wtop { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--top) + 4px); height: 44px; display: flex; align-items: center; padding: 0 16px; pointer-events: none; }
 .view.pw .wb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--phpill); color: var(--phink); flex: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .view.pw .wb svg { width: 20px; height: 20px; }
@@ -340,8 +339,6 @@ html.pw-q body::before { background: transparent; }
 .view.pw .wb.heart.pop svg { animation: hpop .55s cubic-bezier(.3,1.6,.5,1); }
 .view.pw .wb.heart.pop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid currentColor; animation: hring .55s ease-out forwards; pointer-events: none; }
 /* the slim bar once the picture has gone: its own back button on the left */
-.view.pw.wbar .pw-mini { padding-left: 64px; }
-.view.pw.wbar .pw-mini .wb.back { position: absolute; left: 14px; bottom: 12px; background: var(--faint); color: var(--ink); }
 /* Home's bar, snapped to the bottom edge */
 .dock5.snap { left: 0; width: 100%; bottom: 0; height: calc(var(--u) * 58 + var(--bottom)); padding: 0 calc(var(--u) * 12) var(--bottom); border-radius: 0;
   box-shadow: inset 0 1px 0 var(--ghi, rgba(255,255,255,.42)), 0 -0.75px 0 var(--grim, rgba(255,255,255,.14)), 0 calc(var(--u) * -4) calc(var(--u) * 18) var(--gsh2, rgba(0,0,0,.25)); }
@@ -350,3 +347,31 @@ html.pw-q body::before { background: transparent; }
 .dock5.snap a.font .A { font-size: calc(var(--u) * 20); line-height: calc(var(--u) * 20); }
 .dock5.snap a.font .a { font-size: calc(var(--u) * 15); line-height: calc(var(--u) * 15); margin-left: 1px; }
 .view.pw.wbar .wp-body { padding-bottom: calc(var(--u) * 58 + var(--bottom) + 8px); }
+
+/* The calm bar on a word page (user's pick, 12 Dec 2026): Home · Game · Font · Save · Share, flat
+   and labelled, no back arrow, no top row. Save fills with the hour's colour once kept (no pill:
+   the pill means "you are here"). While reading down it folds into a thin reading line along the
+   bottom edge that fills as you go; scrolling up a little, or the end of the page, unfolds it. */
+.dock5.wdock a.keep, .dock5.wdock a.share { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dock5.wdock a.keep.on { color: var(--gacc, #FFC24B); background: none; box-shadow: none; }
+.dock5.wdock a.keep svg path { fill: transparent; transition: fill .2s; }
+.dock5.wdock a.keep.on svg path { fill: currentColor; }
+.dock5.wdock a.keep.pop svg { animation: hpop .55s cubic-bezier(.3,1.6,.5,1); }
+.dock5.wdock a.keep.pop::after { content: ""; position: absolute; left: 50%; top: calc(var(--u) * 6); width: calc(var(--u) * 34); height: calc(var(--u) * 34); margin-left: calc(var(--u) * -17);
+  border-radius: 50%; border: 2px solid currentColor; animation: hring .55s ease-out forwards; pointer-events: none; }
+.dock5.wdock a.keep.unpop svg { animation: kunpop .45s ease-out; }
+@keyframes kunpop { 0% { transform: translateY(0); } 40% { transform: translateY(-5px) scale(1.06); } 100% { transform: translateY(0); } }
+.dock5.wdock { transition: transform .38s cubic-bezier(.3,.7,.2,1), background-color .3s, box-shadow .3s; }
+.dock5.wdock > a { transition: opacity .2s; }
+.dock5.wdock::before, .dock5.wdock::after { content: ""; position: absolute; left: 0; top: 0; height: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.dock5.wdock::before { right: 0; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.dock5.wdock::after { width: var(--rp, 0%); border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, var(--gacc, #FFC24B), color-mix(in srgb, var(--gacc, #FFC24B) 60%, #fff));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gacc, #FFC24B) 60%, transparent); }
+.dock5.wdock.rl { transform: translateY(calc(100% - var(--bottom) - 4px)); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dock5.wdock.rl > a { opacity: 0; pointer-events: none; }
+.dock5.wdock.rl::before, .dock5.wdock.rl::after { opacity: 1; }
+
+/* the word that flies into Save (and its faint outline rising out of it on unsave) */
+.flychip { position: fixed; z-index: 80; left: 0; top: 0; padding: 8px 16px; border-radius: 22px; font: 700 20px/1 Outfit, sans-serif; white-space: nowrap; pointer-events: none; will-change: transform, opacity; opacity: 0; }
+.flychip.ghost { background: transparent; border: 1.5px solid; box-shadow: none; }

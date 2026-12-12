@@ -114,3 +114,10 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .pw-feed.back .ph-more .bk { opacity: 1; }
 /* (The painted glow under the clock was removed 12 Dec 2026: the user picked a clean band
    with the picture's top corners rounded instead.) */
+/* Swipe hint B (user's pick, 12 Dec 2026): a tab at the top left of every poster after today's, "Yesterday · word" in
+   that poster's own colour; it shows above the bar when today's poster lifts or moves. Nothing white behind the glass. */
+.ph-tab { position: absolute; z-index: 3; left: calc(var(--u) * 16); top: calc(var(--u) * 12); display: flex; align-items: center; gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 9) calc(var(--u) * 18); border-radius: calc(var(--u) * 24); font: 600 calc(var(--u) * 15)/1 Outfit, sans-serif; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: none; }
+.ph-tab svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); flex: none; }
+.ph-tab b { font-weight: 700; }

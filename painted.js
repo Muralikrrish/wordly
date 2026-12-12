@@ -82,7 +82,14 @@ const Painted = (() => {
   // One poster: the word's picture, caption, word, pronunciation, meaning and story button.
   // The button opens the word page at the TOP (full definition first, story card below it):
   // the user's choice, 12 Dec 2026; never jump straight to the story.
-  // Below it, hidden behind the bottom bar until you swipe, a pill says what comes next.
+  // Every poster after today's carries a small tab at its top left, "Yesterday · word" in its own colour, which
+  // shows above the bar when today's poster lifts or moves (user's pick B, 12 Dec 2026: no white pill behind the glass).
+  function inkFor(c) {
+    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(String(c || ""));
+    if (!m) return "#FFFFFF";
+    const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16));
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6 ? "#2B1B54" : "#FFFFFF";
+  }
   function poster(entry, seed, p, ex, back, idx, more) {
     const word = entry.word, story = ex && ex.stories && ex.stories[entry.id];
     const href = `#/word/${entry.id}?c=${seed}${back ? "" : "&w=1"}`;
@@ -96,7 +103,7 @@ const Painted = (() => {
       <i class="ph-sp"></i><a class="ph-prev" href="${href}">${esc(entry.preview || "")}</a>
       <i class="ph-sp"></i><a class="ph-story" href="${href}" style="background:${p[2]};box-shadow:0 6px 18px ${p[2]}55" data-press="0.98">
         <span class="bk">${svg(IC.book)}</span><span>Read the story of ${esc(word.toLowerCase())}</span>${svg(IC.chev)}</a>
-      <i class="ph-sp"></i>${more ? `<div class="ph-more" aria-hidden="true"><span class="fw">${svg(IC.up, 2.4)}${back ? "Swipe up for earlier words" : "Swipe up for yesterday\u2019s word"}</span><span class="bk">${svg(IC.dnar, 2.4)}${idx === 0 ? "Swipe down for today\u2019s word" : idx === 1 ? "Swipe down for yesterday\u2019s word" : "Swipe down for newer words"}</span></div>` : ""}
+      <i class="ph-sp"></i>${idx > 0 ? `<div class="ph-tab" style="background:${p[2]};color:${inkFor(p[2])}" aria-hidden="true">${svg(IC.up, 2.4)}<span>${idx === 1 ? "Yesterday" : "Earlier"} \u00b7 <b>${esc(word)}</b></span></div>` : ""}
     </section>`;
   }
 
