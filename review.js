@@ -104,7 +104,13 @@ const Review = (() => {
     if (cards.length) await Quiz.loadBank().catch(() => {});
     for (const c of cards) c.clue = (typeof Quiz !== "undefined" && Quiz.clueOf && Quiz.clueOf(c.e.id)) || clueFrom(c.e);
     if (typeof Painted !== "undefined") await Painted.load().catch(() => {});   // the words' pictures
-    const st = { i: 0, shown: false, knew: 0 };
+    // Back from "Open the full definition": the same word, still showing, ready to grade (12 Dec 2026).
+    let kept = null; try { kept = sessionStorage.getItem("rvShown"); sessionStorage.removeItem("rvShown"); } catch (_) { /* private mode */ }
+    const st = { i: 0, shown: !!(kept && cards[0] && String(cards[0].e.id) === kept), knew: 0 };
+    view.addEventListener("click", (ev) => {
+      const a = ev.target.closest && ev.target.closest("a.rvfull");
+      if (a) try { sessionStorage.setItem("rvShown", a.getAttribute("href").split("/").pop()); } catch (_) { /* private mode */ }
+    }, true);
     const prons = new Map();
     await Promise.all(cards.map(({ e }) => definition(e.id).then((d) => d && d[2] && prons.set(e.id, d[2])).catch(() => {})));
     const back = () => history.back();

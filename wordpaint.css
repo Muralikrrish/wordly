@@ -149,18 +149,59 @@ html.pw-s body::before { background: var(--strip); }   /* beats My lists' old gl
 .view.pws .chips-wrap, .view.pws .results { position: relative; z-index: 1; }
 .view.pws .results { padding: 0 14px; display: flex; flex-direction: column; gap: 9px; margin-top: 0; }
 .view.pws .results + div { margin-top: 6px; }
-.view.pws .rrow { background: var(--pcard); border-radius: 20px; box-shadow: 0 4px 14px #3a235014; overflow: hidden; }
+/* Search results (the user's Design 2 + the big card, 12 Dec 2026): little postcards, a stretch of the hour's
+   landscape (or the word's own picture, whole) beside each word; the top match larger, with how to say it.
+   A preview too long for its two lines ends in a round arrow right after its "…" (Gist), which lifts the
+   postcard into a big card (search.js openPeek). */
+.view.pws .rrow { position: relative; background: var(--xrcard, var(--pcard)); border: 1px solid var(--xedge, transparent); border-radius: 20px; box-shadow: var(--xsh, 0 4px 14px #3a235014); overflow: hidden; }
 .view.pws .rdiv { display: none; }
-.view.pws .rlink { padding: 11px 15px 12px; display: block; }
-.view.pws .wrow .w { font: 700 18px/23px Outfit, sans-serif; color: var(--pword); }
-.view.pws .wrow .w .dim { color: var(--pword); opacity: 1; } .view.pws .wrow .w b { color: var(--pmatch); font-weight: 700; }
+.view.pws .rlink { display: flex; align-items: stretch; padding: 0; }
+.view.pws .xpt { flex: none; width: 80px; position: relative; overflow: hidden; }
+.view.pws .xpt svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.view.pws .xpic { flex: none; align-self: center; margin: 10px 0 10px 10px; width: 96px; height: 72px; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 12px #0003; }
+.view.pws .xpic img { width: 100%; height: 100%; display: block; }
+.view.pws .wrow { flex: 1; min-width: 0; padding: 11px 14px 12px; }
+.view.pws .wrow .w { font: 700 18px/23px Outfit, sans-serif; color: var(--xfg, var(--pword)); }
+.view.pws .wrow .w .dim { color: inherit; opacity: 1; } .view.pws .wrow .w b { color: var(--xcoral, var(--pmatch)); font-weight: 700; }
 .view.pws .wrow .t { font: italic 400 14px Outfit, sans-serif; margin-left: 6px; }
 .view.pws .rrow:nth-child(5n+1) .t { color: #7B5BD8; } .view.pws .rrow:nth-child(5n+2) .t { color: #2E9F6B; } .view.pws .rrow:nth-child(5n+3) .t { color: #2E7FE0; }
 .view.pws .rrow:nth-child(5n+4) .t { color: #C2335A; } .view.pws .rrow:nth-child(5n+5) .t { color: #B5651D; }
-.view.pws.pwp-N .rrow:nth-child(5n+1) .t { color: #B5A6FF; } .view.pws.pwp-N .rrow:nth-child(5n+2) .t { color: #7BE0A0; } .view.pws.pwp-N .rrow:nth-child(5n+3) .t { color: #8CCBFF; }
-.view.pws.pwp-N .rrow:nth-child(5n+4) .t { color: #FF8FB1; } .view.pws.pwp-N .rrow:nth-child(5n+5) .t { color: #FFD36E; }
-.view.pws .wrow .g { font: 400 14px/19px Outfit, sans-serif; color: var(--pmuted); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: none; -webkit-mask: none; mask: none; }
-.view.pws .gmore { display: none; }
+.view.pws.pwp-dark .rrow:nth-child(5n+1) .t { color: #B5A6FF; } .view.pws.pwp-dark .rrow:nth-child(5n+2) .t { color: #7BE0A0; } .view.pws.pwp-dark .rrow:nth-child(5n+3) .t { color: #8CCBFF; }
+.view.pws.pwp-dark .rrow:nth-child(5n+4) .t { color: #FF8FB1; } .view.pws.pwp-dark .rrow:nth-child(5n+5) .t { color: #FFD36E; }
+.view.pws .wrow .g { font: 400 14px/19px Outfit, sans-serif; color: var(--xmut, var(--pmuted)); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: none; -webkit-mask: none; mask: none; }
+.view.pws .wrow .g > .xsp { display: none; }
+/* the second line stops short, leaving the arrow its room right after the "…" */
+.view.pws .wrow .g.gov::before { content: ""; float: right; width: 0; height: 19px; }
+.view.pws .wrow .g.gov > .xsp { display: block; float: right; clear: both; width: 36px; height: 19px; }
+.view.pws .wrow .g.gov::after { content: none; }
+.view.pws .gmore { right: 4px; bottom: 0; width: 44px; height: 44px; color: var(--xfg); }
+.view.pws .rrow.top .gmore { bottom: 2px; }
+.view.pws .gmore i { width: 30px; height: 30px; } .view.pws .gmore i::before { background: var(--xchip); opacity: 1; }
+.view.pws .gmore svg { width: 18px; height: 18px; }
+.view.pws .rrow.top .xpt { width: 116px; }
+.view.pws .rrow.top .xpic { width: 128px; height: 96px; margin: 12px 0 12px 12px; }
+.view.pws .rrow.top .wrow { padding: 13px 14px 14px; }
+.view.pws .rrow.top .wrow .w { font-size: 23px; line-height: 28px; }
+.view.pws .xk { font: 700 11px/14px Outfit, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--xacc); margin-bottom: 2px; }
+.view.pws .xsay { display: block; } .view.pws .xsay:empty { display: none; }
+.view.pws .xsay .sayit { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 10px 4px 8px; border-radius: 16px; background: var(--xchip); font: 400 13px Outfit, sans-serif; color: var(--xfg); }
+.view.pws .xsay .sayit svg { width: 14px; height: 14px; } .view.pws .xsay .sayit b { font-weight: 700; color: var(--xfg); }
+/* the big card */
+.view.pws .xpk .xdim { position: fixed; inset: 0; z-index: 60; opacity: 0; background: var(--xdim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); touch-action: none; }
+.view.pws .xpk .xsheet { position: fixed; left: 0; right: 0; bottom: -40px; z-index: 61; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column;
+  max-height: calc(100dvh - var(--top) - 6px + 40px); background: var(--xcard); border-radius: 34px 34px 0 0; padding: 10px 0 calc(var(--bottom, 0px) + 54px);
+  box-shadow: 0 -12px 40px #0004; touch-action: none; transform: translateY(110%); will-change: transform; }
+.view.pws .xpk .xhd { flex: none; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--xhd); }
+.view.pws .xpk .xart { flex: none; margin: 0 14px; height: 196px; border-radius: 24px; overflow: hidden; }
+.view.pws .xpk .xart svg { width: 100%; height: 100%; display: block; }
+.view.pws .xpk .xart.pic { height: auto; aspect-ratio: 4 / 3; } .view.pws .xpk .xart img { width: 100%; height: 100%; display: block; }
+.view.pws .xpk .xsb { padding: 16px 22px 0; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+.view.pws .xpk .xsw .w { font: 700 32px/38px Outfit, sans-serif; letter-spacing: -.5px; color: var(--xfg); }
+.view.pws .xpk .xsw .t { font: italic 400 17px Outfit, sans-serif; color: var(--xacc); margin-left: 8px; }
+.view.pws .xpk .xsay .sayit { margin-top: 8px; font-size: 14px; padding: 5px 12px 5px 10px; }
+.view.pws .xpk .xsg { margin-top: 12px; font: 400 16.5px/25px Outfit, sans-serif; color: var(--xsg); }
+.view.pws .xpk .xgo { display: flex; align-items: center; justify-content: center; gap: 7px; height: 54px; margin-top: 18px; border-radius: 999px; background: var(--xacc); color: var(--xcoralink); font: 600 17px/20px Outfit, sans-serif; text-decoration: none; }
+.view.pws .xpk .xgo svg { width: 19px; height: 19px; }
 
 /* Painted world: My lists (approved mock-up): the chosen colour cards under the sky. */
 .view.pwl .lglow { display: none; }
@@ -189,6 +230,16 @@ html.pw-s body::before { background: var(--strip); }   /* beats My lists' old gl
 .view.pwl .lcard .wrow .g { font: 400 14.5px/20.5px Outfit, sans-serif; color: #5a5262; margin-top: 8px; padding-right: 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: none; -webkit-mask: none; mask: none; }
 .view.pwl.pwp-dark .lcard .wrow .g { color: #CBB6D6; }
 .view.pwl .lcard .gmore { display: none; }
+/* Design A (12 Dec 2026): a friendly line under the title, just under the (taller) hill; Full previews beside the sort. */
+.view.pwl .lsub { position: relative; margin: -4px 0 0; padding: 0 22px 2px; font: 400 15px/20px Outfit, sans-serif; color: var(--lsub, rgba(var(--pfg-rgb), .65)); }
+.view.pwl .lsortrow { display: flex; align-items: center; gap: 8px; margin: 6px 18px 4px; }
+.view.pwl .lsortrow .seg { flex: 1; min-width: 0; margin: 0; }
+.view.pwl .lfull { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px 0 11px; border: 0; border-radius: 18px; font: 600 14px Outfit, sans-serif;
+  background: rgba(var(--pfg-rgb), .07); color: var(--pfg); transition: background .2s, color .2s; -webkit-tap-highlight-color: transparent; }
+.view.pwl.pwp-dark .lfull { background: #ffffff1a; color: #fff; }
+.view.pwl .lfull.on { background: var(--pfg); color: #fff; } .view.pwl.pwp-dark .lfull.on { background: #fff; color: var(--pg); }
+.view.pwl .lfull svg { width: 17px; height: 17px; }
+.view.pwl .srows.full .lcard .wrow .g { display: block; -webkit-line-clamp: unset; overflow: visible; max-height: none; }
 .view.pwl .shint { color: rgba(var(--pfg-rgb), .6); }
 
 /* Painted world: Settings (approved mock-up): each row its own white card under the sky. */

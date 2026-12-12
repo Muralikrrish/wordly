@@ -378,6 +378,7 @@ const Lists = (() => {
     u.querySelector("button").onclick = () => { t.cancel(); u.remove(); onUndo(); };
   }
 
+  const LINES = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h10"/></svg>`;
   function listsPage(view, tab) {
     if (tab === "recent") return recentPage(view);
     if (tab === "wishlist") listId = WISH;
@@ -385,8 +386,13 @@ const Lists = (() => {
     else if (tab === "saved") listId = SAVED;
     const own = L.lists().find((l) => l.id === listId);
     view.innerHTML = `<div class="lglow"></div>${subBar("My lists", `<span class="lmenu-slot">${own ? `<button class="icon-btn" id="lmenu" aria-label="List options">${MORE}</button>` : ""}</span>`)}
-      <div class="lchips"></div><div class="lpage"></div>`;
-    if (typeof Sky !== "undefined") Sky.paint(view, 196, "pwl");   // painted world: the colour cards under the sky
+      <p class="lsub">Words you saved and lists you made</p><div class="lchips"></div><div class="lpage"></div>`;
+    // painted world: the colour cards under the sky — a big sky, the title and a friendly line just under the hill (user's Design A, 12 Dec 2026)
+    if (typeof Sky !== "undefined") {
+      Sky.paint(view, 47, "pwl");   // the hill 236 px down (330 - 47 - 47); it was 196 (hill 87)
+      const P = view._pwP;
+      if (P) view.style.setProperty("--lsub", P.dark ? "#CFC8EA" : Sky.mixc(P.fg, P.g, 0.32));
+    }
     wireBack(view);
     const chips = view.querySelector(".lchips"), page = view.querySelector(".lpage");
     const order = () => [SAVED, ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];
@@ -416,9 +422,25 @@ const Lists = (() => {
         return;
       }
       Cards.seeds(rows.map((r) => r.e.id), colours);
-      page.innerHTML = `<div class="seg"><button data-n="1" class="${newestFirst ? "on" : ""}">${newestFirst ? `<span class="ck">${CHECK}</span>` : ""}Newest</button><button data-n="0" class="${newestFirst ? "" : "on"}">${newestFirst ? "" : `<span class="ck">${CHECK}</span>`}Alphabetical</button></div>
-        <div class="srows">${rows.map((r) => swipeRow(r.e)).join("")}</div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
+      const full = store.get("fullPreviews", false);
+      page.innerHTML = `<div class="lsortrow"><div class="seg"><button data-n="1" class="${newestFirst ? "on" : ""}">${newestFirst ? `<span class="ck">${CHECK}</span>` : ""}Newest</button><button data-n="0" class="${newestFirst ? "" : "on"}">${newestFirst ? "" : `<span class="ck">${CHECK}</span>`}Alphabetical</button></div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${LINES}Full previews</button></div>
+        <div class="srows${full ? " full" : ""}">${rows.map((r) => swipeRow(r.e)).join("")}</div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
       page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { newestFirst = b.dataset.n === "1"; store.set("savedNewestFirst", newestFirst); drawPage(); }));
+      // Full previews (user's pick, 12 Dec 2026): every card shows its whole preview, to read straight through
+      // a list; tapped again, the short cards. Remembered. The cards in view open (or close) smoothly.
+      page.querySelector(".lfull").onclick = (ev) => {
+        const b = ev.currentTarget, srows = page.querySelector(".srows"), on = !b.classList.contains("on");
+        if (navigator.vibrate) navigator.vibrate(8);
+        const seen = [...srows.querySelectorAll(".lcard .wrow .g")].filter((g) => { const r = g.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+        const before = seen.map((g) => g.offsetHeight);
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+        srows.classList.toggle("full", on);
+        store.set("fullPreviews", on);
+        seen.forEach((g, i) => {
+          const h = g.offsetHeight;
+          if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" });
+        });
+      };
       page.querySelectorAll(".srow").forEach((r) => swipeable(r, () => {
         const e = data.byId.get(Number(r.dataset.id));
         const src = listId;

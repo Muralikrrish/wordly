@@ -523,7 +523,11 @@ const Word = (() => {
     const box = document.createElement("div"); box.innerHTML = Painted.dock("");
     const nav = box.firstElementChild; nav.classList.add("snap", "wdock");
     nav.querySelector("a.srch").outerHTML = `<a href="#/settings/font" class="font" aria-label="Font" data-press><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Font</b></a>`;
-    nav.querySelector("a.star")?.remove();   // no Sky (the daily review) on a word page
+    // No Sky (the daily review) on a word page, unless the word was opened from it: then Sky stays in its
+    // usual place and takes you straight back to your review (user, 12 Dec 2026).
+    const star = nav.querySelector("a.star");
+    if (star && history.state && /^\/?review\b/.test(history.state.from || "")) star.addEventListener("click", (ev) => { ev.preventDefault(); history.back(); });
+    else star?.remove();
     nav.querySelector("a.saved").outerHTML = `<a class="keep" role="button" aria-label="Save" data-press>${BOOK}<b>Save</b></a>`;
     nav.insertAdjacentHTML("beforeend", `<a class="share" role="button" aria-label="Share" data-press>${SHARE}<b>Share</b></a>`);
     nav.querySelectorAll("a i").forEach((x) => x.remove());   // no counters on a word page

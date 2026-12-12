@@ -655,7 +655,7 @@ function postcards(view, entry, seed, open, groups, recents) {
   const fg = lt ? P.fg : "#FFFFFF", cardC = lt ? "#FFFFFF" : Sky.mixc(P.gs[1], "#FFFFFF", 0.08);
   const V = { "--xfg": fg, "--xmut": lt ? Sky.mixc(P.fg, P.g, 0.3) : "#CFC8EA", "--xacc": lt ? P.acc : "#FFC24B", "--xcard": cardC,
     "--xedge": lt ? "rgba(255,255,255,0)" : "rgba(255,255,255,.12)", "--xsh": lt ? `0 6px 18px ${rgba(P.fg, 0.08)}` : "none",
-    "--xchip": lt ? rgba(P.fg, 0.06) : "rgba(255,255,255,.10)", "--xcoral": lt ? "#E0604A" : "#FFC24B", "--xcoralink": lt ? "#FFFFFF" : "#2B1B54" };
+    "--xchip": lt ? rgba(P.fg, 0.06) : "rgba(255,255,255,.10)", "--xrcard": lt ? Sky.mixc("#FFFFFF", P.sky[2], 0.10) : Sky.mixc(P.gs[1], "#FFFFFF", 0.08), "--xcoral": lt ? "#E0604A" : "#FFC24B", "--xcoralink": lt ? "#FFFFFF" : "#2B1B54" };
   for (const k in V) view.style.setProperty(k, V[k]);
   // each painting a little before or after now, never crossing from day to night, each its own stretch of the landscape
   const near = (k) => { const o = [-1.5, 1.5, -0.75, 0.75, -2, 2, 0, 1][k % 8];
@@ -769,7 +769,7 @@ async function route() {
     swiped = returning && IS_IOS && !(performance.now() - (window.__appBackAt || 0) < 1500);
   } else {
     navIndex += 1;
-    history.replaceState({ i: navIndex }, "");
+    history.replaceState({ i: navIndex, from: currentKey }, "");   // `from`: the page this one was opened from (a word opened from Review keeps the way back)
   }
 
   try {
@@ -918,6 +918,8 @@ addEventListener("pointerdown", (e) => {
 // A preview left open stays open when you come back to the list.
 const Gist = (() => {
   const CHEV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>`;
+  // the Search page's postcards: the round arrow from the user's pick (12 Dec 2026)
+  const CHEV2 = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   const opened = new Set();                       // rows left open (by link + text)
   const keyOf = (g) => (g.closest("a")?.getAttribute("href") || "") + "|" + g.textContent.slice(0, 40);
   const more = (g) => (g.nextElementSibling?.classList.contains("gmore") ? g.nextElementSibling : null);
@@ -933,7 +935,7 @@ const Gist = (() => {
     if (over && !m) {
       m = document.createElement("span");
       m.className = "gmore"; m.setAttribute("role", "button");
-      m.innerHTML = `<i>${CHEV}</i>`;
+      m.innerHTML = `<i>${g.closest(".view.pws") ? CHEV2 : CHEV}</i>`;
       label(m, false);
       g.after(m);
       if (opened.has(keyOf(g))) toggle(g, true);  // was left open: open at once
@@ -977,6 +979,8 @@ const Gist = (() => {
     const t = e.target.closest && e.target.closest(".gmore");
     if (!t) return;
     e.preventDefault(); e.stopPropagation();
+    const v = t.closest(".view");
+    if (v && v.onGistTap) { v.onGistTap(t.previousElementSibling); return; }   // the Search page lifts it into a big card
     toggle(t.previousElementSibling);
   }, true);
   return { measure, toggle };

@@ -83,13 +83,16 @@ const Search = (() => {
   }
 
   // A row of results ("Did you mean" too): the typed letters stand out.
-  function resultRow(e, q) {
+  // `deco` (the painted Search page): { art, top } — a postcard with its painting, the top match larger.
+  function resultRow(e, q, deco) {
     let word = esc(e.word);
     const at = q ? e.word.toLowerCase().indexOf(q.trim().toLowerCase()) : -1;
     if (at >= 0) {
       const n = q.trim().length;
       word = `<span class="dim">${esc(e.word.slice(0, at))}<b>${esc(e.word.slice(at, at + n))}</b>${esc(e.word.slice(at + n))}</span>`;
     }
+    if (deco) return `<div class="rrow${deco.top ? " top" : ""}"><a class="rlink" data-press="0.97" href="#/word/${e.id}">${deco.art}<div class="wrow">${deco.top ? `<div class="xk">Top match</div>` : ""}<div><span class="w">${word}</span><span class="t">${pos(e.type)}</span></div>${deco.top ? `<span class="xsay" data-i="${e.id}"></span>` : ""}
+      <div class="g"><i class="xsp"></i>${esc(e.preview || "")}</div></div></a><div class="rdiv"></div></div>`;
     return `<div class="rrow"><a class="rlink" data-press="0.97" href="#/word/${e.id}"><div class="wrow"><div><span class="w">${word}</span><span class="t">${pos(e.type)}</span></div>
       <div class="g">${esc(e.preview || "")}</div></div></a><div class="rdiv"></div></div>`;
   }
@@ -111,6 +114,121 @@ const Search = (() => {
     const out = view.querySelector(".results");
     let focused = false;
     let pushed = false;
+
+    /* The painted Search page (user's Design 2 + the big card, 12 Dec 2026): each result is a little postcard,
+       a stretch of the hour's landscape (or the word's own picture, whole) beside it, each card a different
+       stretch, a little before or after now; the top match is larger, with how to say it. A preview too long
+       for its two lines ends in a round arrow at its "…" (Gist) that lifts the postcard into a big card. */
+    const painted = view.classList.contains("pws") && typeof Sky !== "undefined";
+    const SLICES = [[0, 120, 347, 0], [130, 120, 347, 0], [250, 120, 347, 0], [60, 120, 340, 1], [190, 120, 333, 0], [10, 120, 340, 1], [140, 120, 347, 1], [264, 120, 340, 0]];
+    const NEAR = [-1.5, 1.5, -0.75, 0.75, -2, 2, 0, 1];
+    const nearP = (k) => { const P = view._pwP, H = P.h + 0.5, o = NEAR[k % 8];
+      for (const f of [1, 0.5, 0]) { const Pk = Sky.full((H + o * f + 24) % 24); if (Pk.dark === P.dark) return Pk; } return P; };
+    let scenes = null;   // each painting drawn once, as a picture the rows share
+    function art(e, i, top) {
+      const p = typeof Painted !== "undefined" && Painted.pic(e.word);
+      if (p) return `<span class="xpic"><img src="data/pics/${p[0]}.webp" alt="" loading="lazy" decoding="async"></span>`;
+      if (!scenes) scenes = SLICES.map((_, k) => URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 350" width="384" height="350">${Sky.scene(nearP(k))}</svg>`], { type: "image/svg+xml" })));
+      const k = i % 8, [x, w, yb, m] = SLICES[k], h = w * (top ? 1.1 : 1.05), img = `<image href="${scenes[k]}" width="384" height="350"/>`;
+      return `<span class="xpt"><svg viewBox="${x} ${yb - h} ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${m ? `<g transform="translate(384 0) scale(-1 1)">${img}</g>` : img}</svg></span>`;
+    }
+    const row = (e, q, i, top) => resultRow(e, q, painted && view._pwP ? { art: art(e, i, top), top } : null);
+    // How to say it (the top match and the big card): it lives in the word's own file.
+    let sayOwner = null;
+    const talk = () => { if (sayOwner && sayOwner.isConnected) sayOwner.classList.toggle("talk", Word.speech.preparing || Word.speech.speaking); };
+    if (painted) Word.speech.listeners.add(talk);
+    function fillSay(slot, e) {
+      if (!slot || !e) return;
+      const put = (pron) => {
+        if (!pron || !slot.isConnected) return;
+        slot.innerHTML = `<span class="sayit" role="button" aria-label="Hear ${esc(e.word)}">${Word.SPEAKER}<span class="sp">${Word.sayItHtml(pron)}</span></span>`;
+        const b = slot.firstElementChild;
+        b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); sayOwner = b; Word.speak(e.word, pron); });
+      };
+      if (data.pron[e.id]) put(data.pron[e.id]); else definition(e.id).then((d) => put(d && d[2])).catch(() => {});
+    }
+    const sayTop = () => { const s = out.querySelector(".rrow.top .xsay"); if (s) fillSay(s, data.byId.get(Number(s.dataset.i))); };
+
+    // The big card: rises from the bottom with the whole preview; swipe it down (or tap outside) to go back.
+    const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+    let pk = null;
+    function peek(a) {
+      const e = data.byId.get(Number(a.getAttribute("href").split("/").pop()));
+      if (!e || pk) return;
+      if (navigator.vibrate) navigator.vibrate(8);
+      if (document.activeElement === input) { input.blur(); setTimeout(() => openPeek(e), 230); }   // the keyboard goes first
+      else openPeek(e);
+    }
+    if (painted) view.onGistTap = (g) => { const a = g && g.closest("a.rlink"); if (a) peek(a); };
+    const onKey = (ev) => { if (ev.key === "Escape") closePeek(); };
+    function openPeek(e) {
+      const P = view._pwP;
+      if (!P || pk || !view.isConnected) return;
+      const lt = !P.dark, p = typeof Painted !== "undefined" && Painted.pic(e.word);
+      const wrap = document.createElement("div");
+      wrap.className = "xpk";
+      wrap.style.cssText = `--xdim:${lt ? Sky.rgba(P.fg, 0.30) : "rgba(6,4,24,.55)"};--xhd:${lt ? Sky.rgba(P.fg, 0.18) : "rgba(255,255,255,.25)"};--xsg:${lt ? Sky.mixc(P.fg, P.g, 0.15) : "#E4DDF7"}`;
+      wrap.innerHTML = `<div class="xdim"></div><div class="xsheet" role="dialog" aria-modal="true" aria-label="${esc(e.word)}"><i class="xhd"></i>
+        <div class="xart${p ? " pic" : ""}">${p ? `<img src="data/pics/${p[0]}.webp" alt="">` : `<svg viewBox="0 116 384 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${Sky.scene(P)}</svg>`}</div>
+        <div class="xsb"><div class="xsw"><span class="w">${esc(e.word)}</span><span class="t">${pos(e.type)}</span></div><span class="xsay"></span>
+        <div class="xsg">${esc(e.preview || "")}</div>
+        <a class="xgo" data-press="0.97" href="#/word/${e.id}">Open the word ${ARROW}</a></div></div>`;
+      view.append(wrap);
+      pk = wrap;
+      fillSay(wrap.querySelector(".xsay"), e);
+      const sh = wrap.querySelector(".xsheet"), dim = wrap.querySelector(".xdim"), sb = wrap.querySelector(".xsb");
+      const H = () => sh.offsetHeight;
+      // 0 = up, 1 = tucked away below the screen
+      const place = (v) => { wrap._v = v; sh.style.transform = `translateY(${(Math.max(-0.04, v) * H()).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, Math.min(1, 1 - v))); };
+      const sp = wrap._sp = new Spring(1, { damping: 0.9, stiffness: 300, onUpdate: place });
+      place(1);
+      sp.to(0);
+      addEventListener("keydown", onKey);
+      dim.addEventListener("click", () => closePeek());
+      wrap.querySelector(".xgo").addEventListener("click", (ev) => {
+        ev.preventDefault();
+        Review.addId(e.id);
+        closePeek(false, () => go(`#/word/${e.id}`));
+      });
+      // Swipe down: the card follows the finger; let go past a little way (or with a flick) and it tucks away.
+      let drag = null;
+      sh.addEventListener("pointerdown", (ev) => {
+        if (ev.button || ev.target.closest(".xgo, .sayit") || (ev.target.closest(".xsb") && sb.scrollHeight > sb.clientHeight + 1)) return;
+        sp.halt();
+        drag = { y0: ev.clientY, v0: wrap._v, last: ev.clientY, t: performance.now(), vel: 0 };
+        try { sh.setPointerCapture(ev.pointerId); } catch (_) { /* fine without */ }
+      });
+      sh.addEventListener("pointermove", (ev) => {
+        if (!drag) return;
+        const now = performance.now();
+        drag.vel = (ev.clientY - drag.last) / Math.max(1, now - drag.t); drag.last = ev.clientY; drag.t = now;
+        let v = drag.v0 + (ev.clientY - drag.y0) / H();
+        if (v < 0) v /= 4;                                  // a little give upward
+        place(v);
+      });
+      const let_go = () => {
+        if (!drag) return;
+        const d = drag; drag = null;
+        if (wrap._v > 0.2 || (d.vel > 0.5 && wrap._v > 0.03)) closePeek();
+        else { sp.value = wrap._v; sp.velocity = 0; sp.to(0); }
+      };
+      sh.addEventListener("pointerup", let_go);
+      sh.addEventListener("pointercancel", let_go);
+    }
+    function closePeek(instant, after) {
+      const wrap = pk;
+      if (!wrap) { if (after) after(); return; }
+      pk = null;
+      removeEventListener("keydown", onKey);
+      wrap._sp && wrap._sp.halt();
+      if (instant) { wrap.remove(); if (after) after(); return; }
+      wrap.style.pointerEvents = "none";
+      const sh = wrap.querySelector(".xsheet"), dim = wrap.querySelector(".xdim"), from = wrap._v || 0, h = sh.offsetHeight;
+      tween({ duration: 240, easing: ease.fastOutSlowIn, update: (k) => {
+        const v = from + (1 - from) * k;
+        sh.style.transform = `translateY(${(v * h).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, 1 - v));
+      }, done: () => { wrap.remove(); if (after) after(); } });
+    }
 
     // Lens ⇄ back arrow: spring(0.68, 420) — the lens spins away and shrinks,
     // the arrow spins in and grows.
@@ -235,6 +353,7 @@ const Search = (() => {
       setChips(focused && !q.trim());
       if (!q.trim()) {
         drawnQ = null;
+        closePeek(true);
         // While the bar is in use with nothing typed, the home cards step aside
         // for the search panel (SearchScreen.kt SearchPanel); leaving brings
         // home back at the top, as the app opens.
@@ -251,6 +370,7 @@ const Search = (() => {
       body.hidden = true;
       if (!force && q === drawnQ) return;          // same query, rows already drawn
       drawnQ = q;
+      closePeek(true);
       // Quick (WordNet) words arrive in small files while typing: draw again
       // once this query's file is in. Until then, an empty result waits.
       const qn = q.trim().toLowerCase();
@@ -258,7 +378,7 @@ const Search = (() => {
       Quick.prepare(qn).then((fresh) => { if (fresh && input.value === q) render(true); });
       const found = search(q);
       if (!found.length && waiting) { out.innerHTML = ""; return; }
-      if (found.length) { out.innerHTML = found.map((e) => resultRow(e, q)).join("") + `<div style="height:24px"></div>`; return; }
+      if (found.length) { out.innerHTML = found.map((e, i) => row(e, q, i, i === 0)).join("") + `<div style="height:24px"></div>`; sayTop(); return; }
       nothing(q);
     }
     // The search panel: Surprise me, rising in (entrance(): 520 ms, 22 px).
@@ -293,7 +413,7 @@ const Search = (() => {
       const near = closestWords(q);
       if (near.length) {
         out.innerHTML = `<div class="dym"><div class="nx">No exact match for “${esc(q.trim())}”.</div><div class="k">DID YOU MEAN</div></div>` +
-          near.map((e) => resultRow(e, null)).join("") + `<div style="height:24px"></div>`;
+          near.map((e, i) => row(e, null, i, false)).join("") + `<div style="height:24px"></div>`;
         rise(out);
         return;
       }
@@ -357,7 +477,7 @@ const Search = (() => {
     // Opening a word from the lists: put the keyboard away first.
     // A word picked from the results (or a recent chip) comes back in the daily review.
     out.addEventListener("click", (e) => {
-      const a = e.target.closest("a.rlink, a.rchip");
+      const a = !e.target.closest(".sayit") && e.target.closest("a.rlink, a.rchip");
       if (a) Review.addId(Number(a.getAttribute("href").split("/").pop()));
     }, true);
     chipsIn.addEventListener("click", (e) => {
@@ -372,7 +492,12 @@ const Search = (() => {
       setTimeout(() => go(a.getAttribute("href")), 200);
     });
 
-    view.cleanupSearch = () => removeEventListener("popstate", onPop);
+    view.cleanupSearch = () => {
+      removeEventListener("popstate", onPop);
+      closePeek(true);
+      Word.speech.listeners.delete(talk);
+      if (scenes) scenes.forEach((u) => URL.revokeObjectURL(u));
+    };
     if (query) { input.value = query; enterSearch(); render(); }
     if (focus) {
       // The search button's stand-in field holds the keyboard: the box takes it over. If the keyboard
