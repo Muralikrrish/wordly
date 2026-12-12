@@ -514,7 +514,7 @@ const Word = (() => {
   // raised button. Home's glass bar, snapped to the bottom edge, flat and labelled:
   // Home · Game · Font · Save · Share. Save keeps the word (Saved, filled); tapping Saved unsaves.
   // A word kept only in a named list opens the lists sheet instead. While reading down, the bar
-  // folds into a thin reading line along the bottom edge (barEdge in render); it unfolds when
+  // tucks away out of sight (no reading line any more: user, 12 Dec 2026); it comes back when
   // scrolling up a little or at the end. Returns nothing (there is no top row).
   function wordBar(view, e, seed, headPron) {
     view.classList.add("wbar");
@@ -961,8 +961,6 @@ const Word = (() => {
       else if (trayMark - y > 28) { show = true; trayMark = y; }
       else if ((!trayShown && y > trayMark) || (trayShown && y < trayMark)) trayMark = y;
       if (show !== trayShown) { trayShown = show; view.querySelector(".tray2")?.classList.toggle("away", !show); view.querySelector(".wdock")?.classList.toggle("rl", !show); }
-      const wd = view.querySelector(".wdock");
-      if (wd) wd.style.setProperty("--rp", Math.min(100, Math.max(0, 100 * y / Math.max(1, end + 24))).toFixed(1) + "%");
     };
     const onScroll = () => { if (!foldQueued) { foldQueued = true; requestAnimationFrame(() => { foldQueued = false; fold(); trayEdge(); }); } };
     addEventListener("scroll", onScroll, { passive: true });
