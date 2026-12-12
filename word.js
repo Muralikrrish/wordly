@@ -637,20 +637,18 @@ const Word = (() => {
     const rich = (t) => esc(t).replace(/\{(\d):([^{}]+)\}/g, (_, k, x) => `<b class="pc" style="color:${rgb[k - 1]}">${x}</b>`)
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
     const small = (t) => esc(t).replace(/\*([^*]+)\*/g, "<u>$1</u>");
-    const mids = cols.map((k) => PALETTE[k]);
-    const blend = n === 1 ? gradient(seed) : `linear-gradient(100deg, ${mids.map((p, i) => `${p[0]} ${Math.round((100 * i) / (n - 1))}%`).join(", ")})`;
     const rows = c.r.map(([k, show, meaning, items, fam]) => `<div class="inlead"><span class="inpill" style="--c:${rgb[k]}">${esc(show)}</span><span>means <b style="color:${rgb[k]}">${esc(meaning)}</b> here too</span></div>
-      <div class="inrow">${items.map(([id, parts, line]) => { const [a, b, z] = parts.split("|"); return `<a class="incard sheen" data-press="0.96" href="#/word/${id}?c=${cols[k]}" style="background:${gradient(cols[k])}"><span class="inw">${esc(a)}<b>${esc(b)}</b>${esc(z || "")}</span><span class="inm">${small(line)}</span></a>`; }).join("")}
+      <div class="inrow">${items.map(([id, parts, line]) => { const [a, b, z] = parts.split("|"); return `<a class="incard" data-press="0.96" href="#/word/${id}?c=${cols[k]}" style="--c:${rgb[k]}"><span class="inw">${esc(a)}<b>${esc(b)}</b>${esc(z || "")}</span><span class="inm">${small(line)}</span></a>`; }).join("")}
         ${fam ? `<a class="incard inall" data-press="0.96" href="#/family/${fam}" style="--c:${rgb[k]}"><span>See the whole family</span><span class="ar">→</span></a>` : ""}</div>`).join("");
     return `<div class="wcard inside${still ? " go still" : ""}" data-n="${n}" data-cols="${rgb.join("|")}"><div class="hd"><span class="disc">${icon("ic_col_root")}</span><span class="kk">INSIDE THE WORD</span></div>
       <div class="intiles n${n}">${c.t.map(([p, m], i) => `<div class="intile" style="--c:${rgb[i]};--i:${i}"><b>${esc(p)}</b><i></i><span>${esc(m)}</span></div>`).join("")}</div>
       <svg class="inlines" height="38" aria-hidden="true"></svg>
-      <div class="inword"><div class="sheen" style="background:${blend};--glow:${rgb[0]}"><b>${wordParts(e.word, c.t.map((x) => x[0]))}</b><span>${esc(c.l)}</span></div></div>
+      <div class="inword"><div class="sheen" style="--c1:${rgb[0]};--c2:${rgb[n - 1]}"><b>${wordParts(e.word, c.t.map((x) => x[0]), rgb)}</b><span>${esc(c.l)}</span></div></div>
       <div class="intext">${c.p.map((p) => `<p>${rich(p)}</p>`).join("")}</div>${rows}</div>`;
   }
   // The word in the box as its pieces (auto + nom + ic), when the pieces are found in it in order,
   // so each piece can fly down from its tile and land in its own place; else the word whole.
-  function wordParts(word, pieces) {
+  function wordParts(word, pieces, rgb = []) {
     const w = word.toLowerCase(), bare = (x) => x.toLowerCase().replace(/[^a-z]/g, "");
     if (!/^[a-z]+$/.test(w)) return esc(w);
     // each piece found in order in the word (auto·nom + ic): the letters between them stay plain
@@ -658,7 +656,7 @@ const Word = (() => {
     for (const [i, p] of pieces.entries()) {
       const b = bare(p), k = b ? w.indexOf(b, at) : -1;
       if (k < 0) return esc(w);
-      out += esc(w.slice(at, k)) + `<span class="inp" data-i="${i}">${esc(b)}</span>`; at = k + b.length;
+      out += esc(w.slice(at, k)) + `<span class="inp" data-i="${i}"${rgb[i] ? ` style="--c:${rgb[i]}"` : ""}>${esc(b)}</span>`; at = k + b.length;
     }
     return out + esc(w.slice(at));
   }
@@ -695,7 +693,7 @@ const Word = (() => {
       const a = g.animate([
         { transform: "none", opacity: 1, offset: 0 },
         { transform: `translate(${(dx * 0.25).toFixed(1)}px, ${(dy * 0.5).toFixed(1)}px) scale(${((1 + k) / 2).toFixed(3)})`, opacity: 1, offset: 0.45 },
-        { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(3)})`, color: "#FFFFFF", opacity: targets ? 1 : 0, offset: 1 },
+        { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(3)})`, opacity: targets ? 1 : 0, offset: 1 },
       ], { duration: 720, delay: 380 + i * 130, easing: "cubic-bezier(.45,0,.25,1)", fill: "backwards" });
       a.onfinish = () => {
         g.remove();
