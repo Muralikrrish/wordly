@@ -65,7 +65,8 @@ const Painted = (() => {
     if (!k) {
       k = document.createElement("input");
       k.id = "kbproxy"; k.type = "text"; k.tabIndex = -1; k.setAttribute("aria-hidden", "true"); k.autocomplete = "off";
-      k.style.cssText = "position:fixed;left:0;top:30%;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none;caret-color:transparent";
+      // where the search box will be, so iPhone has no reason to slide the page up for it
+      k.style.cssText = "position:fixed;left:40px;top:calc(var(--top, 0px) + 22px);width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none;caret-color:transparent";
       document.body.appendChild(k);
     }
     k.focus({ preventScroll: true });
@@ -109,7 +110,8 @@ const Painted = (() => {
 
   // The pictures Home has shown stay decoded in memory, so coming back from a word page
   // shows them in the same frame instead of loading them again (user, 12 Dec 2026).
-  const KEEP = new Map();
+  let sayOwner = null;                        // the say-it button last tapped (only it moves while the word is said)
+  const KEEP = new Map(), PIN = new Map();   // PIN: today's picture, never let go
   function keepPic(src) {
     if (KEEP.has(src)) { const im = KEEP.get(src); KEEP.delete(src); KEEP.set(src, im); return; }
     const im = new Image(); im.decoding = "async"; im.src = src; im.decode?.().catch(() => {});
@@ -175,6 +177,7 @@ const Painted = (() => {
         "--pmut": lt ? Sky.mixc(ink, P.g[1], 0.22) : "#EBD9EE", "--pcapb": lt ? P.acc : "#FFD36E",
         "--ppill": lt ? a(ink, 0.08) : "#ffffff1f", "--ppill2": lt ? a(ink, 0.16) : "#ffffff38", "--pheart": lt ? "#E0456A" : "#FF8A9E",
         "--pleafsh": lt ? a(ink, 0.28) : "#0007", "--pshadow": lt ? a(ink, 0.2) : "#0006",
+        "--wlit": lt ? P.acc : "#FFD36E", "--wglow": lt ? a(P.acc, 0.35) : "rgba(255,200,80,.65)",
         ...Sky.glass(!lt, ink, P.acc) };
       for (const k in V) view.style.setProperty(k, V[k]);
       document.documentElement.style.setProperty("--pwhome", P.g[1]);
@@ -228,6 +231,14 @@ const Painted = (() => {
       tc.setAttribute("content", was); document.documentElement.classList.remove("painted-on");
       offs.forEach((f) => f()); undo && undo();
     };
+    // Coming back to Home, today's picture is there at once (user, 12 Dec 2026: it sometimes loaded for a
+    // second): it is held in memory for good, and the page waits (briefly) until it is ready to show.
+    const img0 = feed.querySelector(".ph-pic img");
+    if (img0) {
+      if (!PIN.has(img0.src)) { const im = new Image(); im.src = img0.src; im.decode?.().catch(() => {}); PIN.set(img0.src, im); }
+      if (img0.decode && !(img0.complete && img0.naturalWidth)) await Promise.race([img0.decode().catch(() => {}), new Promise((r) => setTimeout(r, 600))]);
+      else if (img0.decode) await Promise.race([img0.decode().catch(() => {}), new Promise((r) => setTimeout(r, 150))]);
+    }
     // The first few visits, today's poster lifts a little to show the pill and yesterday's
     // picture, then settles back, so people learn they can swipe up.
     const seen = +(localStorage.getItem("wordly.peek") || 0);
@@ -248,6 +259,7 @@ const Painted = (() => {
     const word = entry.word;
     // Long words shrink until they fit on one line.
     const w = sec.querySelector(".ph-word");
+    w.innerHTML = [...word].map((ch) => (ch === " " ? " " : `<span class="lt">${ch.replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[m])}</span>`)).join("");
     requestAnimationFrame(() => {
       let s = 50;
       while (w.scrollWidth > w.clientWidth && s > 28) {
@@ -269,13 +281,28 @@ const Painted = (() => {
     definition(entry.id).then((d) => {
       const pron = d && d[2], slot = sec.querySelector(".ph-sayslot");
       if (!pron || !slot) return;
-      slot.innerHTML = `<button class="ph-say" aria-label="Hear the word">${Word.SPEAKER}<span>${Word.sayItHtml(pron)}</span></button>`;
+      slot.innerHTML = `<button class="ph-say" aria-label="Hear the word">${Word.SPEAKER}<span class="sp">${Word.sayItHtml(pron)}</span></button>`;
       const b = slot.firstElementChild;
-      onTap(b, () => Word.speak(word, pron));
+      onTap(b, () => { sayOwner = b; Word.speak(word, pron); });
       Word.prefetch(word, pron);
-      const talk = () => b.classList.toggle("talk", Word.speech.preparing || Word.speech.speaking);
-      Word.speech.listeners.add(talk);
-      offs.push(() => Word.speech.listeners.delete(talk));
+      // While the word is said, as on the word page (user, 12 Dec 2026): a ring ripples from the speaker,
+      // the syllables pop in turn (the stressed one most) and the word's letters light up one after another.
+      const S = Word.speech, sylls = [...b.querySelectorAll(".sp > b, .sp > span")], letters = [...w.querySelectorAll(".lt")];
+      let singing = false;
+      const sing = () => {
+        if (!S.speaking || sayOwner !== b) { singing = false; w.classList.remove("sing"); b.classList.remove("sing"); return; }
+        if (singing) return;
+        singing = true;
+        const D = Math.max(0.45, S.dur || 0.8) * 1000;
+        const wts = sylls.map((x) => x.textContent.length + 1), W = wts.reduce((a, c) => a + c, 0) || 1;
+        let at = 0;
+        sylls.forEach((x, i) => { x.style.setProperty("--sd", (at / W) * D * 0.9 + "ms"); x.style.setProperty("--sl", Math.max(280, (wts[i] / W) * D * 1.5) + "ms"); at += wts[i]; });
+        letters.forEach((x, i) => { x.style.setProperty("--wd", (i / Math.max(1, letters.length)) * D * 0.9 + "ms"); x.style.setProperty("--wl", Math.max(340, D * 0.5) + "ms"); });
+        for (const el of [w, b]) { el.classList.remove("sing"); void el.offsetWidth; el.classList.add("sing"); }
+      };
+      const talk = () => { b.classList.toggle("talk", sayOwner === b && (S.preparing || S.speaking)); sing(); };
+      S.listeners.add(talk);
+      offs.push(() => S.listeners.delete(talk));
     }).catch(() => {});
   }
   return { load, pic, dayOf, home, dock, loved, todayId: () => dayId(0) };

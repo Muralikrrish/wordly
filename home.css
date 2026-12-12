@@ -37,7 +37,17 @@
 @keyframes flow { from { background-position: 0% 0; } to { background-position: -128.5714% 0; } }
 
 /* ---- splash ---- */
-#splash { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; }
+#splash { position: fixed; inset: 0; z-index: 100; background: var(--bg); background: linear-gradient(var(--spl0, var(--bg)), var(--spl1, var(--bg)) 60%); display: grid; place-items: center; }
+/* The opening (Design B1, user's pick 12 Dec 2026): the ribbon W writes itself like a pen, stroke by stroke,
+   in the order a hand would draw it; then Motion.liftSplash opens a soft window from it onto Home. */
+#splash .splash-icon path { stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: wpen 260ms cubic-bezier(.33, 1, .68, 1) both; }
+#splash .splash-icon path:nth-child(3) { animation-delay: 90ms; }
+#splash .splash-icon path:nth-child(2) { animation-delay: 180ms; }
+#splash .splash-icon path:nth-child(4) { animation-delay: 270ms; }
+@keyframes wpen { 0% { stroke-dashoffset: 1; opacity: 0; } 2% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+#splash svg.win { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#splash .splash-icon { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { #splash .splash-icon path { animation: none; stroke-dasharray: none; } }
 #splash .splash-icon { width: 200px; height: 200px; will-change: transform, opacity; }
 #splash .splash-icon svg { width: 100%; height: 100%; }
 

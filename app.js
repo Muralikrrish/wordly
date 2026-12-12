@@ -130,16 +130,22 @@ function shareSafely(data) {
 }
 // A quick tap that still counts while a swiped page is settling into place (iPhone drops the
 // click then, so a button seemed dead for a second after each swipe; user, 12 Dec 2026).
+// One tap counts once: while the page is still gliding, iPhone can't cancel the click that follows
+// the touch, so the click is ignored for a moment after a touch has already counted (the heart
+// saved and at once unsaved the word; user, 12 Dec 2026).
 function onTap(el, fn) {
-  let t0 = null;
+  let t0 = null, tapped = 0;
   el.addEventListener("touchstart", (ev) => { const t = ev.touches[0]; t0 = { x: t.clientX, y: t.clientY, at: performance.now() }; }, { passive: true });
   el.addEventListener("touchend", (ev) => {
     const t = ev.changedTouches[0], s = t0; t0 = null;
     if (!s || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10 || performance.now() - s.at > 700) return;
-    ev.preventDefault();                       // (no late second click)
-    if (!shareSettling()) fn(ev);
+    if (ev.cancelable) ev.preventDefault();    // (no late second click)
+    if (!shareSettling()) { tapped = performance.now(); fn(ev); }
   });
-  el.addEventListener("click", (ev) => fn(ev));   // mouse and keyboard
+  el.addEventListener("click", (ev) => {        // mouse and keyboard
+    if (performance.now() - tapped < 800) { ev.preventDefault(); return; }
+    fn(ev);
+  });
 }
 function toggleSaved(id) {
   const now = saved().filter((r) => r.id !== id);
@@ -614,12 +620,12 @@ async function home(view, opts = {}) {
   view.querySelectorAll("[data-r]").forEach((el) => tracker.add(el));
   view.querySelector("#menu").onclick = () => Menu.open();
   // Painted world search (approved mock-up): results on cards under the sky of the hour.
-  if (opts.query !== undefined && typeof Sky !== "undefined") Sky.paint(view, 186, "pws");
+  if (opts.query !== undefined && typeof Sky !== "undefined") { Sky.paint(view, 186, "pws"); postcards(view, entry, seed, open, groups, recents); }
   Quiz.wireBanner(view);
   // How to say the day's word: it lives in the word's own file, so it slots
   // in as soon as that arrives (usually at once: it's fetched early).
   definition(entry.id).then((d) => {
-    const slot = view.querySelector(".wotd3 .say-slot");
+    const slot = view.querySelector(".wotd3 .say-slot, .x-pc .say-slot");
     const pron = d && d[2];
     if (!slot || !pron) return;
     slot.innerHTML = `<span class="sayit onclr" role="button" aria-label="Hear the word">${Word.SPEAKER}<span class="sp">${Word.sayItHtml(pron)}</span></span>`;
@@ -631,6 +637,66 @@ async function home(view, opts = {}) {
     view.cleanup = () => { Word.speech.listeners.delete(talk); done && done(); };
   }).catch(() => {});
   Search.attach(view, { hero: view.querySelector("#hero"), body: view.querySelector("#home-body"), ...opts });
+}
+
+// The Search page's cards, Design B2 "one sky, postcards" (user's pick, 12 Dec 2026; mock-up web/_mock/explore.html
+// d=b v=2): each thing is a postcard, a painting on top in the page's own hour (each its own stretch of the same
+// landscape, painted within an hour or two of now) and its words under it on the card. Today's word with its
+// picture and the day's calendar leaf; today's review and the daily game side by side; the collections; the
+// more collections in a row to swipe; the recent searches.
+function postcards(view, entry, seed, open, groups, recents) {
+  const body = view.querySelector("#home-body"), P = view._pwP;
+  if (!body || !P) return;
+  const lt = !P.dark, N = lt ? 0 : 1, rgba = Sky.rgba, H = P.h + 0.5;
+  const ic = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const STAR = '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', CHEV = '<path d="m9 6 6 6-6 6"/>',
+    PLAY = '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>';
+  const TYPEC = [["#7B5BD8", "#B5A6FF"], ["#2E9F6B", "#7BE0A0"], ["#2E7FE0", "#8CCBFF"], ["#C2335A", "#FF8FB1"], ["#B5651D", "#FFD36E"]], tc = (i) => TYPEC[i % 5][N];
+  const fg = lt ? P.fg : "#FFFFFF", cardC = lt ? "#FFFFFF" : Sky.mixc(P.gs[1], "#FFFFFF", 0.08);
+  const V = { "--xfg": fg, "--xmut": lt ? Sky.mixc(P.fg, P.g, 0.3) : "#CFC8EA", "--xacc": lt ? P.acc : "#FFC24B", "--xcard": cardC,
+    "--xedge": lt ? "rgba(255,255,255,0)" : "rgba(255,255,255,.12)", "--xsh": lt ? `0 6px 18px ${rgba(P.fg, 0.08)}` : "none",
+    "--xchip": lt ? rgba(P.fg, 0.06) : "rgba(255,255,255,.10)", "--xcoral": lt ? "#E0604A" : "#FFC24B", "--xcoralink": lt ? "#FFFFFF" : "#2B1B54" };
+  for (const k in V) view.style.setProperty(k, V[k]);
+  // each painting a little before or after now, never crossing from day to night, each its own stretch of the landscape
+  const near = (k) => { const o = [-1.5, 1.5, -0.75, 0.75, -2, 2, 0, 1][k % 8];
+    for (const f of [1, 0.5, 0]) { const Pk = Sky.full((H + o * f + 24) % 24); if (Pk.dark === P.dark) return Pk; } return P; };
+  const CR = [[150, 234, 347, 0], [0, 234, 347, 0], [150, 234, 347, 1], [60, 270, 340, 0], [120, 200, 333, 0], [0, 234, 347, 1]];
+  const paint = (Pk, x, w, h, yb, m) => `<svg viewBox="${x} ${yb - h} ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${m ? `<g transform="translate(384 0) scale(-1 1)">${Sky.scene(Pk)}</g>` : Sky.scene(Pk)}</svg>`;
+  let ci = 0;
+  const cut = (ratio) => { const k = ci++, [x, w, yb, m] = CR[k % CR.length]; return paint(near(k), x, w, w * ratio, yb, m); };
+  const head = (t, href) => `<div class="xhead" data-r><h2>${t}</h2>${href ? `<a class="xsee" href="${href}">See all ${ic(CHEV, 2.4)}</a>` : ""}</div>`;
+  // today's word
+  const pic = typeof Painted !== "undefined" ? Painted.pic(entry.word) : null;   // (no calendar leaf here: the word of the day is plainly today's; user, 12 Dec 2026)
+  const wotd = `<a class="xc x-pc" data-press="0.98" data-r href="#/word/${entry.id}?c=${seed}&w=1"><div class="x-row">${pic ? `<span class="x-ph"><img src="data/pics/${pic[0]}.webp" alt=""></span>` : ""}
+      <div><div class="xk">Word of the day</div><h3>${esc(entry.word)}</h3><span class="x-pos" style="color:${tc(0)}">${pos(entry.type)}</span><br><span class="say-slot"></span></div></div>
+      ${entry.preview ? `<p>${esc(entry.preview)}</p>` : ""}<div class="x-ft"><span class="x-rm">Read more ${ic(CHEV, 2.4)}</span></div></a>`;
+  // today's review and the daily game
+  const due = Review.dueCount();
+  let q = {}; try { q = Quiz.summarize(); } catch (e) {}
+  const size = q.dailySize || 10, r = q.dailyResult, doneN = r ? size : q.dailyAnswered || 0;
+  const dots = Array.from({ length: size }, (_, i) => `<i class="${i < doneN ? "on" : ""}"></i>`).join("");
+  const review = due ? `<a class="xc x-pt" data-press="0.97" href="#/review"><span class="x-bg">${paint(near(6), 14, 210, 106, 268, 0)}</span><span class="xk">Today's review</span>
+      <b class="x-t">${due === 1 ? "1 word to review" : `${due} words to review`}</b><span class="x-gold">${Array.from({ length: Math.min(due, 10) }, () => ic(STAR, 0)).join("")}</span><span class="x-go">Start</span></a>` : "";
+  const game = `<a class="xc x-pt" data-press="0.97" href="#/quiz"><span class="x-bg">${paint(near(1), 166, 214, 108, 332, 0)}</span><span class="xk">Daily challenge</span>
+      <b class="x-t">${r ? `${r.score} of ${size} today` : q.dailyAnswered ? `${q.dailyAnswered} of ${size} done` : "Guess today's word"}</b><div class="x-dots">${dots}</div>
+      <span class="x-go">${r ? "See how you did" : `${ic(PLAY)} ${q.dailyAnswered ? "Keep going" : "Play now"}`}</span></a>`;
+  // the collections (and Surprise me), the more collections, the recent searches
+  const tiles = [...open.map((c) => ({ href: `#/collection/${c.id}`, t: c.title })), { href: "#/random", t: "Surprise me" }];
+  const more = [{ href: "#/families", t: "Word families", s: "Learn one Greek or Latin root, unlock a whole family of words" },
+    ...groups.map((g) => ({ href: `#/section/${encodeURIComponent(g)}`, t: g, s: (SECTION[g] || ["Word collections"])[0] }))];
+  const av = (e, i) => { const p = typeof Painted !== "undefined" ? Painted.pic(e.word) : null;
+    return `<span class="x-av" style="background:${TYPEC[i % 5][0]}">${p ? `<img src="data/pics/${p[0]}.webp" alt="">` : esc(e.word[0].toUpperCase())}</span>`; };
+  const keep = [...body.querySelectorAll(".a2hs, .plban")].map((x) => x.outerHTML).join("");   // the install card and the first week's plan stay as they are
+  body.innerHTML = `<div class="xb">
+      ${wotd}${keep}
+      <div class="x-two${review ? "" : " one"}" data-r>${review}${game}</div>
+      ${head("Word collections", "#/collections")}
+      <div class="x-grid">${tiles.map((c) => `<a class="xc x-lc" data-press href="${c.href}" data-r><span class="x-bg">${cut(70 / 182)}</span><b>${esc(c.t)}</b></a>`).join("")}</div>
+      ${head("More collections")}
+      <div class="x-hs" data-r>${more.map((c) => `<a class="xc x-mc" data-press href="${c.href}"><div class="x-bg">${cut(72 / 152)}</div><b>${esc(c.t)}</b><small>${esc(c.s)}</small></a>`).join("")}</div>
+      ${recents.length ? head("Recent searches", "#/lists/recent") + recents.slice(0, 4).map((e, i) => `<a class="xc x-rc" data-press="0.98" data-r href="#/word/${e.id}">${av(e, i)}<div class="x-tx"><b>${esc(e.word)}</b><i style="color:${tc(i)}">${pos(e.type)}</i><p>${esc(e.preview || "")}</p></div></a>`).join("") : ""}
+    </div><div class="home-bottom"></div><div class="explore-pad"></div>`;
+  body.querySelectorAll("[data-r]").forEach((el) => tracker.add(el));
 }
 
 // Search lives on the home screen (search.js, stage 3); a search link opens

@@ -374,7 +374,28 @@ const Search = (() => {
 
     view.cleanupSearch = () => removeEventListener("popstate", onPop);
     if (query) { input.value = query; enterSearch(); render(); }
-    if (focus) input.focus();
+    if (focus) {
+      // The search button's stand-in field holds the keyboard: the box takes it over. If the keyboard
+      // never came (or has gone), the box is left as it is, at rest, for a tap: focusing it without the
+      // keyboard put the bar at the top with nothing to type with (user, 12 Dec 2026).
+      const proxy = document.getElementById("kbproxy"), touch = matchMedia("(hover: none)").matches;
+      if (!touch || (proxy && document.activeElement === proxy)) {
+        input.focus({ preventScroll: true });
+        let tries = 0;   // (the page may not be on screen yet: keep trying while the stand-in holds the keyboard)
+        const retry = () => { if (document.activeElement === proxy && input.isConnected && tries++ < 40) { input.focus({ preventScroll: true }); requestAnimationFrame(retry); } };
+        if (proxy) requestAnimationFrame(retry);
+        // iPhone can still slide the page up as the keyboard opens, pushing the bar under the clock: slide it back
+        if (touch && window.visualViewport) {
+          const vv = visualViewport, until = performance.now() + 1200;
+          const back = () => {
+            if (performance.now() > until || document.activeElement !== input) return vv.removeEventListener("resize", back), vv.removeEventListener("scroll", back);
+            if (scrollY !== 0 || vv.offsetTop !== 0) scrollTo(0, 0);
+          };
+          vv.addEventListener("resize", back); vv.addEventListener("scroll", back);
+          setTimeout(back, 350); setTimeout(back, 700);
+        }
+      }
+    }
   }
 
   return { box, attach, closestWords, spellingForm };

@@ -827,10 +827,17 @@ const Word = (() => {
     const P = Sky.hour(), pic = typeof Painted !== "undefined" && Painted.pic ? Painted.pic(e.word) : null;
     view.classList.add("pw"); view.classList.toggle("pw-lt", !P.dark); document.documentElement.classList.add("pw-word");
     document.documentElement.style.setProperty("--pwg2", P.g[2]);
-    view.dataset.top = P.g[0];                        // under the clock: a solid strip of the page's colour (12 Dec 2026)
+    // Under the clock: a solid strip of the page's colour (12 Dec 2026); with a painted picture, the colour of the
+    // picture's own top edge, so the picture seems to reach the top (user, 12 Dec 2026: the page's colour above
+    // the picture looked jarring). It blends back into the page's colour as the slim bar takes over.
+    const picEdge = pic && pic[3] ? pic[3] : null;
+    view.dataset.top = picEdge || P.g[0];
+    if (picEdge) view.style.setProperty("--ptop", picEdge);
     hourVars(view, P, !!pic);
     view.style.setProperty("--pc", pic ? pic[2] : "#A8446C");
-    const TAIL = pic ? 16 : 104;                       // room under the word for the mountains
+    // room under the word for the mountains: the say-it pill sits just above the left peak, which grows with the
+    // phone's width (111 of the scene's 384 above its foot; user, 12 Dec 2026: the mountain pierced the pronunciation)
+    const TAIL = pic ? 16 : Math.round(Math.min(innerWidth, 640) * 0.2891 - 1);
     const BAR = typeof Painted !== "undefined" && Painted.dock;   // word page Design C2 (user's pick, 12 Dec 2026)
     // How to say it sits in the header when the word's file has arrived in time.
     const headPron = defNow && defNow[2] ? defNow[2] : null;
@@ -909,7 +916,7 @@ const Word = (() => {
     const dist = picH + labelH + 30 + pronH + 10 + (TAIL - 8);
     const fWord = view.querySelector(".f-word"), mini = view.querySelector(".pw-mini"), inEl = head.querySelector(".in");
     mini.addEventListener("click", () => { speak(e.word); if (navigator.vibrate) navigator.vibrate(8); });
-    let pop = 1;
+    let pop = 1, stripK = 0;
     // The big word glides into the slim bar (user, 12 Dec 2026): it shrinks to the bar's size and
     // moves to the bar word's place beside the round picture, so it never swaps for a second copy.
     // mv: where it ends (dx, dy) and how small (s), measured once with the header folded.
@@ -931,6 +938,13 @@ const Word = (() => {
       if (!fPic) inEl.style.paddingTop = `calc(var(--top) + ${(22 - 8 * c + (BAR ? ROW * (1 - c) : 0)).toFixed(2)}px)`;
       if (wtop) { const o = 1 - Math.min(1, Math.max(0, (c - 0.55) / 0.4) * 2); wtop.style.opacity = o.toFixed(3); wtop.style.pointerEvents = o > 0.5 ? "" : "none"; }
       mini.style.opacity = Math.min(1, Math.max(0, (c - 0.55) / 0.4)).toFixed(3);
+      if (picEdge) {
+        const k = Math.round(Math.min(1, Math.max(0, (c - 0.55) / 0.4)) * 20) / 20;
+        if (k !== stripK) {
+          stripK = k; view.dataset.top = k ? Sky.mixc(picEdge, P.g[0], k) : picEdge;
+          if (view.isConnected) document.documentElement.style.setProperty("--strip", view.dataset.top);
+        }
+      }
       mini.style.pointerEvents = c > 0.9 ? "auto" : "none";
     };
     let foldQueued = false;            // one fold per frame, however many scroll events

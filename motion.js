@@ -293,20 +293,57 @@ const Motion = (() => {
   // The splash mark glides up toward the home logo (−32% of the screen),
   // shrinks to half and fades late, while the splash itself fades: 650 ms on
   // PathInterpolator(.22, 0, 0, 1). Resolves when the home should start rising.
+  // The opening (Design B1, user's pick 12 Dec 2026). The W has written itself (home.css); once it has and
+  // the first page is ready, a window with a soft glowing rim opens from it onto Home, in a new shape each
+  // time the app opens. Only calm, simple shapes (user: "not too funky"). r = the shape's inner radius
+  // round its middle (50, 50), so it knows how far to grow to cover the screen.
+  const WINDOWS = [
+    ["M50 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100z", 50],                                                      // circle
+    ["M50 92C18 70 1 52 1 31 1 14 13 3 28 3c10 0 17 5 22 14 5-9 12-14 22-14 15 0 27 11 27 28 0 21-17 39-49 61z", 33], // heart
+    ["M28 2h44a26 26 0 0 1 26 26v44a26 26 0 0 1-26 26H28A26 26 0 0 1 2 72V28A26 26 0 0 1 28 2z", 48],            // rounded square (the app icon)
+    ["M50 22C38 11 19 8 3 13v68c16-4 35-1 47 9 12-10 31-13 47-9V13C81 8 62 11 50 22z", 28],                       // open book
+    ["M10 98V46a40 40 0 0 1 80 0v52z", 36],                                                                     // arched window
+    ["M16 8h68a14 14 0 0 1 14 14v42a14 14 0 0 1-14 14H46L26 96l5-18H16A14 14 0 0 1 2 64V22A14 14 0 0 1 16 8z", 28], // speech bubble
+  ];
   function liftSplash() {
     const splash = document.getElementById("splash");
     if (!splash) return Promise.resolve();
     const icon = splash.querySelector(".splash-icon");
-    const rise = -innerHeight * 0.32;
-    // Keyframes 1 → 1 → 0 over the run (ObjectAnimator with three values).
-    const late = (e) => (e < 0.5 ? 1 : 1 - (e - 0.5) * 2);
-    tween({ duration: 650, update: (_, t) => {
-      const e = ease.splash(t);
-      icon.style.transform = `translate3d(0, ${(rise * e).toFixed(1)}px, 0) scale(${(1 - 0.5 * e).toFixed(4)})`;
-      icon.style.opacity = late(e);
-      splash.style.opacity = late(e);
-    }, done: () => splash.remove() });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => splash.remove();
+      return Promise.resolve();
+    }
+    // wait for the pen to finish (never longer than a moment, e.g. if the page opened in the background)
+    const pen = icon ? [...icon.querySelectorAll("path")].flatMap((p) => (p.getAnimations ? p.getAnimations() : [])) : [];
+    Promise.race([Promise.all(pen.map((x) => x.finished)), new Promise((r) => setTimeout(r, 900))]).catch(() => {}).then(() => openWindow(splash, icon));
     return Promise.resolve();
+  }
+  function openWindow(splash, icon) {
+    let n = 0; try { n = (+localStorage.getItem("openShape") || 0) % WINDOWS.length; localStorage.setItem("openShape", String((n + 1) % WINDOWS.length)); } catch (e) {}
+    const [d, r] = WINDOWS[n], W = innerWidth, H = innerHeight;
+    const ir = icon ? icon.getBoundingClientRect() : null, cx = ir ? ir.left + ir.width / 2 : W / 2, cy = ir ? ir.top + ir.height / 2 : H / 2;
+    const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), S = (reach / r) * 1.04;
+    const cs = getComputedStyle(document.documentElement), c0 = cs.getPropertyValue("--spl0").trim() || cs.getPropertyValue("--bg").trim() || "#13171B", c1 = cs.getPropertyValue("--spl1").trim() || c0;
+    const NS = "http://www.w3.org/2000/svg", rim = (w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    splash.insertAdjacentHTML("afterbegin", `<svg class="win" xmlns="${NS}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset=".6" stop-color="${c1}"/></linearGradient>
+        <mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><path class="hole" d="${d}" fill="#000" transform="translate(${cx} ${cy}) scale(0) translate(-50 -50)"/></mask></defs>
+      <rect width="${W}" height="${H}" fill="url(#spg)" mask="url(#spm)"/>
+      <g class="rim" transform="translate(${cx} ${cy}) scale(0) translate(-50 -50)">${rim(16, "rgba(255,236,190,.16)")}${rim(8, "rgba(255,236,190,.28)")}${rim(2.2, "rgba(255,255,255,.9)")}</g></svg>`);
+    splash.style.background = "none";
+    const hole = splash.querySelector(".hole"), ring = splash.querySelector(".rim");
+    const feed = document.querySelector("#app > .view:last-child .pw-feed");
+    if (feed) feed.style.transformOrigin = `${cx}px ${cy}px`;
+    const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), out = (x) => 1 - Math.pow(1 - x, 3);
+    const D = 740;
+    tween({ duration: D, update: (_, t) => {
+      const f = io(t), k = S * f * f, tf = `translate(${cx} ${cy}) scale(${k.toFixed(4)}) translate(-50 -50)`;
+      hole.setAttribute("transform", tf); ring.setAttribute("transform", tf);
+      ring.style.opacity = String(Math.min(1, t * 6) * (1 - f));
+      const g = out(Math.min(1, (t * D) / 300));                       // the W fades and grows as the window opens
+      if (icon) { icon.style.opacity = String(1 - g); icon.style.transform = `scale(${(1 + 0.4 * g).toFixed(4)})`; }
+      if (feed) feed.style.transform = `scale(${(1.04 - 0.04 * f).toFixed(4)})`;   // Home grows into place
+    }, done: () => { if (feed) { feed.style.transform = ""; feed.style.transformOrigin = ""; } splash.remove(); } });
   }
 
   return { ease, tween, Spring, onFrame, REVEAL, revealNow, revealStyle, RevealTracker, syncFlow, transition, liftSplash, bezier, restoreScroll };

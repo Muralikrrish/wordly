@@ -55,6 +55,16 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .ph-say { display: inline-flex; gap: calc(var(--u) * 9); align-items: center; font: calc(var(--u) * 16) Outfit, sans-serif; background: var(--ppill, #ffffff1f);
   border-radius: calc(var(--u) * 22); padding: calc(var(--u) * 7) calc(var(--u) * 14); color: var(--pink, #fff); border: 0; }
 .ph-say svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); } .ph-say.talk { background: var(--ppill2, #ffffff38); }
+/* While the word is said (painted.js sing), as on the word page: a ring ripples from the speaker, the syllables
+   pop in turn, the word's letters light up one after another (keyframes syl, sylb, sring, wlit in wordpaint.css). */
+.ph-say { position: relative; }
+.ph-say .sp > b, .ph-say .sp > span { display: inline-block; transform-origin: 50% 80%; }
+.ph-say.sing .sp > span { animation: syl var(--sl, 300ms) cubic-bezier(.3,1.5,.4,1) var(--sd, 0ms) both; }
+.ph-say.sing .sp > b { animation: sylb var(--sl, 300ms) cubic-bezier(.3,1.6,.4,1) var(--sd, 0ms) both; }
+.ph-say.talk::before { content: ""; position: absolute; left: calc(var(--u) * 7); top: 50%; width: calc(var(--u) * 32); height: calc(var(--u) * 32); margin-top: calc(var(--u) * -16);
+  border-radius: 50%; border: 2px solid var(--wlit, #FFD36E); opacity: 0; animation: sring 1s cubic-bezier(.2,.7,.3,1) infinite; pointer-events: none; }
+.ph-word .lt { transition: none; }
+.ph-word.sing .lt { animation: wlit var(--wl, 400ms) cubic-bezier(.25,.7,.3,1) var(--wd, 0ms) both; }
 .ph-acts { display: flex; gap: calc(var(--u) * 8); }
 .ph-act { width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: var(--ppill, #ffffff1f); display: grid; place-items: center; color: var(--pink, #fff); border: 0; padding: 0; }
 .ph-act svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); } .ph-act.on { color: var(--pheart, #FF8A9E); }

@@ -132,20 +132,29 @@ const Review = (() => {
         // Painted world (approved mock-up): a white card; its picture comes only WITH the meaning,
         // so it can never give the answer away.
         const pic = st.shown && typeof Painted !== "undefined" ? Painted.pic(e.word) : null;
-        html = `<div class="rvs"><div class="rvhd"><b>Review</b><span class="rvof">${st.i + 1} of ${cards.length}</span></div>
+        html = `<div class="rvs stk"><div class="rvhd"><b>Review</b><span class="rvof">${st.i + 1} of ${cards.length}</span></div>
           <div class="rvbar"><i style="width:${Math.max(2, (st.i / cards.length) * 100)}%"></i></div>
-          <div class="rvcard${pic ? " haspic" : ""}">${pic ? `<div class="rvpic"><img src="data/pics/${pic[0]}.webp" alt=""><div class="rvcap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg><span>${pic[1]}</span></div></div>` : ""}
+          <div class="rvstage"><div class="rvcw"><div class="rvcard${pic ? " haspic" : ""} ${st.shown ? "shown" : "clue"}">${pic ? `<div class="rvpic"><img src="data/pics/${pic[0]}.webp" alt=""></div><div class="rvcap2"><span>${pic[1]}</span></div>` : ""}
           <div class="rvin">${asking ? `<div class="rvclue"><div class="kk">${again ? "ONE MORE TRY" : "WHICH WORD MEANS THIS?"}</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
             : `<div class="rvface"><div class="kk">${clue ? "THE WORD IS" : again ? "ONE MORE LOOK" : "DO YOU REMEMBER?"}</div><div class="w">${esc(e.word)}</div></div>
             <div class="rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span>${pron ? `<span class="sp">${Word.sayItHtml(pron)}</span> · ` : ""}<i>${pos(e.type)}</i></span></div>`}
           ${st.shown ? `<div class="rvopen"><div class="rvmean">${esc(e.preview || "")}</div>
               <a class="rvfull" href="#/word/${e.id}">Open the full definition<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></div>`
-            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p>`}</div>
+            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p>`}</div></div></div></div>
+          <div class="rvbot">
           ${st.shown ? `<div class="rvrow"><button class="rvbtn" data-press="0.96" data-a="no">Not yet</button>${again ? "" : `<button class="rvbtn" data-press="0.96" data-a="almost">Almost</button>`}<button class="rvbtn on" data-press="0.96" data-a="yes">Knew it</button></div>`
-            : `<div class="rvrow"><button class="rvbtn on wide" data-press="0.96" data-a="show">${asking ? "Show the word" : "Show meaning"}</button></div>`}</div>
-          <button class="rvstop" data-a="stop">Stop reviewing this word</button></div>`;
+            : `<div class="rvrow"><button class="rvbtn on wide" data-press="0.96" data-a="show">${asking ? "Show the word" : "Show meaning"}</button></div>`}
+          <button class="rvstop" data-a="stop">Stop reviewing this word</button></div></div>`;
       }
       body.innerHTML = html;
+      // Design A, the card stack (user's pick, 12 Dec 2026): the card in the middle of the page, the
+      // words still to come peeking out under it, the buttons at the bottom where the thumb is.
+      const stk = body.querySelector(".rvs.stk");
+      if (stk) {
+        const P = view._pwP, dark = !!(P && P.dark);
+        view.style.setProperty("--rcard", dark && P ? Sky.mixc(P.gs[1], "#FFFFFF", 0.10) : "#FFFFFF");
+        view.style.setProperty("--rpill", dark || !P ? "rgba(255,255,255,.10)" : Sky.rgba(P.fg, 0.06));
+      }
       const ease = "cubic-bezier(.4,0,.2,1)";
       const c = body.querySelector(".rvcard");
       // The next word slides in from the side (AnimatedContent in ReviewScreen.kt).
@@ -169,7 +178,7 @@ const Review = (() => {
         // the picture opens above the word, then its caption lands on it
         const pc = body.querySelector(".rvpic");
         if (pc) { pc.animate([{ height: "0px", opacity: 0 }, { height: pc.offsetHeight + "px", opacity: 1 }], { duration: 380, easing: ease });
-          body.querySelector(".rvcap")?.animate([{ opacity: 0, transform: "translate3d(0,14px,0) rotate(-4deg) scale(.9)" }, { opacity: 1, transform: "rotate(-1.5deg)" }], { duration: 420, delay: 220, easing: "cubic-bezier(.2,1.3,.4,1)", fill: "backwards" }); }
+          body.querySelector(".rvcap2")?.animate([{ opacity: 0, transform: "translate3d(0,10px,0)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 200, easing: ease, fill: "backwards" }); }
       }
       body.querySelector(".rvsay")?.addEventListener("click", () => Word.speak(cards[st.i].e.word, prons.get(cards[st.i].e.id)));
       body.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {

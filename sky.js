@@ -69,10 +69,11 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
   const darkG = (X) => lum(X.g[1]) < .2;
   // Settings › Sky "always" choices hold one hour: morning 8, afternoon 1 pm, sunset 6 pm, night 10 pm.
   const LOCK = { M: 8, D: 13, S: 18, N: 22 };
-  const hourNow = (d = new Date(), fixed) => { if (fixed) return d.getHours() + d.getMinutes() / 60; const m = typeof Settings !== "undefined" && Settings.skyMode ? Settings.skyMode() : "auto";
+  // mode: the Sky setting, when Settings isn't loaded yet (the opening, before the app's scripts)
+  const hourNow = (d = new Date(), fixed, mode) => { if (fixed) return d.getHours() + d.getMinutes() / 60; const m = mode || (typeof Settings !== "undefined" && Settings.skyMode ? Settings.skyMode() : "auto");
     return LOCK[m] != null ? LOCK[m] : d.getHours() + d.getMinutes() / 60; };
-  function hour(d, fixed) {
-    const h = hourNow(d, fixed), p = AK.filter((k) => k <= h).pop(), n = AK.find((k) => k > h) ?? 24, t = (h - p) / (n - p);
+  function hour(d, fixed, mode) {
+    const h = hourNow(d, fixed, mode), p = AK.filter((k) => k <= h).pop(), n = AK.find((k) => k > h) ?? 24, t = (h - p) / (n - p);
     const A = AN[p], B = AN[n % 24], P = mixP(A, B, t);
     if (darkG(A) !== darkG(B)) { const X = t < .5 ? A : B; P.g = X.g; P.ink = X.ink; P.acc = X.acc; }
     const f = Math.floor(h) % 24, u = h - Math.floor(h), s0 = SUNP[f], s1 = SUNP[(f + 1) % 24];
