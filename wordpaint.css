@@ -603,3 +603,6 @@ html.pw-q body::before { background: transparent; }
 .view.pwq .qsb { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 46px; }
 .view.pwq .qsb .lres { margin: 0; padding: 0; background: none; box-shadow: none; }
 .view.pwq .qsb .lw b { font-size: 26px; }
+
+/* A word page whose definition already fits on the screen doesn't scroll (word.js fitRoom). */
+html.pw-word.pw-short #app { padding-bottom: 0; }

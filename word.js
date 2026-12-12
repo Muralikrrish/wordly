@@ -103,8 +103,20 @@ const Word = (() => {
   }
 
   // A section's icon from its heading (Markdown.kt sectionIcon).
+  // The standard section names (definitions pass, Dec 2026) each have one fixed icon;
+  // other (word-specific) titles fall back to the keyword guesses below.
+  const SEC_ICON = {
+    "breaking it down": "ic_col_book", "telling the meanings apart": "ic_col_venn", "how the meanings connect": "ic_col_venn",
+    "what it looks like": "ic_col_bulb", "what it describes": "ic_col_badge", "examples": "ic_col_quote", "how to use it": "ic_col_exam",
+    "common phrases": "ic_col_chat", "where it's used": "ic_col_people", "british and american english": "ic_col_globe",
+    "tone and feeling": "ic_col_heart", "how strong it is": "ic_col_pulse", "similar words": "ic_col_notequal", "similar phrases": "ic_col_notequal",
+    "opposites": "ic_col_scales", "what it doesn't mean": "ic_col_warning", "common mistakes": "ic_col_warning", "word family": "ic_col_root",
+    "where it comes from": "ic_col_scroll", "remember it": "ic_col_head", "in short": "ic_col_star",
+  };
   function sectionIcon(heading) {
-    const h = heading.toLowerCase(), has = (...w) => w.some((x) => h.includes(x));
+    const h = heading.toLowerCase().replace(/[’]/g, "'").trim(), has = (...w) => w.some((x) => h.includes(x));
+    if (SEC_ICON[h]) return SEC_ICON[h];
+    if (/^meaning \d+\s*:/.test(h)) return "ic_col_book";
     if (has("not ", " not", "mistake", "trap", "avoid", "wrong", "misuse", "careful", "pitfall", "error")) return "ic_col_warning";
     if (has(" vs", "vs.", "versus", "difference", "differs", "differ from", "compare", "similar", "confus", "close in meaning", "synonym", "opposite", "antonym")) return "ic_col_notequal";
     if (has("example", "sentence", "in use", "in action", "in context", "real life", "quote")) return "ic_col_quote";
@@ -922,7 +934,7 @@ const Word = (() => {
     // the bottom gap goes 18 → 8 — all exactly at the finger's pace.
     const fPic = view.querySelector(".f-pic"), picTop = fPic ? parseFloat(getComputedStyle(fPic).paddingTop) || 0 : 0;
     const picH = fPic ? fPic.offsetHeight - picTop : 0, picKids = fPic ? [...fPic.children].slice(1) : [];
-    const dist = picH + labelH + 30 + pronH + 10 + (TAIL - 8);
+    let dist = picH + labelH + 30 + pronH + 10 + (TAIL - 8);   // re-measured in measure(): the header's real fold
     const fWord = view.querySelector(".f-word"), mini = view.querySelector(".pw-mini"), inEl = head.querySelector(".in");
     mini.addEventListener("click", () => { speak(e.word); if (navigator.vibrate) navigator.vibrate(8); });
     let pop = 1, stripK = 0;
@@ -969,10 +981,29 @@ const Word = (() => {
     };
     const onScroll = () => { if (!foldQueued) { foldQueued = true; requestAnimationFrame(() => { foldQueued = false; fold(); trayEdge(); }); } };
     addEventListener("scroll", onScroll, { passive: true });
+    // Room to scroll (user, 12 Dec 2026): a definition that already fits on the screen doesn't
+    // scroll at all (the page's spare bottom space is dropped, so the header never half-folds),
+    // and one that needs scrolling always has room for the header to fold all the way.
+    const fitRoom = () => {
+      const bin = view.querySelector(".body-in");
+      if (!view.isConnected || !bin) return;
+      const end = bin.getBoundingClientRect().bottom - body.getBoundingClientRect().top + (parseFloat(getComputedStyle(body).paddingBottom) || 0);
+      const short = end <= innerHeight + 1;
+      document.documentElement.classList.toggle("pw-short", short);
+      const want = short ? "" : `calc(100vh + ${Math.ceil(dist)}px)`;
+      if (body.style.minHeight !== want) body.style.minHeight = want;
+    };
+    const roomWatch = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fitRoom()) : null;
+    roomWatch?.observe(view.querySelector(".body-in"));
     const measure = () => {
       const mb = mini.querySelector(".mw b"), rg = document.createRange();
       rg.selectNodeContents(wordEl);
+      // The fold distance is exactly how much the header shrinks, so the text under it moves at the
+      // finger's pace and its first line stays just below the header (it used to slide ~20px under).
+      fold(0); const h0 = head.offsetHeight;
       mv = { dx: 0, dy: 0, s: 1 }; fold(1);
+      const h1 = head.offsetHeight;
+      if (h0 - h1 > 20) dist = h0 - h1;
       wordEl.style.transform = "none";
       const w0 = rg.getBoundingClientRect().width, fs = parseFloat(getComputedStyle(wordEl).fontSize) || 54;
       const s = Math.min(23 / fs, (mb.parentElement.clientWidth || 240) / Math.max(1, w0));
@@ -980,6 +1011,7 @@ const Word = (() => {
       const a = rg.getBoundingClientRect(), r2 = document.createRange(); r2.selectNodeContents(mb); const b = r2.getBoundingClientRect();
       mv = { dx: b.left - a.left, dy: (b.top + b.height / 2) - (a.top + a.height / 2), s };
       fold();
+      fitRoom();
     };
     measure();
     document.fonts?.ready.then(() => { if (view.isConnected) measure(); });
@@ -993,7 +1025,7 @@ const Word = (() => {
 
     const t = BAR ? null : tray(e, () => history.back(), seed);
     if (t) view.appendChild(t);
-    view.cleanup = () => { removeEventListener("scroll", onScroll); if (t) t.cleanup(); document.querySelector(".savednote")?.remove(); document.documentElement.classList.remove("pw-word"); document.documentElement.style.removeProperty("--pwg2"); view.dispatchEvent(new Event("wp-clean")); };
+    view.cleanup = () => { removeEventListener("scroll", onScroll); roomWatch?.disconnect(); document.documentElement.classList.remove("pw-short"); if (t) t.cleanup(); document.querySelector(".savednote")?.remove(); document.documentElement.classList.remove("pw-word"); document.documentElement.style.removeProperty("--pwg2"); view.dispatchEvent(new Event("wp-clean")); };
 
     const waited = !defNow;
     if (waited) ready();
@@ -1025,6 +1057,7 @@ const Word = (() => {
       <div class="dfoot"><div class="orn"><i></i><b></b><i></i></div><br>
         <span class="holder"><span class="sring"></span><span class="bnc" style="display:inline-block"><span class="pill" data-press="0.95">${icon("ic_shuffle")}Surprise me</span></span></span></div>
       <div class="wp-clear"></div>`;
+    requestAnimationFrame(fitRoom);   // the real definition is in: does it still fit? (also watched by roomWatch)
 
     // How to say it: tap to hear; the waves pulse while the word is spoken.
     const say = bodyIn.querySelector(".sayit");
