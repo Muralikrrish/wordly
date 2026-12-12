@@ -24,7 +24,7 @@ html.painted-on, html.painted-on body { background: #2B1B54; }
    the page, a few pixels each, instead of collecting as one gap under the story button. */
 .ph-sp { flex: 1 1 0; max-height: calc(var(--u) * 14); }
 .ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3;
-  -webkit-mask: linear-gradient(#0000, #000 var(--melt)); mask: linear-gradient(#0000, #000 var(--melt)); overflow: hidden; display: block; background: #3D2A70; }
+  overflow: hidden; display: block; background: #3D2A70; }   /* never faded: the picture stays crisp to its top edge */
 .ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ph-pic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: calc(var(--u) * 26); }
 .ph-cap { display: flex; gap: calc(var(--u) * 10); margin: calc(var(--u) * 6) calc(var(--u) * 24) 0; align-items: flex-start;
@@ -77,13 +77,19 @@ html.painted-on, html.painted-on body { background: #2B1B54; }
 .dock5 a.srch svg { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
 .dock5 a.srch.on { box-shadow: 0 0 0 3px #FFC24B, 0 6px 16px #0005; }
 .explore-pad { height: calc(var(--dockb) + var(--u) * 84); }
-.ph-more { position: absolute; left: 50%; bottom: calc(var(--dockb) + var(--u) * 12); transform: translateX(-50%); display: flex; align-items: center;
-  gap: calc(var(--u) * 8); background: #fff; color: #2B1B54; border-radius: calc(var(--u) * 30); padding: calc(var(--u) * 10) calc(var(--u) * 20);
+.ph-more { position: absolute; left: 50%; bottom: calc(var(--dockb) + var(--u) * 12); transform: translateX(-50%); display: grid; align-items: center; background: #fff; color: #2B1B54; border-radius: calc(var(--u) * 30); padding: calc(var(--u) * 10) calc(var(--u) * 20);
   font: 600 calc(var(--u) * 16) Outfit, sans-serif; white-space: nowrap; box-shadow: 0 8px 20px #0005; pointer-events: none; }
 .ph-more svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
-/* Painted glow (user's pick, 12 Dec; only when needed): when the page runs up behind the clock, the day's picture blurred into a soft
-   glow of its own colours; the picture's top edge melts into it (no hard edge, no plain strip). */
-.ph { --melt: min(var(--u) * 30, var(--sat) * 0.5); }   /* 0 when there is no strip: no glow, no fade */
-.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) * 1.1 + var(--melt)); overflow: hidden; z-index: 0; pointer-events: none; }
-.ph-glow img { position: absolute; left: -15%; width: 130%; top: calc(var(--u) * -20); filter: blur(28px) saturate(1.15) brightness(0.78); }
+/* both wordings sit in the same place; the one for the way you're swiping shows */
+.ph-more > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); transition: opacity .18s; }
+.ph-more .bk, .pw-feed.back .ph-more .fw { opacity: 0; }
+.pw-feed.back .ph-more .bk { opacity: 1; }
+/* Painted glow (user's pick, 12 Dec; only when needed). */
+/* Under the clock (only when the phone has a strip there): the picture's own top edge, mirrored
+   upward and softly blurred, so its colours carry on above it. The picture itself is never
+   faded or covered (user, 12 Dec 2026). No strip (a browser tab): no glow at all. */
+.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) * 1.1); overflow: hidden; z-index: 0; pointer-events: none; }
+.ph-glow .gw { position: absolute; left: -4%; width: 108%; top: calc(var(--sat) * 1.1 - var(--u) * 402 * 1.08 * .75); filter: blur(16px); }
+.ph-glow .gw img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.ph-glow .gw img.up { transform: scaleY(-1); }
 .ph-glow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#00000059, #0000 55%); }
