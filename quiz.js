@@ -802,21 +802,33 @@ const Quiz = (() => {
     return el;
   }
 
-  // Key clicks like the iPhone keyboard's (user, 12 Dec 2026): a short soft "tock" made here in
-  // code, a lower one for delete and a deeper one for Check. The phone's silent switch quiets
-  // them, as it does the real keyboard's.
+  // Key clicks like the iPhone keyboard's (user, 12 Dec 2026; remade the same evening: the first try was a
+  // pitched "tock"). An iPhone key is a tiny crisp tick with no musical note: a burst of filtered noise a few
+  // thousandths of a second long, with a faint knock under it. Delete is a little deeper and duller, Check
+  // (like the phone's return key) fuller still. Made here in code; the silent switch quiets them, as it
+  // does the real keyboard's.
   const Click = (() => {
     let c = null, bufs = null, idle = 0;
-    const make = (ctx, f, decay, noise, gain) => {
-      const sr = ctx.sampleRate, n = Math.round(sr * 0.05), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
-      let lp = 0, seed = 7;
-      for (let i = 0; i < n; i++) {
-        const t = i / sr, env = Math.exp(-t / decay), atk = Math.min(1, i / (sr * 0.0006));
-        seed = (seed * 16807) % 2147483647;
-        const wn = (seed / 2147483647) * 2 - 1;
-        lp += 0.35 * (wn - lp);                                  // a softer, woodier noise
-        d[i] = gain * atk * env * (0.75 * Math.sin(2 * Math.PI * f * t) * Math.exp(-t / (decay * 0.8)) + noise * (wn - lp));
+    // bands: [centre Hz, Q, decay s, level]; knock: [Hz, decay s, level]
+    const make = (ctx, bands, knock, gain) => {
+      const sr = ctx.sampleRate, n = Math.round(sr * 0.04), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+      let seed = 11;
+      const noise = new Float32Array(n);
+      for (let i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; noise[i] = (seed / 2147483647) * 2 - 1; }
+      for (const [f, Q, decay, lvl] of bands) {
+        const w0 = 2 * Math.PI * f / sr, al = Math.sin(w0) / (2 * Q), a0 = 1 + al, b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - al) / a0;
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (let i = 0; i < n; i++) {
+          const x = noise[i], y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1; x1 = x; y2 = y1; y1 = y;
+          const t = i / sr;
+          d[i] += lvl * y * Math.exp(-t / decay) * Math.min(1, i / (sr * 0.00015));
+        }
       }
+      const [kf, kd, kl] = knock;
+      for (let i = 0; i < n; i++) { const t = i / sr; d[i] += kl * Math.sin(2 * Math.PI * kf * t) * Math.exp(-t / kd) * Math.min(1, i / (sr * 0.0004)); }
+      let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(d[i]));
+      for (let i = 0; i < n; i++) d[i] *= gain / (peak || 1);
       return b;
     };
     function play(kind) {
@@ -825,7 +837,11 @@ const Quiz = (() => {
       try { if (navigator.audioSession && !(typeof Word !== "undefined" && Word.speech.speaking)) navigator.audioSession.type = "ambient"; } catch (_) {}
       if (!c || c.state === "closed") { c = new AC(); bufs = null; }
       if (c.state !== "running") c.resume().catch(() => {});
-      if (!bufs) bufs = { key: make(c, 1650, 0.006, 0.55, 0.32), del: make(c, 1180, 0.008, 0.5, 0.32), go: make(c, 820, 0.011, 0.45, 0.36) };
+      if (!bufs) bufs = {
+        key: make(c, [[4300, 0.9, 0.0016, 1], [1900, 1.2, 0.0026, 0.55]], [300, 0.003, 0.12], 0.30),
+        del: make(c, [[3000, 0.9, 0.0021, 1], [1250, 1.2, 0.0034, 0.6]], [220, 0.0035, 0.16], 0.30),
+        go: make(c, [[2200, 0.8, 0.0028, 1], [900, 1.1, 0.0045, 0.65]], [160, 0.0045, 0.2], 0.32),
+      };
       const src = c.createBufferSource(); src.buffer = bufs[kind] || bufs.key;
       src.playbackRate.value = kind === "key" ? 0.97 + Math.random() * 0.06 : 1;   // never quite the same twice
       src.connect(c.destination); src.start();
