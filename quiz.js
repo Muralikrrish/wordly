@@ -707,7 +707,7 @@ const Quiz = (() => {
     const segs = [...el.querySelectorAll(".segs i")];
     const paintTop = () => {
       if (PW) {   // "Word 1 of 10", a dot for each word (the current one long), the points so far
-        segs.forEach((g, i) => { const r = isRight(s, i); g.style.width = i === s.index ? "18px" : "7px"; g.style.background = i === s.index ? "#7BE0C3" : r === true ? RIGHT : r === false ? WRONG : "#ffffff40"; });
+        segs.forEach((g, i) => { const r = isRight(s, i); g.style.width = i === s.index ? "18px" : "7px"; g.style.background = i === s.index ? "var(--qlit2, #7BE0C3)" : r === true ? RIGHT : r === false ? WRONG : "#ffffff40"; });
         el.querySelector(".qcount").textContent = `Word ${s.index + 1} of ${s.questions.length}`;
         el.querySelector(".qpts b").textContent = pointsOf(s);
         return;
@@ -731,6 +731,10 @@ const Quiz = (() => {
       const k = Math.max(0.4, Math.min(1, ((y - tb - 20) / s - 2) / 110));
       const key = `${P.sky[0]}|${g}|${y}|${root.clientWidth}|${k.toFixed(3)}`;
       playView.classList.toggle("pwq-light", light); playView.style.setProperty("--qfg", P.hInk);
+      // the Next button and the current word's dot are lit by the hour (user's pick, 12 Dec 2026): sunrise
+      // peach in the morning, clear sky blue at midday, sunset gold in the evening, soft moonlight at night
+      const lit = { M: ["#FFDDB0", "#FCB4A8", "#3A2350"], D: ["#D2EEFB", "#8FCBF4", "#18304F"], S: ["#FFD683", "#FF975A", "#3B1640"], N: ["#E9EBFF", "#B4BCF4", "#171B56"] }[Sky.now()] || ["#9CEBD3", "#7BE0C3", g];
+      for (const [n, v] of [["--qlit1", lit[0]], ["--qlit2", lit[1]], ["--qlitink", lit[2]], ["--qlitglow", Sky.rgba(lit[1], 0.38)]]) playView.style.setProperty(n, v);
       for (const [n, v] of [["--qg", g], ["--qcard", Sky.mixc(g, "#FFFFFF", 0.08)], ["--qkb", Sky.mixc(g, "#000000", 0.28)], ["--qkey", Sky.mixc(g, "#FFFFFF", 0.15)]]) playView.style.setProperty(n, v);
       sky.style.background = P.sky[0];   // a tall phone shows more sky above the scene
       if (sky.dataset.k !== key) { sky.dataset.k = key; Sky.fillAt(sky, { ...P, g }, y, root.clientWidth, (p) => Sky.game(p, { k, sx: 175, sy: 250 - 54 * k }), 252); }
