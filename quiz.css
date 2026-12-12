@@ -280,3 +280,74 @@
 .qkey:active { background: rgba(var(--accent-rgb), .18); }
 .qcheck { margin: 0 2px; height: 46px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: 600 16px Outfit, sans-serif; }
 .qcheck:disabled { background: rgba(var(--ink-rgb), .06); color: rgba(var(--muted-rgb), .6); }
+
+/* ---- the Game tab, Design B "postcard" (user's pick, 12 Dec 2026): the hour's colours like
+   the other tabs; today's game as a postcard with the game's scene on top; the week as seven
+   little suns; Home's bar at the bottom. Colours come from the hour (set by quiz.js). */
+.view.pwp.pwg { background: linear-gradient(var(--xpg0) 0, var(--xpg1) 350px, var(--xpg2) 874px, var(--xpg2)); color: var(--xink); }
+.xgh { font-family: Outfit, sans-serif; color: var(--xink); }
+.xgh .xhead { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--top) + 14px) 22px 0; }
+.xgh .xhead h1 { margin: 0; font: 700 30px/36px Outfit, sans-serif; color: var(--xink); }
+.xgh .xdate { font: 600 14px Outfit, sans-serif; padding: 7px 13px; border-radius: 16px; background: var(--xpill); white-space: nowrap; }
+.xgh .xpost { position: relative; display: block; margin: 16px 16px 0; border-radius: 28px; overflow: hidden; background: var(--xsurf); box-shadow: 0 14px 34px var(--xshadow); cursor: pointer; }
+.xgh .xsky { position: relative; height: 172px; }
+.xgh .xsky svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.xgh .xk2 { position: absolute; left: 18px; top: 16px; font: 700 11.5px Outfit, sans-serif; letter-spacing: 1.8px; padding: 6px 11px; border-radius: 14px; background: #ffffffd9; color: #2B1B54; }
+.xgh .xbody { padding: 18px 20px 20px; }
+.xgh .xbig { font: 700 27px/33px Outfit, sans-serif; }
+.xgh .xbig2 { margin-top: 8px; font: 700 22px/28px Outfit, sans-serif; }
+.xgh .xsub { margin-top: 6px; font: 400 15px/21px Outfit, sans-serif; color: var(--xmut); }
+.xgh .xtz { margin-top: 14px; padding: 13px 16px; border-radius: 18px; background: var(--xtz); }
+.xgh .xtk { font: 600 11.5px Outfit, sans-serif; letter-spacing: 1.6px; color: var(--xacc); }
+.xgh .xtc { margin-top: 5px; font: 400 17px/24px Literata, Georgia, serif; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.xgh .xplay { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.xgh .xplay > span { font: 500 14px Outfit, sans-serif; color: var(--xmut); white-space: nowrap; }
+.xgh .xbtn, .xgh .xbtn2 { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; font-family: Outfit, sans-serif; -webkit-tap-highlight-color: transparent; }
+.xgh .xbtn { flex: 1; height: 56px; border-radius: 28px; background: var(--xacc); color: var(--xonacc); font-weight: 700; font-size: 18px; box-shadow: 0 8px 22px var(--xacc35); }
+.xgh .xbtn2 { height: 46px; padding: 0 20px; border-radius: 23px; background: var(--xacc14); color: var(--xacc); font-weight: 700; font-size: 16px; }
+.xgh .xpost .xplay .xbtn2 { flex: 1; height: 56px; border-radius: 28px; }
+.xgh .xscore { display: flex; align-items: flex-end; }
+.xgh .xscore b { font: 700 46px/48px Outfit, sans-serif; }
+.xgh .xscore .of { font: 500 18px Outfit, sans-serif; color: var(--xmut); padding-bottom: 8px; white-space: pre; }
+.xgh .xscore .hl { flex: 1; margin-left: 14px; padding-bottom: 9px; font: 600 19px Outfit, sans-serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.xgh .xpips { display: flex; gap: 5px; margin-top: 14px; }
+.xgh .xpips i { flex: 1; height: 8px; border-radius: 4px; background: var(--xdot); }
+.xgh .xpips i.on { background: var(--xacc); }
+.xgh .xpips i.miss { background: var(--xdot); box-shadow: inset 0 0 0 1.5px var(--xline); }
+.xgh .xnext { display: flex; align-items: center; margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--xline); }
+.xgh .xnext span { flex: 1; padding-top: 8px; font: 400 14px Outfit, sans-serif; color: var(--xmut); }
+.xgh .xlink { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 10px 8px; border: 0; background: none; color: var(--xacc); font: 600 14.5px Outfit, sans-serif; cursor: pointer; }
+.xgh .xcard { display: block; margin: 14px 16px 0; padding: 16px 18px; border-radius: 24px; background: var(--xcardbg); }
+.xgh .xsr { display: flex; align-items: center; gap: 12px; font: 500 16px Outfit, sans-serif; }
+.xgh .xsr b { font-weight: 700; font-size: 20px; }
+.xgh .xsm { flex: 1; min-width: 0; }
+.xgh .xfl { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--xdot); color: var(--xmut); --muted-rgb: 120,110,130; }
+.xgh .xfl.lit { background: rgba(255,138,61,.15); }
+.xgh .xs2 { font-size: 14px; color: var(--xmut); }
+.xgh .xbest { display: flex; flex-direction: column; align-items: center; }
+.xgh .xbest b { font: 700 20px/22px Outfit, sans-serif; }
+.xgh .xbest span { font: 600 10.5px Outfit, sans-serif; letter-spacing: 1.2px; color: var(--xacc); }
+.xgh .xweek { display: flex; justify-content: space-between; margin-top: 14px; }
+.xgh .xd { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40px; }
+.xgh .xd i { width: 30px; height: 30px; border-radius: 50%; background: var(--xdot); }
+.xgh .xd.on i { background: radial-gradient(circle, #FFE08A, #FFC24B 60%); box-shadow: 0 0 10px #FFC24B88; }
+.xgh .xd.td i { background: none; box-shadow: inset 0 0 0 2.5px var(--xacc); }
+.xgh .xd.td.on i { background: radial-gradient(circle, #FFE08A, #FFC24B 60%); box-shadow: 0 0 10px #FFC24B88, 0 0 0 2.5px var(--xacc); }
+.xgh .xd.wait i { animation: breathe 1.1s cubic-bezier(.4,0,.2,1) infinite alternate; }
+.xgh .xd b { font: 600 12px Outfit, sans-serif; color: var(--xmut); }
+.xgh .xd.td b { color: var(--xacc); }
+.xgh .xk { display: flex; justify-content: space-between; font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: var(--xacc); }
+.xgh .xk span { letter-spacing: 0; font-weight: 500; font-size: 13px; color: var(--xmut); }
+.xgh .xstats { cursor: pointer; padding-bottom: 14px; }
+.xgh .xrow { display: flex; margin-top: 4px; }
+.xgh .xtile { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 0; border: 0; background: none; border-radius: 16px; color: var(--xink); cursor: pointer; }
+.xgh .xtile b { font: 700 24px Outfit, sans-serif; }
+.xgh .xtile span { font: 500 13px Outfit, sans-serif; color: var(--xmut); }
+.xgh .xsee { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--xline); font: 600 15px Outfit, sans-serif; color: var(--xacc); }
+.xgh .xsee svg { width: 20px; height: 20px; }
+.xgh .xprac { cursor: pointer; }
+.xgh .qhow { margin-top: 26px; padding: 0 26px; }
+.xgh .qhow .hk { color: var(--xacc); }
+.xgh .qhow .hn { background: var(--xacc14); color: var(--xacc); }
+.xgh .qhow .ht { color: var(--xmut); }
+.xgh .xfoot { height: calc(var(--dockb) + var(--u, 1px) * 64 + 40px); }

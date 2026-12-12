@@ -20,16 +20,16 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .ph { position: relative; width: calc(var(--u) * 402); min-height: 100dvh; margin: 0 auto; scroll-snap-align: start; scroll-snap-stop: always;
   border-radius: 0 0 calc(var(--u) * 40) calc(var(--u) * 40); box-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 40) var(--pshadow, #0006); color: var(--pink, #fff);
   background: linear-gradient(var(--pg0, #2B1B54) calc(var(--sat) * 1.1 + var(--u) * 300), var(--pg1, #2B1B54) 72%, var(--pg2, #2B1B54)); display: flex; flex-direction: column;
-  padding: calc(var(--sat) * 1.1) 0 calc(var(--dockb) + var(--u) * 88);   /* no strip at all when the browser has its own top bar */ box-sizing: border-box; }
+  padding: calc(var(--sat) + var(--u) * 12) 0 calc(var(--dockb) + var(--u) * 88);   /* a clean band of the page's colour under the clock */ box-sizing: border-box; }
 /* Spare room (a shorter meaning, a taller phone) is shared out evenly between the parts of
    the page, a few pixels each, instead of collecting as one gap under the story button. */
 .ph-sp { flex: 1 1 0; max-height: calc(var(--u) * 14); }
-.ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3;
-  overflow: hidden; display: block; background: #3D2A70; }   /* never faded: the picture stays crisp to its top edge */
+.ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3; border-radius: calc(var(--u) * 34) calc(var(--u) * 34) 0 0;
+  overflow: hidden; display: block; background: #3D2A70; }   /* never faded: crisp to its top edge, its top corners rounded like the phone's */
 .ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ph-pic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: calc(var(--u) * 26); }
 .ph-cap { display: flex; gap: calc(var(--u) * 10); margin: calc(var(--u) * 6) calc(var(--u) * 24) 0; align-items: flex-start;
-  font: calc(var(--u) * 15)/calc(var(--u) * 20.5) Outfit, sans-serif; color: var(--pmut, #EBD9EE); text-wrap: balance; }
+  font: calc(var(--u) * 15)/calc(var(--u) * 20.5) Outfit, sans-serif; color: var(--pmut, #EBD9EE); text-wrap: wrap; }
 .ph-cap::before { content: ""; width: calc(var(--u) * 4); align-self: stretch; border-radius: calc(var(--u) * 3); background: linear-gradient(#FFC24B, #F0765F); flex: none; }
 .ph-cap b { color: var(--pcapb, #FFD36E); font-weight: 600; }
 .ph-wrow { display: flex; align-items: center; gap: calc(var(--u) * 12); margin: calc(var(--u) * 8) calc(var(--u) * 22) 0; }
@@ -58,22 +58,47 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .ph-acts { display: flex; gap: calc(var(--u) * 8); }
 .ph-act { width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: var(--ppill, #ffffff1f); display: grid; place-items: center; color: var(--pink, #fff); border: 0; padding: 0; }
 .ph-act svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); } .ph-act.on { color: var(--pheart, #FF8A9E); }
+/* The heart: filled and on a soft pink pill once the word is saved; it pops when you save it and
+   sinks a little when you take it back (painted.js loved() adds the burst and the flight to Saved). */
+.ph-act.heart { position: relative; transition: background-color .25s; }
+.ph-act.heart svg path { fill: transparent; transition: fill .2s; }
+.ph-act.heart.on { background: color-mix(in srgb, var(--pheart, #FF8A9E) 17%, transparent); }
+.ph-act.heart.on svg path { fill: currentColor; }
+.ph-act.heart.pop svg { animation: hpop .55s cubic-bezier(.3,1.6,.5,1); }
+.ph-act.heart.pop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid currentColor; animation: hring .55s ease-out forwards; pointer-events: none; }
+.ph-act.heart.drop svg { animation: hdrop .35s ease; }
+@keyframes hpop { 0% { transform: scale(.55); } 45% { transform: scale(1.32); } 100% { transform: scale(1); } }
+@keyframes hring { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+@keyframes hdrop { 0% { transform: scale(1); } 40% { transform: scale(.78); } 100% { transform: scale(1); } }
+.lovefx { position: fixed; inset: 0; pointer-events: none; z-index: 3000; }   /* above Home's posters (z 500) and the bar */
+.lovefx i { position: absolute; width: 7px; height: 7px; border-radius: 50%; }
+.lovefx b { position: absolute; display: block; line-height: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.18)); }
+@media (prefers-reduced-motion: reduce) { .ph-act.heart.pop svg, .ph-act.heart.pop::after, .ph-act.heart.drop svg { animation: none; } }
 .ph-prev { display: block; margin: calc(var(--u) * 11) calc(var(--u) * 22) 0; color: var(--pink, #fff); text-decoration: none;
   font: calc(var(--u) * 16)/calc(var(--u) * 22.5) Outfit, sans-serif; }
 .ph-story { margin: calc(var(--u) * 14) calc(var(--u) * 22) 0; height: calc(var(--u) * 46); border-radius: calc(var(--u) * 24); padding: 0 calc(var(--u) * 16);
   display: flex; align-items: center; gap: calc(var(--u) * 9); font: 600 calc(var(--u) * 16) Outfit, sans-serif; color: #fff; text-decoration: none; }
 .ph-story .bk { color: #FFE3C2; display: grid; } .ph-story span:nth-child(2) { flex: 1; }
 .ph-story svg { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
-/* Bottom bar on Home and Explore: Home · Game · Search (raised) · Sky · Saved */
+/* Bottom bar on Home and Explore: Home · Game · Search (raised) · Sky · Saved. Liquid glass
+   (user's pick, 12 Dec 2026): the page shows through, blurred and brightened, with a bright rim;
+   each page's name sits under its icon and the open one is in a brighter drop of glass. */
 .dock5 { position: fixed; left: calc(50% - var(--u) * 187); width: calc(var(--u) * 374); bottom: var(--dockb); height: calc(var(--u) * 64); border-radius: calc(var(--u) * 32);
-  background: var(--pdock, #3D2A70); display: flex; align-items: center; justify-content: space-around; z-index: 30; box-shadow: 0 10px 30px var(--pdocksh, #0006); }
-.dock5 a { position: relative; width: calc(var(--u) * 54); height: calc(var(--u) * 46); border-radius: calc(var(--u) * 23); display: grid; place-items: center; color: var(--pdockink, #fff); }
-.dock5 a svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
-.dock5 a.on { background: #FFC24B; color: #2B1B54; }
-.dock5 a i { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 2); min-width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: calc(var(--u) * 9);
+  display: flex; align-items: center; justify-content: space-around; z-index: 30; padding: 0 calc(var(--u) * 5); box-sizing: border-box;
+  background: linear-gradient(165deg, var(--g1, rgba(255,255,255,.16)), var(--g2, rgba(255,255,255,.05)));
+  -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92)); backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92));
+  box-shadow: inset 0 1px 1px var(--ghi, rgba(255,255,255,.42)), inset 0 -1px 1px var(--glo, rgba(255,255,255,.12)), inset 1px 0 1px var(--gside, rgba(255,255,255,.14)),
+    inset -1px 0 1px var(--gside, rgba(255,255,255,.14)), 0 0 0 0.75px var(--grim, rgba(255,255,255,.14)), 0 calc(var(--u) * 10) calc(var(--u) * 28) var(--pdocksh, #0006); }
+.dock5 a { position: relative; width: calc(var(--u) * 64); height: calc(var(--u) * 54); border-radius: calc(var(--u) * 27); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: calc(var(--u) * 2); color: var(--pdockink, #fff); text-decoration: none; }
+.dock5 a svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); flex: none; }
+.dock5 a b { font: 600 calc(var(--u) * 10.5)/1 Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.1); }
+.dock5 a.on { background: var(--gon, rgba(255,255,255,.20)); color: var(--gacc, #FFC24B);
+  box-shadow: inset 0 1px 1px var(--ghi, rgba(255,255,255,.42)), 0 calc(var(--u) * 2) calc(var(--u) * 8) var(--gsh2, rgba(0,0,0,.25)); }
+.dock5 a i { position: absolute; right: calc(var(--u) * 10); top: calc(var(--u) * 3); min-width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: calc(var(--u) * 9);
   background: #FFC24B; color: #2B1B54; font: normal 700 calc(var(--u) * 11)/calc(var(--u) * 17) Outfit, sans-serif; text-align: center;
-  padding: 0 calc(var(--u) * 4); box-sizing: border-box; box-shadow: 0 0 0 2px var(--pdock, #3D2A70); }
-.dock5 a.srch { width: calc(var(--u) * 58); height: calc(var(--u) * 58); border-radius: 50%; background: #FFF3E2; color: #2B1B54; margin-top: calc(var(--u) * -26);
+  padding: 0 calc(var(--u) * 4); box-sizing: border-box; }
+.dock5 a.srch { flex: none; width: calc(var(--u) * 58); height: calc(var(--u) * 58); border-radius: 50%; background: #FFF3E2; color: #2B1B54; margin-top: calc(var(--u) * -26);
   box-shadow: 0 6px 16px #0005; }
 .dock5 a.srch svg { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
 .dock5 a.srch.on { box-shadow: 0 0 0 3px #FFC24B, 0 6px 16px #0005; }
@@ -83,14 +108,9 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .ph-more svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
 /* both wordings sit in the same place; the one for the way you're swiping shows */
 .ph-more > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); transition: opacity .18s; }
+.ph-more { opacity: 0; transition: opacity .15s; }   /* behind the glass bar: shown only while the pages move */
+.pw-feed.moving .ph-more, .pw-feed.peek .ph-more { opacity: 1; }
 .ph-more .bk, .pw-feed.back .ph-more .fw { opacity: 0; }
 .pw-feed.back .ph-more .bk { opacity: 1; }
-/* Painted glow (user's pick, 12 Dec; only when needed). */
-/* Under the clock (only when the phone has a strip there): the picture's own top edge, mirrored
-   upward and softly blurred, so its colours carry on above it. The picture itself is never
-   faded or covered (user, 12 Dec 2026). No strip (a browser tab): no glow at all. */
-.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) * 1.1); overflow: hidden; z-index: 0; pointer-events: none; }
-.ph-glow .gw { position: absolute; left: -4%; width: 108%; top: calc(var(--sat) * 1.1 - var(--u) * 402 * 1.08 * .75); filter: blur(16px); }
-.ph-glow .gw img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.ph-glow .gw img.up { transform: scaleY(-1); }
-.ph-glow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#00000059, #0000 55%); }
+/* (The painted glow under the clock was removed 12 Dec 2026: the user picked a clean band
+   with the picture's top corners rounded instead.) */

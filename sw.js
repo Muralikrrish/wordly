@@ -3,11 +3,11 @@
    quick-definition file in data/q/) is stored the first time it is read, so
    words already read open offline.
    Bump APP when the page's own files change, so phones pick up the new ones. */
-const APP = "wordly-app-69";
+const APP = "wordly-app-70";
 const DATA = "wordly-data";
 const SHELL = [
   "./", "index.html", "style.css", "home.css", "word.css", "search.css", "lists.css", "quiz.css", "settings.css", "learn.css", "painted.css", "wordpaint.css", "icons.js", "motion.js", "app.js", "word.js", "search.js", "lists.js", "quiz.js", "settings.js", "menu.js", "look.js", "quick.js", "learn.js", "review.js", "sky.js", "painted.js", "manifest.webmanifest", "icon-512.png",
-  "data/index.json", "data/collections.json", "data/extras.json",
+  "data/index.json", "data/pron.json", "data/collections.json", "data/extras.json",
   "fonts/outfit_regular.ttf", "fonts/outfit_semibold.ttf", "fonts/outfit_bold.ttf",
   "fonts/inter_regular.ttf", "fonts/inter_medium.ttf", "fonts/inter_semibold.ttf", "fonts/inter_italic.ttf",
   "fonts/literata_regular.ttf", "fonts/literata_italic.ttf", "fonts/literata_semibold.ttf", "fonts/literata_bold.ttf",
@@ -36,6 +36,17 @@ self.addEventListener("fetch", (e) => {
       const res = await fetch(e.request);
       if (res.ok) c.put(e.request, res.clone());
       return res;
+    }));
+    return;
+  }
+  // Painted pictures: the kept copy at once (no wait for the server, so Home's picture is there
+  // the moment you come back to it), quietly refreshed in the background for next time.
+  if (url.pathname.includes("/data/pics/")) {
+    e.respondWith(caches.open(DATA).then(async (c) => {
+      const hit = await c.match(e.request);
+      const fresh = fetch(e.request, { cache: "no-cache" }).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; });
+      if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+      return fresh;
     }));
     return;
   }

@@ -425,6 +425,7 @@ const Quiz = (() => {
   async function hubPage(view) {
     await loadBank();
     const sum = summarize();
+    if (typeof Sky !== "undefined" && typeof Painted !== "undefined" && sum.total) return postcardHub(view, sum);
     view.innerHTML = `<div class="subbar"><button class="icon-btn" data-back aria-label="Back">${BACKARROW}</button><h1>Word Challenge</h1></div>
       <div class="qhub">${sum.total === 0 ? `<div class="empty"><h2>No questions yet</h2>The challenge questions will arrive with the next update.</div>` : `
         <div class="qfirst">${streakCard(sum)}<div style="height:14px"></div>${dailyCard(sum)}<div style="height:14px"></div>${statsRow(sum)}</div>
@@ -457,6 +458,106 @@ const Quiz = (() => {
         if (practiceEmpty()) return toast("All caught up! More reviews come due tomorrow.");
       }
       play(a);
+    }));
+  }
+  // ---- the Game tab, Design B "postcard" (user's pick, 12 Dec 2026) -----------------
+  // The hour's colours like the other tabs; today's game is a postcard with the game's own
+  // scene on top; the week is seven little suns (gold for each day played); Home's bar below.
+  const SUNPLAY = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+  const SHAREIC = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M7 11H5v10h14V11h-2"/></svg>';
+  const RETAKEIC = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg>';
+  const xpips = (count, pattern, answered) => `<div class="xpips">${Array.from({ length: count }, (_, i) => {
+    const on = pattern != null ? pattern[i] === "1" : i < answered, miss = pattern != null && pattern[i] === "0";
+    return `<i class="${on ? "on" : miss ? "miss" : ""}"></i>`; }).join("")}</div>`;
+  const xbtn = (label, act, { main = false, icon = "" } = {}) =>
+    `<button class="${main ? "xbtn" : "xbtn2"}" data-press="0.94" data-act="${act}">${icon}${esc(label)}</button>`;
+  const xteaser = (sum) => sum.next ? `<div class="xtz"><div class="xtk">WORD ${sum.dailyAnswered + 1} OF ${sum.dailySize}</div><div class="xtc">“${esc(sum.next.clue)}”</div></div>` : "";
+  function postcardHub(view, sum) {
+    const P = Sky.full(), lt = !P.dark, a = Sky.rgba, mixc = Sky.mixc;
+    const surf = lt ? "#FFFFFF" : mixc(P.gs[1], "#FFFFFF", 0.08), ink = lt ? Sky.hour().ink : "#FFFFFF";
+    const mut = lt ? mixc(ink, P.gs[1], 0.3) : mixc("#FFFFFF", P.gs[1], 0.26);
+    const onAcc = Sky.con("#FFFFFF", P.acc) >= 3 ? "#FFFFFF" : "#2B1B54";   // a light accent (evening gold) takes dark letters
+    const r = sum.dailyResult;
+    let body;
+    if (r) {
+      body = `<div class="xscore"><b>${r.score}</b><span class="of"> / ${sum.dailySize}</span><span class="hl">${esc(headline(r.score, sum.dailySize))}</span></div>
+        ${xpips(r.pattern.length, r.pattern, r.pattern.length)}
+        <div class="xplay">${xbtn("Share", "share", { main: true, icon: SHAREIC })}${xbtn("Review answers", "review")}</div>
+        <div class="xnext"><span>Next challenge in ${untilMidnight()}</span><button class="xlink" data-press="0.92" data-act="retake">${RETAKEIC}Retake</button></div>`;
+    } else if (sum.dailyAnswered > 0) {
+      body = `<div class="xbig">${sum.dailyAnswered} of ${sum.dailySize} done</div><div class="xsub">Your answers are saved. Pick up right where you left off.</div>
+        ${xteaser(sum) || xpips(sum.dailySize, null, sum.dailyAnswered)}
+        <div class="xplay">${xbtn("Resume", "play", { main: true, icon: SUNPLAY })}</div>`;
+    } else {
+      body = `<div class="xbig">Guess today's word</div><div class="xsub">Guess the word from its meaning, with a hint or two if needed.</div>
+        ${xteaser(sum)}
+        <div class="xplay">${xbtn("Play", "play", { main: true, icon: SUNPLAY })}<span>About 5 minutes</span></div>`;
+    }
+    const done = !!r;
+    const week = sum.week.map((played, i) => {
+      const day = sum.today - (6 - i), isToday = i === 6;
+      return `<span class="xd${played ? " on" : ""}${isToday ? " td" : ""}${isToday && !played ? " wait" : ""}"><i></i><b>${isToday ? "Today" : esc(dayLabel(day, { weekday: "narrow" }))}</b></span>`;
+    }).join("");
+    const ssub = sum.streak === 0 && sum.bestStreak > 0 ? "Play today to start a new one" : sum.streak === 0 ? "Play today to start one" : done ? "See you tomorrow!" : "Play today to keep it going";
+    const acc = sum.todayAnswered === 0 ? "–" : `${Math.round((sum.todayRight * 100) / sum.todayAnswered)}%`;
+    const tile = (v, l, tab) => `<button class="xtile" data-press="0.92" data-act="words${tab}"><b>${v}</b><span>${l}</span></button>`;
+    // Practice, in the same card as the streak and the stats
+    const round = sum.practiceRound, total = PRACTICE_ROUNDS, used = Math.min(total, Math.max(0, total - sum.practiceLeft));
+    const phead = round && round[0] === 0 ? "Your round is ready." : round ? `${round[0]} of ${round[1]} done`
+      : sum.practiceLeft === 0 ? "That's today's practice done." : sum.due > 0 ? `${sum.due} ${sum.due === 1 ? "word is" : "words are"} due for review.`
+      : "Five quick questions, at your own pace.";
+    const psub = round && round[0] === 0 ? `${numberWord(round[1]).replace(/^./, (c) => c.toUpperCase())} questions are waiting, and nothing is lost if you leave half-way.`
+      : round ? "Your round is saved. Pick up right where you left off."
+      : sum.practiceLeft === 0 ? `New rounds open in ${untilMidnight()}.` : "Rounds of five. Words you miss come back here until you know them.";
+    const practice = `<div class="xcard xprac" data-press="0.985" data-act="practice-play"><div class="xk">PRACTICE<span>${round ? `Round ${used} of ${total}` : sum.practiceLeft === 0 ? `All ${total} rounds done` : roundsLeft(sum.practiceLeft)}</span></div>
+      <div class="xbig2">${phead}</div><div class="xsub">${esc(psub)}</div>
+      ${round || sum.practiceLeft > 0 ? `${xpips(round ? round[1] : total, null, round ? round[0] : used)}
+        <div class="xplay">${xbtn(round ? "Resume" : used === 0 ? "Start a round" : "Next round", "practice-play")}${round ? "" : "<span>About 2 minutes</span>"}</div>` : ""}
+      ${sum.practiceAnswered > 0 ? `<div class="xnext"><span>Today: ${sum.practiceRight} of ${sum.practiceAnswered} right</span></div>
+        <div class="xplay">${xbtn("Review answers", "practice-review")}${xbtn("Retake", "practice-retake", { icon: RETAKEIC })}</div>` : ""}</div>`;
+    view.innerHTML = `<div class="xgh">
+      <div class="xhead"><h1>Word Challenge</h1><span class="xdate">${esc(shortDate(sum.today))}</span></div>
+      <div class="xpost" data-press="0.985" data-act="play"><div class="xsky" aria-hidden="true"></div><span class="xk2">DAILY CHALLENGE</span><div class="xbody">${body}</div></div>
+      <div class="xcard xstreakc"><div class="xsr"><span class="xfl${sum.streak > 0 ? " lit" : ""}">${flame(sum.streak > 0, 24)}</span>
+          <div class="xsm"><div><b>${sum.streak}</b> day streak</div><div class="xs2">${ssub}</div></div>
+          ${sum.bestStreak > 0 ? `<div class="xbest"><b>${sum.bestStreak}</b><span>BEST</span></div>` : ""}</div>
+        <div class="xweek">${week}</div></div>
+      <div class="xcard xstats" data-press="0.985" data-act="words0"><div class="xk">TODAY'S WORDS</div>
+        <div class="xrow">${tile(sum.todayAnswered, "Answered", 0)}${tile(acc, "Accuracy", 1)}${tile(sum.todayMastered, "Mastered", 3)}</div>
+        <div class="xsee"><span>See your words</span>${ARROW}</div></div>
+      ${practice}
+      ${howItWorks()}
+      <div class="xfoot"></div></div>${Painted.dock("bolt")}`;
+    Sky.paint(view, 0, "pwg", { band: false });
+    view.dataset.top = P.gs[0];
+    for (const [n, v] of [["--xpg0", P.gs[0]], ["--xpg1", P.gs[1]], ["--xpg2", P.gs[2]], ["--xink", ink], ["--xmut", mut], ["--xsurf", surf], ["--xacc", P.acc], ["--xonacc", onAcc],
+      ["--xacc35", a(P.acc, 0.35)], ["--xacc14", a(P.acc, lt ? 0.12 : 0.2)], ["--xtz", lt ? a(ink, 0.05) : "#ffffff10"], ["--xcardbg", lt ? "#ffffffb3" : "#ffffff12"],
+      ["--xdot", lt ? a(ink, 0.07) : "#ffffff16"], ["--xline", lt ? a(ink, 0.08) : "#ffffff1a"], ["--xpill", lt ? a(ink, 0.07) : "#ffffff1c"], ["--xshadow", lt ? a(ink, 0.1) : "#0000"]]) view.style.setProperty(n, v);
+    // the game's own scene on top of the postcard, its ground the card's own colour
+    const sky = view.querySelector(".xsky");
+    const draw = () => {
+      const w = sky.clientWidth || 370, s = w / 384, Hh = 172;
+      sky.innerHTML = `<svg viewBox="0 ${(252 - (Hh - 10) / s).toFixed(1)} 384 ${(Hh / s).toFixed(1)}" preserveAspectRatio="xMidYMin slice">${Sky.game({ ...P, g: surf }, { k: 0.72, sx: 175, sy: 196 })}</svg>`;
+    };
+    draw();
+    let lastW = sky.clientWidth;
+    const re = () => { if (sky.clientWidth !== lastW) { lastW = sky.clientWidth; draw(); } };
+    addEventListener("resize", re);
+    const prev = view.cleanup;
+    view.cleanup = () => { removeEventListener("resize", re); if (prev) prev(); };
+    [".xhead", ".xpost", ".xstreakc", ".xstats", ".xprac", ".qhow"].forEach((c, i) => entrance(view.querySelector(c), [0, 40, 110, 170, 230, 290][i]));
+    startFlames();
+    view.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const act = b.dataset.act;
+      if (act === "share") return shareResult(sum.dailyNumber, sum.dailyResult.pattern, sum.streak);
+      if (act.startsWith("words")) return go(`#/quiz/words?tab=${act.slice(5) || 0}`);
+      if (act === "practice-play") {
+        if (sum.practiceRound) return play(act);
+        if (sum.practiceLeft === 0) return toast("That's today's practice. New rounds tomorrow!");
+        if (practiceEmpty()) return toast("All caught up! More reviews come due tomorrow.");
+      }
+      play(act);
     }));
   }
   function streakCard(sum) {
@@ -622,11 +723,17 @@ const Quiz = (() => {
       // the sky of the hour; the game on a deep ground of the hour's own colour, so the white
       // letter tiles and the keyboard always read clearly (12 Dec 2026)
       const P = Sky.full(), g = Sky.deep(P), light = P.hInk !== "#FFFFFF";
-      const key = `${P.sky[0]}|${g}|${y}|${root.clientWidth}`;
+      // "Today's game / Guess the secret word" stays in the open sky above the mountains (user,
+      // 12 Dec 2026): the peaks are kept 20 px under the heading (lower on a short screen), and the
+      // sun (or moon) sets low between the two mountains, clear of the words.
+      const title = page.querySelector(".qtitle"), s = root.clientWidth / 384;
+      const tb = title ? title.getBoundingClientRect().bottom - root.getBoundingClientRect().top + (page.scrollTop || 0) : 0;
+      const k = Math.max(0.4, Math.min(1, ((y - tb - 20) / s - 2) / 110));
+      const key = `${P.sky[0]}|${g}|${y}|${root.clientWidth}|${k.toFixed(3)}`;
       playView.classList.toggle("pwq-light", light); playView.style.setProperty("--qfg", P.hInk);
       for (const [n, v] of [["--qg", g], ["--qcard", Sky.mixc(g, "#FFFFFF", 0.08)], ["--qkb", Sky.mixc(g, "#000000", 0.28)], ["--qkey", Sky.mixc(g, "#FFFFFF", 0.15)]]) playView.style.setProperty(n, v);
       sky.style.background = P.sky[0];   // a tall phone shows more sky above the scene
-      if (sky.dataset.k !== key) { sky.dataset.k = key; Sky.fillAt(sky, { ...P, g }, y, root.clientWidth, Sky.game, 252); }
+      if (sky.dataset.k !== key) { sky.dataset.k = key; Sky.fillAt(sky, { ...P, g }, y, root.clientWidth, (p) => Sky.game(p, { k, sx: 175, sy: 250 - 54 * k }), 252); }
     };
     // The bar under an answered question: rises in on spring(0.8, 380), drops away in 200 ms.
     let barShown = false;
@@ -694,6 +801,39 @@ const Quiz = (() => {
     else if (!answeredNow(s)) setTimeout(() => { if (session() === s && !answeredNow(s) && document.activeElement !== kb) raiseKeyboard(); }, 450);
     return el;
   }
+
+  // Key clicks like the iPhone keyboard's (user, 12 Dec 2026): a short soft "tock" made here in
+  // code, a lower one for delete and a deeper one for Check. The phone's silent switch quiets
+  // them, as it does the real keyboard's.
+  const Click = (() => {
+    let c = null, bufs = null, idle = 0;
+    const make = (ctx, f, decay, noise, gain) => {
+      const sr = ctx.sampleRate, n = Math.round(sr * 0.05), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+      let lp = 0, seed = 7;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, env = Math.exp(-t / decay), atk = Math.min(1, i / (sr * 0.0006));
+        seed = (seed * 16807) % 2147483647;
+        const wn = (seed / 2147483647) * 2 - 1;
+        lp += 0.35 * (wn - lp);                                  // a softer, woodier noise
+        d[i] = gain * atk * env * (0.75 * Math.sin(2 * Math.PI * f * t) * Math.exp(-t / (decay * 0.8)) + noise * (wn - lp));
+      }
+      return b;
+    };
+    function play(kind) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { if (navigator.audioSession && !(typeof Word !== "undefined" && Word.speech.speaking)) navigator.audioSession.type = "ambient"; } catch (_) {}
+      if (!c || c.state === "closed") { c = new AC(); bufs = null; }
+      if (c.state !== "running") c.resume().catch(() => {});
+      if (!bufs) bufs = { key: make(c, 1650, 0.006, 0.55, 0.32), del: make(c, 1180, 0.008, 0.5, 0.32), go: make(c, 820, 0.011, 0.45, 0.36) };
+      const src = c.createBufferSource(); src.buffer = bufs[kind] || bufs.key;
+      src.playbackRate.value = kind === "key" ? 0.97 + Math.random() * 0.06 : 1;   // never quite the same twice
+      src.connect(c.destination); src.start();
+      clearTimeout(idle);
+      idle = setTimeout(() => { const x = c; c = null; bufs = null; x && x.close().catch(() => {}); }, 4000);
+    }
+    return { play };
+  })();
 
   // One question: the meaning, the letter tiles, the hints, then the result card.
   function questionPage(s, idx, { onAnswered }) {
@@ -846,7 +986,11 @@ const Quiz = (() => {
       pg.querySelector(".qin").appendChild(keysEl);
       pg.classList.add("typing");
       const tap = (b) => { if (navigator.vibrate) navigator.vibrate(5); b.animate([{ transform: "scale(.92)" }, { transform: "scale(1)" }], { duration: 160, easing: "cubic-bezier(.2,.9,.3,1.2)" }); };
-      keysEl.addEventListener("pointerdown", (e) => e.preventDefault());
+      keysEl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const b = e.target.closest("button");          // the click sounds as the finger lands, as on the iPhone
+        if (b && !b.disabled) Click.play(b.dataset.k ? "key" : b.hasAttribute("data-del") ? "del" : "go");
+      });
       keysEl.addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (!b) return;
@@ -907,8 +1051,8 @@ const Quiz = (() => {
       const cl = pg.querySelector(".clue");
       if (!cl) return;
       const PWF = !!(playView && playView.classList.contains("pwq"));
-      const qin = pg.querySelector(".qin");
-      if (PWF) qin.style.paddingTop = "";
+      const sc = pg.querySelector(".scard2");
+      if (PWF && sc) sc.style.marginTop = "";
       let fs = PWF ? 21 : 18;
       cl.style.fontSize = ""; cl.style.lineHeight = "";
       while (fs > 12 && pg.scrollHeight > pg.clientHeight + 1) {
@@ -916,10 +1060,11 @@ const Quiz = (() => {
         cl.style.fontSize = fs + "px"; cl.style.lineHeight = Math.round(fs * (PWF ? 1.38 : 1.45)) + "px";
       }
       // Painted game: the meaning, tiles and hint sit just above the keyboard (25 px, as in the
-      // approved mock-up); any spare height goes to the sky on top. It stays put once answered.
-      if (PWF && keysEl && pg.isConnected) {
+      // approved mock-up); any spare height goes to the mountains, between the heading (up in the
+      // sky, user 12 Dec 2026) and the meaning. It stays put once answered.
+      if (PWF && keysEl && pg.isConnected && sc) {
         const free = keysEl.getBoundingClientRect().top - host.getBoundingClientRect().bottom - 25;
-        if (free > 0) qin.style.paddingTop = Math.floor(free) + "px";
+        if (free > 0) sc.style.marginTop = (parseFloat(getComputedStyle(sc).marginTop) + Math.floor(free)) + "px";
         pg.dispatchEvent(new CustomEvent("qfit"));
       }
     }

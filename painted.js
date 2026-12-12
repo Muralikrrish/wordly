@@ -17,6 +17,11 @@ const Painted = (() => {
     return n < 0 ? null : daily.ids[n % daily.ids.length];
   }
   const pic = (word) => pics && pics[word.toLowerCase()];
+  // How many days back this word was the word of the day (its latest turn), or null.
+  function dayOf(id) {
+    for (let b = 0; b < 8000; b++) { const x = dayId(b); if (x == null) return null; if (x === id) return b; }
+    return null;
+  }
   const svg = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const IC = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -33,8 +38,8 @@ const Painted = (() => {
   };
   const WAVE = '<svg viewBox="0 0 384 34" preserveAspectRatio="none"><path d="M0 10 C70 32 140 2 200 18 S330 34 384 6 V34 H0Z" style="fill:var(--pg0,#2B1B54)"/></svg>';
 
-  // Bottom bar (design B, 12 Dec): Home · Game · Search (raised; opens Explore with
-  // the search box) · Sky · Saved. Game and Sky carry their counts.
+  // Bottom bar: Home · Game · Search (raised; opens Explore with the search box) · Sky · Saved.
+  // Liquid glass with each page's name under its icon (user's pick, 12 Dec 2026). Game and Sky carry their counts.
   function counts() {
     let q = {}; try { q = Quiz.summarize(); } catch (e) {}
     return { game: q && q.ready && !q.dailyResult ? Math.max(0, (q.dailySize || 10) - (q.dailyAnswered || 0)) : 0,
@@ -42,11 +47,30 @@ const Painted = (() => {
   }
   function dock(on) {
     const n = counts(), dot = (k) => (k ? `<i>${k}</i>` : "");
-    const a = (h, k, t, extra = "") => `<a href="${h}" aria-label="${t}" class="${k}${k === on ? " on" : ""}" data-press>${svg(IC[k], 2.1)}${extra}</a>`;
+    const a = (h, k, t, extra = "") => `<a href="${h}" aria-label="${t}" class="${k}${k === on ? " on" : ""}" data-press>${svg(IC[k], 2.1)}<b>${t}</b>${extra}</a>`;
     return `<nav class="dock5">${a("#/", "home", "Home")}${a("#/quiz", "bolt", "Game", dot(n.game))}` +
       `<a href="#/search/" aria-label="Search" class="srch${on === "search" ? " on" : ""}" data-press>${svg(IC.search, 2.3)}</a>` +
       `${a("#/review", "star", "Sky", dot(n.sky))}${a("#/lists/saved", "saved", "Saved")}</nav>`;
   }
+
+  // iPhone opens the keyboard only for a focus made during the tap itself, and the search box is
+  // drawn a moment later. So the tap on the search button focuses a stand-in field at once (the
+  // keyboard comes up) and the search box takes the focus over as soon as it appears.
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest('a.srch, a[href="#/search/"]');
+    if (!a) return;
+    const here = document.querySelector("#app > .view:last-child .sbar input");
+    if (here && /^#\/search\/?$/.test(location.hash)) { here.focus(); return; }   // already on Search
+    let k = document.getElementById("kbproxy");
+    if (!k) {
+      k = document.createElement("input");
+      k.id = "kbproxy"; k.type = "text"; k.tabIndex = -1; k.setAttribute("aria-hidden", "true"); k.autocomplete = "off";
+      k.style.cssText = "position:fixed;left:0;top:30%;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none;caret-color:transparent";
+      document.body.appendChild(k);
+    }
+    k.focus({ preventScroll: true });
+    setTimeout(() => { if (document.activeElement === k) k.blur(); }, 2500);   // the box never came
+  }, true);
 
   // The day's little calendar page beside the word: TODAY / weekday, the date, the month.
   function leaf(back) {
@@ -62,8 +86,7 @@ const Painted = (() => {
   function poster(entry, seed, p, ex, back, idx, more) {
     const word = entry.word, story = ex && ex.stories && ex.stories[entry.id];
     const href = `#/word/${entry.id}?c=${seed}${back ? "" : "&w=1"}`;
-    return `<section class="ph" style="z-index:${500 - idx};--pc:${p[2]}" data-id="${entry.id}" data-href="${href}">
-      <div class="ph-glow" aria-hidden="true"><div class="gw"><img class="up" src="data/pics/${p[0]}.webp" alt=""${idx > 1 ? ' loading="lazy"' : ""}><img src="data/pics/${p[0]}.webp" alt=""${idx > 1 ? ' loading="lazy"' : ""}></div></div>
+    return `<section class="ph" style="z-index:${500 - idx};--pc:${p[2]}" data-id="${entry.id}" data-back="${back}" data-href="${href}">
       <a class="ph-pic" href="${href}"><img src="data/pics/${p[0]}.webp" alt=""${idx > 1 ? ' loading="lazy"' : ""}>${WAVE}</a>
       <div class="ph-cap"><span>${p[1]}</span></div>
       <i class="ph-sp"></i><div class="ph-wrow"><a class="ph-word" href="${href}">${esc(word)}</a>${leaf(back)}</div>
@@ -77,6 +100,55 @@ const Painted = (() => {
     </section>`;
   }
 
+  // The pictures Home has shown stay decoded in memory, so coming back from a word page
+  // shows them in the same frame instead of loading them again (user, 12 Dec 2026).
+  const KEEP = new Map();
+  function keepPic(src) {
+    if (KEEP.has(src)) { const im = KEEP.get(src); KEEP.delete(src); KEEP.set(src, im); return; }
+    const im = new Image(); im.decoding = "async"; im.src = src; im.decode?.().catch(() => {});
+    KEEP.set(src, im);
+    while (KEEP.size > 10) KEEP.delete(KEEP.keys().next().value);
+  }
+  window.__keepPic = keepPic;
+  // Saving a word with the heart (user, 12 Dec 2026: it needs real attention): the heart fills
+  // and pops, a ring and a few sparks burst from it, and a little heart flies down into the
+  // Saved tab, which bumps as it lands, so you see where the word went.
+  function loved(btn) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const col = getComputedStyle(btn).color, layer = document.createElement("div");
+    layer.className = "lovefx"; document.body.appendChild(layer);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2, d = 26 + (i % 2) * 8, s = document.createElement("i");
+      s.style.cssText = `left:${cx}px;top:${cy}px;background:${i % 2 ? "#FFC24B" : col}`;
+      layer.appendChild(s);
+      s.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${(Math.cos(a) * d).toFixed(1)}px), calc(-50% + ${(Math.sin(a) * d).toFixed(1)}px)) scale(1)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(calc(-50% + ${(Math.cos(a) * (d + 8)).toFixed(1)}px), calc(-50% + ${(Math.sin(a) * (d + 8)).toFixed(1)}px)) scale(.2)`, opacity: 0 }],
+        { duration: 560, delay: 60, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" });
+    }
+    const tab = document.querySelector(".dock5 .saved");
+    const done = () => setTimeout(() => layer.remove(), 700);
+    if (!tab) return done();
+    const t = tab.querySelector("svg").getBoundingClientRect(), tx = t.left + t.width / 2, ty = t.top + t.height / 2;
+    const h = document.createElement("b");
+    h.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22"><path fill="${col}" d="${IC.heart.match(/ d="([^"]+)"/)[1]}"/></svg>`;
+    h.style.cssText = `left:${cx}px;top:${cy}px`;
+    layer.appendChild(h);
+    // a soft arc: up a little first, then down and across into the tab
+    const pts = [], lift = Math.min(90, Math.abs(tx - cx) * 0.6 + 40);
+    for (let k = 0; k <= 8; k++) {
+      const u = k / 8, x = (1 - u) * (1 - u) * cx + 2 * u * (1 - u) * ((cx + tx) / 2) + u * u * tx,
+        y = (1 - u) * (1 - u) * cy + 2 * u * (1 - u) * (Math.min(cy, ty) - lift) + u * u * ty;
+      pts.push({ transform: `translate(calc(-50% + ${(x - cx).toFixed(1)}px), calc(-50% + ${(y - cy).toFixed(1)}px)) scale(${(1.1 - 0.45 * u).toFixed(3)})`, opacity: u > 0.9 ? 0 : 1 });
+    }
+    h.animate(pts, { duration: 760, delay: 140, easing: "cubic-bezier(.45,0,.35,1)", fill: "backwards" }).onfinish = () => {
+      h.remove();
+      tab.animate([{ transform: "scale(1)" }, { transform: "scale(1.22) translateY(-3px)", color: col }, { transform: "scale(1)" }],
+        { duration: 420, easing: "cubic-bezier(.3,1.6,.5,1)" });
+      done();
+    };
+  }
   // Home: today's poster, and swiping up goes back through the earlier days' words.
   async function home(view, entry, seed, p, ex, byId) {
     const today = dayNo(), days = [[entry, p, 0, seed]];
@@ -96,7 +168,7 @@ const Painted = (() => {
         "--pmut": lt ? Sky.mixc(ink, P.g[1], 0.22) : "#EBD9EE", "--pcapb": lt ? P.acc : "#FFD36E",
         "--ppill": lt ? a(ink, 0.08) : "#ffffff1f", "--ppill2": lt ? a(ink, 0.16) : "#ffffff38", "--pheart": lt ? "#E0456A" : "#FF8A9E",
         "--pleafsh": lt ? a(ink, 0.28) : "#0007", "--pshadow": lt ? a(ink, 0.2) : "#0006",
-        "--pdock": lt ? "#FFFFFF" : Sky.mixc(P.g[2], "#FFFFFF", 0.13), "--pdockink": lt ? ink : "#FFFFFF", "--pdocksh": lt ? a(ink, 0.18) : "#0006" };
+        ...Sky.glass(!lt, ink, P.acc) };
       for (const k in V) view.style.setProperty(k, V[k]);
       document.documentElement.style.setProperty("--pwhome", P.g[1]);
     }
@@ -107,14 +179,22 @@ const Painted = (() => {
       feed.insertAdjacentHTML("beforeend", days.slice(from, shown).map((d, i) =>
         poster(d[0], d[3], d[1], ex, d[2], from + i, from + i < days.length - 1)).join(""));
       for (const sec of [...feed.children].slice(from)) wire(sec, E.get(+sec.dataset.id), sec.dataset.href, offs);
+      for (const d of days.slice(from, shown)) keepPic(`data/pics/${d[1][0]}.webp`);
     };
     more(3);
     view.querySelector(".dock5 .home").addEventListener("click", (ev) => {
       if (feed.scrollTop > 2) { ev.preventDefault(); feed.classList.add("back"); feed.scrollTo({ top: 0, behavior: "smooth" }); }
     });
+    // The swipe pill waits behind the glass bar; it shows only while the pages move, so it is
+    // never a blur behind the glass at rest.
+    let still = 0, held = false;
+    const settle = () => { clearTimeout(still); still = setTimeout(() => { if (!held) feed.classList.remove("moving"); }, 160); };
     feed.addEventListener("scroll", () => {
       if (shown < days.length && feed.scrollTop + feed.clientHeight * 2.5 > feed.scrollHeight) more(3);
+      feed.classList.add("moving"); settle();
     }, { passive: true });
+    feed.addEventListener("touchstart", () => { held = true; }, { passive: true });
+    for (const ev of ["touchend", "touchcancel"]) feed.addEventListener(ev, () => { held = false; settle(); }, { passive: true });
     // The pill between two words says which way you're going: swiping up, "Swipe up for earlier
     // words"; coming back down, "Swipe down for today's word" (user, 12 Dec 2026). The way is set
     // by the finger's first move and kept while the page glides and settles, so it never flickers.
@@ -130,8 +210,11 @@ const Painted = (() => {
     }, { passive: true });
     // Safari's bars take the page's own colour on Home.
     const tc = document.querySelector('meta[name="theme-color"]'), was = tc.getAttribute("content");
-    tc.setAttribute("content", days[0][1][2] || "#2B1B54");   // the top is today's picture: its own colour
-    view.dataset.top = days[0][1][2] || "#2B1B54";           // (the router sets the bar from this after each page)
+    // Under the clock: the page's own colour of the hour, the same as the band above the picture
+    // (Design A, user's pick 12 Dec: no glow, no fade, the picture's top corners rounded).
+    const top = P ? P.g[0] : days[0][1][2] || "#2B1B54";
+    tc.setAttribute("content", top);
+    view.dataset.top = top;                                   // (the router sets the bar from this after each page)
     document.documentElement.classList.add("painted-on");   // the space beside a centred page is the same purple
     const undo = view.cleanup;
     view.cleanup = () => {
@@ -146,6 +229,7 @@ const Painted = (() => {
       setTimeout(() => {
         if (!feed.isConnected || feed.scrollTop > 2) return;
         const lift = `translateY(${-150 * feed.firstElementChild.getBoundingClientRect().width / 402}px)`;
+        feed.classList.add("peek"); setTimeout(() => feed.classList.remove("peek"), 2000);
         for (const sec of [...feed.children].slice(0, 2))
           sec.animate([{ transform: "none" }, { transform: lift, offset: 0.4 }, { transform: lift, offset: 0.62 }, { transform: "none" }],
             { duration: 2000, easing: "cubic-bezier(.3,.7,.3,1)" });
@@ -164,22 +248,28 @@ const Painted = (() => {
       }
     });
     const heart = sec.querySelector(".heart");
-    heart.onclick = () => { toggleSaved(entry.id); heart.classList.toggle("on", isSaved(entry.id)); };
-    sec.querySelector(".share").onclick = () => {
-      const url = location.origin + location.pathname + href;
-      if (navigator.share) navigator.share({ title: word, text: `${word}: ${entry.preview || ""}`, url }).catch(() => {});
-      else navigator.clipboard && navigator.clipboard.writeText(url);
-    };
+    onTap(heart, () => {
+      toggleSaved(entry.id);
+      const on = isSaved(entry.id);
+      heart.classList.toggle("on", on);
+      heart.classList.remove("pop", "drop"); void heart.offsetWidth; heart.classList.add(on ? "pop" : "drop");
+      if (navigator.vibrate) navigator.vibrate(on ? [8, 40, 12] : 6);
+      if (on) loved(heart);
+    });
+    // Share shows the word's picture card first (Design A "post", user's pick 12 Dec 2026),
+    // then the iPhone's share sheet sends the picture with a link to the word.
+    onTap(sec.querySelector(".share"), () => Menu.shareWord(entry, 0, { back: +sec.dataset.back || 0 }));
     definition(entry.id).then((d) => {
       const pron = d && d[2], slot = sec.querySelector(".ph-sayslot");
       if (!pron || !slot) return;
       slot.innerHTML = `<button class="ph-say" aria-label="Hear the word">${Word.SPEAKER}<span>${Word.sayItHtml(pron)}</span></button>`;
       const b = slot.firstElementChild;
-      b.onclick = () => Word.speak(word, pron);
+      onTap(b, () => Word.speak(word, pron));
+      Word.prefetch(word, pron);
       const talk = () => b.classList.toggle("talk", Word.speech.preparing || Word.speech.speaking);
       Word.speech.listeners.add(talk);
       offs.push(() => Word.speech.listeners.delete(talk));
     }).catch(() => {});
   }
-  return { load, pic, home, dock, todayId: () => dayId(0) };
+  return { load, pic, dayOf, home, dock, loved, todayId: () => dayId(0) };
 })();

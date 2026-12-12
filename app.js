@@ -119,6 +119,28 @@ const saved = () => store.get("saved", []);            // [{id, ts}]
 const recent = () => store.get("recent", []);          // [{id, ts}]
 const wishlist = () => store.get("wishlist", []);      // [{word, ts}]
 const isSaved = (id) => saved().some((r) => r.id === id);
+// The phone's share sheet: while it is open, and a moment after it closes, a tap only closes
+// it; it never opens the word or link that lies under the finger (user, 12 Dec 2026).
+let shareBusy = false, shareCalm = 0;
+const shareSettling = () => shareBusy || performance.now() < shareCalm;
+document.addEventListener("click", (ev) => { if (shareSettling()) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+function shareSafely(data) {
+  shareBusy = true;
+  return navigator.share(data).finally(() => { shareBusy = false; shareCalm = performance.now() + 700; });
+}
+// A quick tap that still counts while a swiped page is settling into place (iPhone drops the
+// click then, so a button seemed dead for a second after each swipe; user, 12 Dec 2026).
+function onTap(el, fn) {
+  let t0 = null;
+  el.addEventListener("touchstart", (ev) => { const t = ev.touches[0]; t0 = { x: t.clientX, y: t.clientY, at: performance.now() }; }, { passive: true });
+  el.addEventListener("touchend", (ev) => {
+    const t = ev.changedTouches[0], s = t0; t0 = null;
+    if (!s || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10 || performance.now() - s.at > 700) return;
+    ev.preventDefault();                       // (no late second click)
+    if (!shareSettling()) fn(ev);
+  });
+  el.addEventListener("click", (ev) => fn(ev));   // mouse and keyboard
+}
 function toggleSaved(id) {
   const now = saved().filter((r) => r.id !== id);
   if (now.length === saved().length) { now.unshift({ id, ts: Date.now() }); Review.addId(id); }
@@ -138,7 +160,7 @@ function toggleWish(w) {
 }
 
 // ---- data ------------------------------------------------------------------
-const data = { index: null, byId: new Map(), byNorm: new Map(), defs: new Map(), cols: null, extras: null };
+const data = { index: null, byId: new Map(), byNorm: new Map(), defs: new Map(), cols: null, extras: null, pron: {} };
 async function json(path) {
   const r = await fetch(path);
   if (!r.ok) throw new Error(path + " " + r.status);
@@ -146,7 +168,10 @@ async function json(path) {
 }
 async function loadIndex() {
   if (data.index) return;
-  const rows = await json("data/index.json");
+  // Every word's respelling comes with the index (data/pron.json, ~270 KB), so list cards are drawn
+  // already showing how each word is said (they used to wait for each word's own file).
+  const [rows, pron] = await Promise.all([json("data/index.json"), json("data/pron.json").catch(() => ({}))]);
+  data.pron = pron || {};
   data.index = rows.map(([id, word, type, preview, f]) => ({ id, word, type, preview, f, norm: word.toLowerCase(), lo: loose(word.toLowerCase()) }));
   for (const e of data.index) {
     data.byId.set(e.id, e);
@@ -464,12 +489,12 @@ const Cards = (() => {
   function html(e, seed, wordHtml = esc(e.word)) {
     const phrase = e.word.includes(" ") || /^(idm|phr|exp)/.test(e.type);
     return `<a class="lcard sheen" data-press="0.98" draggable="false" href="#/word/${e.id}?c=${seed}" style="${tint(seed)}"><div class="wrow">
-      <div class="lch"><div class="lct"><div class="lcw"><span class="w">${wordHtml}</span><span class="t">${pos(e.type)}</span></div>${phrase ? "" : `<div class="lcp" data-i="${e.id}">&nbsp;</div>`}</div>
+      <div class="lch"><div class="lct"><div class="lcw"><span class="w">${wordHtml}</span><span class="t">${pos(e.type)}</span></div>${phrase ? "" : data.pron[e.id] ? `<div class="lcp" data-ok="1">${Word.sayItHtml(data.pron[e.id])}</div>` : `<div class="lcp" data-i="${e.id}">&nbsp;</div>`}</div>
         ${phrase ? `<span class="lcs q" aria-hidden="true" style="background:${gradient(seed)}">“”</span>`
       : `<span class="lcs" role="button" aria-label="Hear ${esc(e.word)}" data-w="${esc(e.word)}" data-i="${e.id}" style="background:${gradient(seed)}">${Word.SPEAKER}</span>`}</div>
       <div class="g">${esc(e.preview || "")}</div></div></a>`;
   }
-  const pronOf = async (id) => { try { const d = await definition(id); return (d && d[2]) || null; } catch (_) { return null; } };
+  const pronOf = async (id) => { if (data.pron[id]) return data.pron[id]; try { const d = await definition(id); return (d && d[2]) || null; } catch (_) { return null; } };
   // As a card comes into view it glints once and learns how its word is said
   // (that lives in the word's own file, so the word also opens at once).
   const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((x) => {

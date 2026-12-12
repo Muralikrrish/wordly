@@ -105,11 +105,19 @@
 .inlines { display: block; width: calc(100% + 10px); margin: 0 -5px; overflow: visible; }
 .inlines path { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .inword { display: flex; justify-content: center; }
-.inword > div { position: relative; overflow: hidden; min-width: 214px; max-width: 100%; border-radius: 20px; padding: 11px 22px 12px; text-align: center; color: #fff; box-shadow: 0 8px 24px color-mix(in srgb, var(--glow) 32%, transparent); opacity: .25; transform: scale(.94); }
+.inword > div { position: relative; overflow: hidden; min-width: 214px; max-width: 100%; border-radius: 20px; padding: 11px 22px 12px; text-align: center; color: #fff; box-shadow: 0 8px 24px color-mix(in srgb, var(--glow) 32%, transparent); opacity: 0; transform: scale(.88); }
 .inword b { display: block; font: 600 23px/29px Outfit, sans-serif; overflow-wrap: anywhere; } .inword span { display: block; font: 400 13.5px/17px Outfit, sans-serif; opacity: .93; margin-top: 1px; text-wrap: balance; }
 .inside .sheen:not(.on)::before { animation: none; transform: translate3d(-100%, -100%, 0) scale(3); }
 .inside.go .inlines path { stroke-dashoffset: 0; transition: stroke-dashoffset .62s cubic-bezier(.4,0,.2,1) .1s; }
-.inside.go .inword > div { opacity: 1; transform: none; transition: opacity .4s ease .5s, transform .6s cubic-bezier(.3,1.5,.5,1) .5s; }
+.inside.go .inword > div { opacity: 1; transform: none; transition: opacity .35s ease .3s, transform .6s cubic-bezier(.3,1.5,.5,1) .3s; }
+/* the pieces joining into the word (word.js joinPieces) */
+.inside { position: relative; }
+.inside .inword b .inp { display: inline-block; font: inherit; margin: 0; opacity: 0; }   /* not the subtitle's span style */
+.inside .inword b .inp.in { opacity: 1; animation: inpop .44s cubic-bezier(.3,1.7,.5,1); }
+.inside.still .inword b .inp { opacity: 1; animation: none; }
+@keyframes inpop { 0% { opacity: .4; transform: translateY(-5px) scale(1.22); } 100% { opacity: 1; transform: none; } }
+.inghost { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; z-index: 3; transform-origin: 0 0; will-change: transform; }
+.inside.inmeasure .inword > div { transition: none !important; transform: none !important; }
 .inside.still .inlines path, .inside.still .inword > div { transition: none; }
 @media (prefers-reduced-motion: reduce) { .inside .inlines path, .inside .inword > div { transition: none !important; } }
 .intext { margin-top: 15px; font: 400 15.5px/22.5px Outfit, sans-serif; letter-spacing: .2px; color: rgba(var(--ink-rgb), .88); }
@@ -166,7 +174,7 @@
 /* The header's pronunciation row: the say-it pill and the info button. */
 .wp-head .hpron { display: flex; justify-content: center; align-items: center; gap: 8px; padding-top: 6px; }
 .wp-head .hpron .sayit { margin: 0; }
-.wp-head .hinfo { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; }
+.wp-head .hinfo { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; }
 .wp-head .hinfo:active { background: rgba(255,255,255,.24); }
 .tray2 .slot { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: var(--tray-ink); cursor: pointer; position: relative; }
 .tray2 .slot svg { display: block; }
@@ -174,6 +182,21 @@
 .tray2 .aa { display: flex; align-items: flex-end; font-family: Outfit, sans-serif; font-weight: 600; }
 .tray2 .aa .A { font-size: 20px; line-height: 20px; transform-origin: 50% 100%; display: inline-block; }
 .tray2 .aa .a { font-size: 15px; line-height: 15px; margin-left: 1px; display: inline-block; }
+.tray2 .slot b { display: none; }
+/* On the painted word page the tray is the same liquid glass as Home's bar, icons only (no
+   names: they made it big while reading; user, 12 Dec 2026). */
+.view.pw .tray2 { bottom: var(--dockb); }
+.view.pw .tray2 .glass { width: auto; height: calc(var(--u) * 54); box-sizing: border-box; padding: 0 calc(var(--u) * 6); gap: calc(var(--u) * 4);
+  justify-content: center; align-items: center; border: 0; border-radius: calc(var(--u) * 27);
+  background: linear-gradient(165deg, var(--g1), var(--g2));
+  -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr)); backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr));
+  box-shadow: inset 0 1px 1px var(--ghi), inset 0 -1px 1px var(--glo), inset 1px 0 1px var(--gside), inset -1px 0 1px var(--gside),
+    0 0 0 0.75px var(--grim), 0 calc(var(--u) * 10) calc(var(--u) * 28) var(--pdocksh); }
+.view.pw .tray2 .slot { width: calc(var(--u) * 54); height: calc(var(--u) * 44);   /* icons only, the bar hugs its four buttons: it stays small while reading (user, 12 Dec 2026) */
+  flex: none; border-radius: calc(var(--u) * 27);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
+.view.pw .tray2 .slot > svg, .view.pw .tray2 .slot > span { flex: none; }
+.view.pw .tray2 .slot b { display: none; font: 600 calc(var(--u) * 10.5)/1 Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.1); color: var(--tray-ink); }
 .savednote { position: fixed; left: 50%; bottom: calc(96px + var(--bottom)); z-index: 21; transform: translateX(-50%);
   display: flex; align-items: center; padding: 0 6px 0 20px; border-radius: 999px; background: var(--surface);
   border: 1px solid rgba(var(--ink-rgb),.10); box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: nowrap; }

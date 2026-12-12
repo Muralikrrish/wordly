@@ -9,6 +9,27 @@ const Review = (() => {
   const all = () => store.get("review", {});           // {"word|type": {w, t, s, d, a}}
   const keyOf = (w, t) => w.toLowerCase() + "|" + t;
 
+  // A clue for a word the game has none for: the first sentence of its preview with the word left
+  // out, e.g. "Impeccable means flawless, so perfect…" → "Flawless, so perfect…".
+  function clueFrom(e) {
+    const p = String(e.preview || "").replace(/\s+/g, " ").trim();
+    if (!p) return "";
+    const w = e.word.toLowerCase().replace(/[^a-z' -]/g, "").trim();
+    const parts = w.split(/[ -]+/).filter((x) => x.length > 2);
+    const stemOf = (x) => (x.length > 5 ? x.slice(0, Math.max(4, x.length - 3)) : x);
+    const keys = (parts.length ? parts : [w]).filter((x) => x.length > 3 && !/^(one's|someone|something|oneself|your|their)$/.test(x));
+    const has = (t) => (keys.length ? keys : [w]).some((x) => t.toLowerCase().includes(stemOf(x)));
+    let s = (p.match(/^.{30,}?[.!?](?=\s|$)/) || [p])[0];
+    const lead = s.match(/^(.{0,90}?)\b(means|is|are|describes|refers to)\b\s+(.*)$/i);
+    if (lead && has(lead[1])) s = lead[3];
+    const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (parts.length > 1) s = s.replace(new RegExp(rx(w).replace(/[ -]+/g, "[ -]+"), "gi"), "___");
+    for (const x of parts.length > 1 ? parts.filter((x) => x.length > 4) : [w]) s = s.replace(new RegExp("\\b" + rx(stemOf(x)) + "[a-z']*", "gi"), "___");
+    if (s.length > 190) s = s.slice(0, 190).replace(/\s+\S*$/, "") + "…";
+    s = s.trim();
+    return s.length < 12 ? "" : s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
   function add(e) {
     if (!e || e.quick || Quick.isQuick?.(e.id)) return;
     const r = all(), k = keyOf(e.word, e.type);
@@ -78,11 +99,10 @@ const Review = (() => {
       if (!e) { drop(x); continue; }        // no longer in the dictionary
       cards.push({ x, e });
     }
-    // Words that have begun to stick are asked the other way round: the meaning shown, the word recalled.
-    if (cards.some((c) => c.x.s >= 2)) {
-      await Quiz.loadBank().catch(() => {});
-      for (const c of cards) if (c.x.s >= 2) c.clue = Quiz.clueOf(c.e.id);
-    }
+    // Every word is asked "Which word means this?": the meaning shown, the word recalled (user, 12 Dec
+    // 2026: "Do you remember?" was plain). The game's clue when there is one, else one from the preview.
+    if (cards.length) await Quiz.loadBank().catch(() => {});
+    for (const c of cards) c.clue = (typeof Quiz !== "undefined" && Quiz.clueOf && Quiz.clueOf(c.e.id)) || clueFrom(c.e);
     if (typeof Painted !== "undefined") await Painted.load().catch(() => {});   // the words' pictures
     const st = { i: 0, shown: false, knew: 0 };
     const prons = new Map();
@@ -106,7 +126,7 @@ const Review = (() => {
           + (miss ? (miss === 1 ? "\nThe one you missed comes back tomorrow." : "\nThe ones you missed come back tomorrow.") : "")
           + (nextDay() != null ? `\n${nextLine(nextDay())}` : ""), true);
       } else {
-        const { e, clue, again } = cards[st.i], asking = clue && !st.shown;
+        const { e, clue, again } = cards[st.i], asking = !!clue && !st.shown;
         const seed = ((hash(e.word.toLowerCase()) % 10) + 10) % 10;
         const pron = prons.get(e.id);
         // Painted world (approved mock-up): a white card; its picture comes only WITH the meaning,
@@ -115,8 +135,8 @@ const Review = (() => {
         html = `<div class="rvs"><div class="rvhd"><b>Review</b><span class="rvof">${st.i + 1} of ${cards.length}</span></div>
           <div class="rvbar"><i style="width:${Math.max(2, (st.i / cards.length) * 100)}%"></i></div>
           <div class="rvcard${pic ? " haspic" : ""}">${pic ? `<div class="rvpic"><img src="data/pics/${pic[0]}.webp" alt=""><div class="rvcap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg><span>${pic[1]}</span></div></div>` : ""}
-          <div class="rvin">${asking ? `<div class="rvclue"><div class="kk">WHICH WORD MEANS THIS?</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
-            : `<div class="rvface"><div class="kk">${again ? "ONE MORE LOOK" : clue ? "THE WORD IS" : "DO YOU REMEMBER?"}</div><div class="w">${esc(e.word)}</div></div>
+          <div class="rvin">${asking ? `<div class="rvclue"><div class="kk">${again ? "ONE MORE TRY" : "WHICH WORD MEANS THIS?"}</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
+            : `<div class="rvface"><div class="kk">${clue ? "THE WORD IS" : again ? "ONE MORE LOOK" : "DO YOU REMEMBER?"}</div><div class="w">${esc(e.word)}</div></div>
             <div class="rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span>${pron ? `<span class="sp">${Word.sayItHtml(pron)}</span> · ` : ""}<i>${pos(e.type)}</i></span></div>`}
           ${st.shown ? `<div class="rvopen"><div class="rvmean">${esc(e.preview || "")}</div>
               <a class="rvfull" href="#/word/${e.id}">Open the full definition<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></div>`
@@ -161,7 +181,7 @@ const Review = (() => {
           if (!cur.again) {
             answer(cur.x, a);
             if (a === "yes") st.knew++;
-            if (a === "no") cards.push({ x: cur.x, e: cur.e, again: true });   // once more before the end
+            if (a === "no") cards.push({ x: cur.x, e: cur.e, clue: cur.clue, again: true });   // once more before the end
           }
           st.i++; st.shown = false; return draw(true); }
         if (a === "stop") { drop(cur.x); cards.splice(st.i, 1); for (let j = cards.length - 1; j >= st.i; j--) if (cards[j].x === cur.x) cards.splice(j, 1); st.shown = false; return draw(true); }

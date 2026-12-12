@@ -119,7 +119,7 @@ const Word = (() => {
   }
 
   // ---- speech + the sound bars (Pronounce.kt EqualizerBars) ---------------
-  const speech = { preparing: false, speaking: false, listeners: new Set() };
+  const speech = { preparing: false, speaking: false, listeners: new Set(), dur: 0, t0: 0 };   // dur: the clip's length (s), t0: when it began
   function setSpeech(p, s) { speech.preparing = p; speech.speaking = s; speech.listeners.forEach((f) => f()); }
   // Wordly's own clips (data/say/, made from each word's pronunciation spelling).
   // The file name is worked out from the word + spelling (tools/pack_audio.py
@@ -160,11 +160,22 @@ const Word = (() => {
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     return ctx;
   }
+  // A word's sound fetched ahead (Home does it for each word as it comes), so a tap plays it at once.
+  const raws = new Map();            // file → its bytes on the way
+  function prefetch(word, pron) {
+    pron = pron || pronOf.get(word.toLowerCase());
+    if (!pron) return;
+    const f = sayFile(word, pron);
+    if (buffers.has(f) || raws.has(f)) return;
+    const p = fetch(f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("no clip"))));
+    p.catch(() => raws.delete(f));
+    raws.set(f, p);
+    if (raws.size > 12) raws.delete(raws.keys().next().value);
+  }
   async function loadClip(c, file) {
     if (buffers.has(file)) return buffers.get(file);
-    const r = await fetch(file);
-    if (!r.ok) throw new Error("no clip");
-    const raw = await r.arrayBuffer();
+    const pre = raws.get(file); raws.delete(file);
+    const raw = pre ? (await pre).slice(0) : await fetch(file).then((r) => { if (!r.ok) throw new Error("no clip"); return r.arrayBuffer(); });
     const buf = await new Promise((ok, no) => c.decodeAudioData(raw, ok, no));
     buffers.set(file, buf);
     if (buffers.size > 30) buffers.delete(buffers.keys().next().value);
@@ -185,6 +196,7 @@ const Word = (() => {
         s.buffer = buf; s.connect(c.destination);
         s.onended = () => { if (clip === s) { clip = null; setSpeech(false, false); releaseCtx(); } };
         clip = s; s.start();
+        speech.dur = buf.duration; speech.t0 = performance.now();
         setSpeech(false, true);
       }).catch(() => { if (n === tapN) { releaseCtx(); voice(word); } });    // no clip → the device's voice
       return;
@@ -199,7 +211,7 @@ const Word = (() => {
     const v = speechSynthesis.getVoices().find((x) => x.lang === "en-US" && x.localService) ||
       speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith("en"));
     if (v) u.voice = v;
-    u.onstart = () => setSpeech(false, true);
+    u.onstart = () => { speech.dur = 0.35 + 0.075 * word.length; speech.t0 = performance.now(); setSpeech(false, true); };
     u.onend = u.onerror = () => setSpeech(false, false);
     setSpeech(true, false);
     speechSynthesis.speak(u);
@@ -263,11 +275,11 @@ const Word = (() => {
     el.className = "tray2";
     const saved = () => isSaved(entry.id);
     el.innerHTML = `<canvas class="fx"></canvas><div class="glass">
-      <button class="slot" data-press="tray" data-k="back" aria-label="Back">${BACK}</button>
+      <button class="slot" data-press="tray" data-k="back" aria-label="Back">${BACK}<b>Back</b></button>
       <button class="slot" data-press="tray" data-k="listen" aria-label="Hear the word">${EQ}</button>
-      <button class="slot" data-press="tray" data-k="font" aria-label="Font settings"><span class="aa"><span class="A">A</span><span class="a">a</span></span></button>
-      <button class="slot" data-press="tray" data-k="mark" aria-label="Save word"><span class="mk">${saved() ? ICONS.ic_bookmark_filled : ICONS.ic_bookmark_outline}</span></button>
-      <button class="slot" data-press="tray" data-k="share" aria-label="Share this word"><span class="sh" style="display:block;width:21px;height:21px">${ICONS.ic_share}</span></button>
+      <button class="slot" data-press="tray" data-k="font" aria-label="Font settings"><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Text</b></button>
+      <button class="slot" data-press="tray" data-k="mark" aria-label="Save word"><span class="mk">${saved() ? ICONS.ic_bookmark_filled : ICONS.ic_bookmark_outline}</span><b class="mkt">${saved() ? "Saved" : "Save"}</b></button>
+      <button class="slot" data-press="tray" data-k="share" aria-label="Share this word"><span class="sh" style="display:block;width:21px;height:21px">${ICONS.ic_share}</span><b>Share</b></button>
     </div>`;
     const mk = el.querySelector(".mk");
     mk.style.cssText = `display:block;width:24px;height:24px;color:${saved() ? GOLD : "var(--tray-ink)"}`;
@@ -375,6 +387,7 @@ const Word = (() => {
         mk.innerHTML = on ? ICONS.ic_bookmark_filled : ICONS.ic_bookmark_outline;
         mk.querySelector("svg").style.cssText = "width:24px;height:24px";
         mk.style.color = on ? GOLD : "var(--tray-ink)";
+        el.querySelector(".mkt").textContent = on ? "Saved" : "Save";
         if (on) {
           new Spring(0.55, { damping: 0.36, stiffness: 520, onUpdate: (v) => { mk.style.transform = `scale(${v.toFixed(4)})`; } }).to(1);
           addFx(b, 820, ease.linearOutSlowIn, burst);
@@ -387,11 +400,55 @@ const Word = (() => {
       mk.innerHTML = on ? ICONS.ic_bookmark_filled : ICONS.ic_bookmark_outline;
       mk.querySelector("svg").style.cssText = "width:24px;height:24px";
       mk.style.color = on ? GOLD : "var(--tray-ink)";
+      el.querySelector(".mkt").textContent = on ? "Saved" : "Save";
     }
     el.refreshMark = refreshMark;
     el.cleanup = () => stopEq();
     refreshMark();
     return el;
+  }
+
+  // ---- word page Design C2 (user's pick, 12 Dec 2026) ----------------------------------------
+  // Home's own bar, snapped to the bottom edge (user: "make the dock snapped to the bottom"), with
+  // text size (Aa) as a plain button in the middle instead of Search; back alone in a row above
+  // the picture (nothing on the painting); the heart and share beside the say-it button. The
+  // heart saves (the burst and the little heart flying into Saved, as on Home); on a word already
+  // kept it opens the lists sheet, as the old Save button did. Returns the back row.
+  function wordBar(view, e, seed, headPron) {
+    view.classList.add("wbar");
+    const head = view.querySelector(".wp-head"), mini = view.querySelector(".pw-mini");
+    const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.5 6.6 4.5c2.1 0 3.4 1.2 5.4 3.3 2-2.1 3.3-3.3 5.4-3.3 3.6 0 5.4 3.8 3.8 6.9C19 15.6 12 20 12 20z"/></svg>';
+    const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M7 11H5v10h14V11h-2"/></svg>';
+    const top = document.createElement("div"); top.className = "wtop";
+    top.innerHTML = `<button class="wb back" aria-label="Back">${BACK}</button>`;
+    head.appendChild(top);
+    // a word on the hour's sky: the back row sits above the label (the fold takes it away again)
+    if (!view.querySelector(".f-pic")) view.querySelector(".wp-head .in").style.paddingTop = "calc(var(--top) + 68px)";
+    mini.insertAdjacentHTML("afterbegin", `<button class="wb back" aria-label="Back">${BACK}</button>`);
+    const acts = `<span class="wacts"><button class="wb heart" aria-label="Save">${HEART}</button><button class="wb share" aria-label="Share">${SHARE}</button></span>`;
+    const row = view.querySelector(".wp-head .hpron");
+    if (row) row.insertAdjacentHTML("beforeend", acts);
+    else view.querySelector(".wp-head .f-pos .pos")?.insertAdjacentHTML("afterend", acts);
+    view.querySelectorAll(".wb.back").forEach((b) => b.addEventListener("click", () => { if (navigator.vibrate) navigator.vibrate(8); history.back(); }));
+    const heart = view.querySelector(".wb.heart"), share = view.querySelector(".wb.share");
+    const paint = () => { const on = Lists.keptAnywhere(e.id); heart.classList.toggle("on", on); heart.setAttribute("aria-label", on ? "Saved" : "Save"); };
+    paint(); heart.refreshMark = paint;
+    heart.addEventListener("click", () => {
+      if (Lists.keptAnywhere(e.id)) { if (navigator.vibrate) navigator.vibrate(8); Lists.saveSheet(e, paint); return; }
+      toggleSaved(e.id); paint();
+      heart.classList.remove("pop"); void heart.offsetWidth; heart.classList.add("pop");
+      if (navigator.vibrate) navigator.vibrate([8, 40, 12]);
+      if (Painted.loved) Painted.loved(heart);
+      savedNote(e);
+    });
+    share.addEventListener("click", () => { if (navigator.vibrate) navigator.vibrate(8); Menu.shareWord(e, seed); });
+    // Home's bar, the raised Search swapped for a plain text-size button
+    const box = document.createElement("div"); box.innerHTML = Painted.dock("");
+    const nav = box.firstElementChild; nav.classList.add("snap");
+    nav.querySelector("a.srch").outerHTML = `<a href="#/settings/font" class="font" aria-label="Font" data-press><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Font</b></a>`;
+    nav.querySelector("a.star")?.remove();   // no Sky (the daily review) on a word page (user, 12 Dec 2026)
+    view.appendChild(nav);
+    return top;
   }
 
   // "Saved · Add to list · View" above the tray for 4 s.
@@ -404,7 +461,7 @@ const Word = (() => {
     n.querySelector("[data-add]").addEventListener("click", (e) => {
       e.preventDefault();
       n.remove();
-      const t = document.querySelector(".tray2");
+      const t = document.querySelector(".tray2, .wb.heart");
       Lists.saveSheet(entry, () => t && t.refreshMark && t.refreshMark());
     });
     document.body.appendChild(n);
@@ -481,8 +538,57 @@ const Word = (() => {
     return `<div class="wcard inside${still ? " go still" : ""}" data-n="${n}" data-cols="${rgb.join("|")}"><div class="hd"><span class="disc">${icon("ic_col_root")}</span><span class="kk">INSIDE THE WORD</span></div>
       <div class="intiles n${n}">${c.t.map(([p, m], i) => `<div class="intile" style="--c:${rgb[i]};--i:${i}"><b>${esc(p)}</b><i></i><span>${esc(m)}</span></div>`).join("")}</div>
       <svg class="inlines" height="38" aria-hidden="true"></svg>
-      <div class="inword"><div class="sheen" style="background:${blend};--glow:${rgb[0]}"><b>${esc(e.word.toLowerCase())}</b><span>${esc(c.l)}</span></div></div>
+      <div class="inword"><div class="sheen" style="background:${blend};--glow:${rgb[0]}"><b>${wordParts(e.word, c.t.map((x) => x[0]))}</b><span>${esc(c.l)}</span></div></div>
       <div class="intext">${c.p.map((p) => `<p>${rich(p)}</p>`).join("")}</div>${rows}</div>`;
+  }
+  // The word in the box as its pieces (auto + nom + ic), when the pieces are found in it in order,
+  // so each piece can fly down from its tile and land in its own place; else the word whole.
+  function wordParts(word, pieces) {
+    const w = word.toLowerCase(), bare = (x) => x.toLowerCase().replace(/[^a-z]/g, "");
+    if (!/^[a-z]+$/.test(w)) return esc(w);
+    // each piece found in order in the word (auto·nom + ic): the letters between them stay plain
+    let at = 0, out = "";
+    for (const [i, p] of pieces.entries()) {
+      const b = bare(p), k = b ? w.indexOf(b, at) : -1;
+      if (k < 0) return esc(w);
+      out += esc(w.slice(at, k)) + `<span class="inp" data-i="${i}">${esc(b)}</span>`; at = k + b.length;
+    }
+    return out + esc(w.slice(at));
+  }
+  // The pieces join to become the word (user, 12 Dec 2026): the lines draw down from the tiles, a
+  // copy of each piece flies down its line and lands in its place in the word, which then glints.
+  function joinPieces(box) {
+    const tiles = [...box.querySelectorAll(".intile b")], word = box.querySelector(".inword > div"), parts = [...word.querySelectorAll(".inp")];
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const textRect = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+    // where everything lands: the word box as it will be once it has popped in
+    box.classList.add("inmeasure");
+    const home = box.getBoundingClientRect(), wb = word.querySelector("b"), targets = parts.length ? parts.map(textRect) : null, whole = textRect(wb);
+    const fsTo = parseFloat(getComputedStyle(wb).fontSize) || 23;
+    box.classList.remove("inmeasure"); void box.offsetWidth;
+    box.classList.add("go");
+    if (still || !tiles.length) { parts.forEach((x) => x.classList.add("in")); return; }
+    let landed = 0;
+    tiles.forEach((t, i) => {
+      const from = textRect(t), cs = getComputedStyle(t), k = fsTo / (parseFloat(cs.fontSize) || fsTo);
+      const to = targets ? targets[i] : { left: whole.left + whole.width / 2 - (from.width * k) / 2, top: whole.top };
+      if (!to) return;
+      const g = document.createElement("b");
+      g.className = "inghost"; g.textContent = t.textContent;
+      g.style.cssText = `left:${from.left - home.left}px;top:${from.top - home.top}px;font:${cs.fontWeight} ${cs.fontSize}/${from.height}px ${cs.fontFamily};color:${cs.color}`;
+      box.appendChild(g);
+      const dx = to.left - from.left, dy = to.top - from.top;
+      const a = g.animate([
+        { transform: "none", opacity: 1, offset: 0 },
+        { transform: `translate(${(dx * 0.25).toFixed(1)}px, ${(dy * 0.5).toFixed(1)}px) scale(${((1 + k) / 2).toFixed(3)})`, opacity: 1, offset: 0.45 },
+        { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k.toFixed(3)})`, color: "#FFFFFF", opacity: targets ? 1 : 0, offset: 1 },
+      ], { duration: 720, delay: 380 + i * 130, easing: "cubic-bezier(.45,0,.25,1)", fill: "backwards" });
+      a.onfinish = () => {
+        g.remove();
+        parts[i]?.classList.add("in");
+        if (++landed === tiles.length) { parts.forEach((x) => x.classList.add("in")); word.classList.remove("on"); void word.offsetWidth; word.classList.add("on"); }
+      };
+    });
   }
   // The lines from the tiles down to the word: drawn to fit the card's width,
   // and drawing themselves the first time the card is seen.
@@ -504,7 +610,7 @@ const Word = (() => {
     const glint = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { glint.unobserve(x.target); x.target.classList.add("on"); } }), { threshold: 0.4 });
     box.querySelectorAll(".sheen").forEach((x) => glint.observe(x));
     if (box.classList.contains("go")) return;
-    const seen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { seen.disconnect(); box.classList.add("go"); } }, { rootMargin: "0px 0px -18% 0px" });
+    const seen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { seen.disconnect(); joinPieces(box); } }, { rootMargin: "0px 0px -18% 0px" });
     seen.observe(box.querySelector(".inword"));
   }
 
@@ -574,6 +680,7 @@ const Word = (() => {
       "--phink": hink, "--phpill": onWhite ? "rgba(255,255,255,.18)" : pic ? a(ink, 0.08) : "rgba(255,255,255,.7)",
       "--phlabel": onWhite ? "#FFC3D0" : P.acc, "--phshadow": onWhite ? "0 2px 14px rgba(0,0,0,.22)" : "none",
       "--pacc": P.acc, "--phl": lt ? P.acc : "#FFD36E", "--pcapb": lt ? P.acc : "#FFD36E",
+      "--wlit": onWhite || !lt ? "#FFD36E" : P.acc, "--wglow": onWhite || !lt ? "rgba(255,200,80,.65)" : a(P.acc, 0.35),   // the word lighting up as it is said
       "--pcard": lt ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.07)", "--pcardb": lt ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.13)",
       "--pcardsh": lt ? `0 8px 24px ${a(ink, 0.06)}` : "none", "--pdisc": a(P.acc, lt ? 0.13 : 0.18),
       "--pmixb": lt ? "#FFFFFF" : P.g[1], "--phi": lt ? "#1A1024" : "#FFFFFF",
@@ -581,7 +688,8 @@ const Word = (() => {
       "--ink": ink, "--ink-rgb": three(ink), "--muted": muted, "--muted-rgb": three(muted), "--faint": a(ink, 0.1),
       "--glass": lt ? "rgba(255,255,255,.86)" : a(Sky.mixc(P.g[2], "#FFFFFF", 0.12), 0.9),
       "--glass-edge": lt ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.16)", "--glass-rim": lt ? a(ink, 0.08) : "rgba(255,255,255,.12)",
-      "--glass-shadow": lt ? ".18" : ".5", "--tray-ink": ink,
+      "--glass-shadow": lt ? ".18" : ".5", "--tray-ink": lt ? ink : "#FFFFFF", "--saved": lt ? "#C7881A" : "#FFCB6B",
+      ...Sky.glass(!lt, ink, P.acc),   // the bottom bar: the same liquid glass as Home's (user, 12 Dec 2026)
       "--acc": P.acc, "--acc-rgb": three(P.acc), "--acc08": a(P.acc, 0.08), "--acc16": a(P.acc, 0.16), "--acc18": a(P.acc, 0.18),
       "--acc22": a(P.acc, 0.22), "--acc30": a(P.acc, 0.3),
     };
@@ -616,35 +724,59 @@ const Word = (() => {
     const P = Sky.hour(), pic = typeof Painted !== "undefined" && Painted.pic ? Painted.pic(e.word) : null;
     view.classList.add("pw"); view.classList.toggle("pw-lt", !P.dark); document.documentElement.classList.add("pw-word");
     document.documentElement.style.setProperty("--pwg2", P.g[2]);
-    view.dataset.top = pic ? pic[2] : P.sky[0];       // Safari's top bar: the sky's top, or the picture's colour
+    view.dataset.top = P.g[0];                        // under the clock: a solid strip of the page's colour (12 Dec 2026)
     hourVars(view, P, !!pic);
     view.style.setProperty("--pc", pic ? pic[2] : "#A8446C");
     const TAIL = pic ? 16 : 104;                       // room under the word for the mountains
-    const labelH = 30;                                 // the label row also holds the hour
+    const BAR = typeof Painted !== "undefined" && Painted.dock;   // word page Design C2 (user's pick, 12 Dec 2026)
     // How to say it sits in the header when the word's file has arrived in time.
     const headPron = defNow && defNow[2] ? defNow[2] : null;
     if (headPron) pronOf.set(e.word.toLowerCase(), headPron);
-    const pronH = headPron ? 44 : 0;
+    const pronH = headPron ? 59 : 0;                   // the pill sits as far under the word as on Home (28 px from the letters' foot)
+    // The part of speech stays beside the say-it pill in italics, as on the user's approved page (12 Dec 2026);
+    // the label row only carries "WORD OF THE DAY".
+    const labelH = wotd ? 30 : 10;
+    const label = wotd ? "WORD OF THE DAY" : "";
     view.innerHTML = `<div class="wp">
       <header class="wp-head sheen${headPron ? " hasp" : ""}${pic ? " haspic" : ""}" style="background:${gradient(seed)}">${pic
-        ? `<div class="fold f-pic"><div class="pwglow" aria-hidden="true"><img src="data/pics/${pic[0]}.webp" alt=""></div><div class="pwpic"><img src="data/pics/${pic[0]}.webp" alt=""><svg viewBox="0 0 384 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 C70 32 140 2 200 18 S330 34 384 6 V34 H0Z" style="fill:var(--pg0)"/></svg></div><div class="pwcap"><span>${pic[1]}</span></div></div>`
+        ? `<div class="fold f-pic"><div class="pwpic"><img src="data/pics/${pic[0]}.webp" alt=""><svg viewBox="0 0 384 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 C70 32 140 2 200 18 S330 34 384 6 V34 H0Z" style="fill:var(--pg0)"/></svg></div><div class="pwcap"><span>${pic[1]}</span></div></div>`
         : `<div class="pw-hsky" aria-hidden="true"><svg viewBox="0 -400 384 745" preserveAspectRatio="xMidYMax slice">${Sky.head(P)}</svg></div>`}<div class="in">
-        <div class="fold f-label" style="height:${labelH}px"><div class="label"><span>${wotd ? "WORD OF THE DAY" : ""}</span><span class="pw-hour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${Sky.ICON[P.icon]}</svg>${P.name}</span></div></div>
+        <div class="fold f-label" style="height:${labelH}px"><div class="label"><span>${esc(label)}</span></div></div>
         <div class="f-word"><span class="word" role="button" aria-label="Hear the word">${esc(e.word)}</span></div>
         <div class="fold f-pos" style="height:30px"><div class="pos">${pos(e.type)}</div></div>
-        ${headPron ? `<div class="fold f-pron" style="height:44px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="#fff" stroke="none"/></svg></button></div></div>` : ""}
+        ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button></div></div>` : ""}
         <div class="tail"></div></div>
-        <div class="pw-mini" aria-hidden="true"><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
+        <div class="pw-mini"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
       <div class="wp-body"><div class="top-space"></div><div class="body-in">${defNow ? "" : loadingBody(e)}</div></div></div>`;
     const head = view.querySelector(".wp-head");
     const body = view.querySelector(".wp-body");
     const wordEl = view.querySelector(".word");
     const fLabel = view.querySelector(".f-label"), fPos = view.querySelector(".f-pos"), tail = view.querySelector(".tail");
     const fPron = view.querySelector(".f-pron");
+    const ROW = 46, wtop = BAR ? wordBar(view, e, seed, headPron) : null;   // the back row above the picture (46 px)
+    wordEl.innerHTML = [...e.word].map((ch) => (ch === " " ? " " : `<span class="lt">${esc(ch)}</span>`)).join("");
     if (fPron) {
       const hs = fPron.querySelector(".sayit");
       hs.addEventListener("click", () => { speak(e.word); if (navigator.vibrate) navigator.vibrate(8); });
-      const talk = () => hs.classList.toggle("talk", speech.preparing || speech.speaking);
+      // While the word is said (12 Dec 2026): the title's letters light up one after another in
+      // step with the clip, the syllables in the pill pop in turn (the stressed one most), and a
+      // ring ripples out from the speaker.
+      const sylls = [...hs.querySelectorAll(".sp > b, .sp > span")];
+      const letters = [...wordEl.querySelectorAll(".lt")];
+      let singing = false;
+      const sing = () => {
+        const on = speech.speaking && !singing;
+        if (!speech.speaking) { singing = false; wordEl.classList.remove("sing"); hs.classList.remove("sing"); return; }
+        if (!on) return;
+        singing = true;
+        const D = Math.max(0.45, speech.dur || 0.8) * 1000;
+        const wts = sylls.map((x) => x.textContent.length + 1), W = wts.reduce((a, b) => a + b, 0) || 1;
+        let at = 0;
+        sylls.forEach((x, i) => { x.style.setProperty("--sd", (at / W) * D * 0.9 + "ms"); x.style.setProperty("--sl", Math.max(280, (wts[i] / W) * D * 1.5) + "ms"); at += wts[i]; });
+        letters.forEach((x, i) => { x.style.setProperty("--wd", (i / Math.max(1, letters.length)) * D * 0.9 + "ms"); x.style.setProperty("--wl", Math.max(340, D * 0.5) + "ms"); });
+        for (const el of [wordEl, hs]) { el.classList.remove("sing"); void el.offsetWidth; el.classList.add("sing"); }
+      };
+      const talk = () => { hs.classList.toggle("talk", speech.preparing || speech.speaking); sing(); };
       speech.listeners.add(talk);
       const prevClean = () => speech.listeners.delete(talk);
       view.addEventListener("wp-clean", prevClean, { once: true });
@@ -672,19 +804,29 @@ const Word = (() => {
     const fPic = view.querySelector(".f-pic"), picTop = fPic ? parseFloat(getComputedStyle(fPic).paddingTop) || 0 : 0;
     const picH = fPic ? fPic.offsetHeight - picTop : 0, picKids = fPic ? [...fPic.children].slice(1) : [];
     const dist = picH + labelH + 30 + pronH + 10 + (TAIL - 8);
-    const fWord = view.querySelector(".f-word"), mini = view.querySelector(".pw-mini");
+    const fWord = view.querySelector(".f-word"), mini = view.querySelector(".pw-mini"), inEl = head.querySelector(".in");
     mini.addEventListener("click", () => { speak(e.word); if (navigator.vibrate) navigator.vibrate(8); });
     let pop = 1;
-    const fold = () => {
-      const c = Math.min(1, Math.max(0, scrollY / dist));
+    // The big word glides into the slim bar (user, 12 Dec 2026): it shrinks to the bar's size and
+    // moves to the bar word's place beside the round picture, so it never swaps for a second copy.
+    // mv: where it ends (dx, dy) and how small (s), measured once with the header folded.
+    let mv = { dx: 0, dy: 0, s: 0.72 };
+    const shadowed = getComputedStyle(wordEl).textShadow !== "none";
+    const fold = (force) => {
+      const c = force != null ? force : Math.min(1, Math.max(0, scrollY / dist));
       fLabel.style.height = `${labelH * (1 - c)}px`;
       fPos.style.height = `${30 * (1 - c)}px`;
       if (fPron) { fPron.style.height = `${pronH * (1 - c)}px`; const k = fPron.firstElementChild; k.style.opacity = Math.max(0, 1 - 1.6 * c); }
       for (const f of [fLabel, fPos]) { const k = f.firstElementChild; k.style.opacity = 1 - c; k.style.transform = `translateY(${(-8 * c).toFixed(2)}px)`; }
       tail.style.height = `${TAIL - (TAIL - 8) * c}px`;  // painted sky: room under the word for the mountains, folding away
-      if (fPic) { fPic.style.height = `${picTop + picH * (1 - c)}px`; for (const k of picKids) k.style.transform = `translateY(${(-0.3 * picH * c).toFixed(1)}px)`; }
-      wordEl.style.transform = `scale(${((1 - 0.28 * c) * pop).toFixed(4)})`;
-      fWord.style.height = `${62 - 30 * c}px`;
+      if (fPic && BAR) { fPic.style.paddingTop = `${picTop - ROW * c}px`; fPic.style.height = `${picTop - ROW * c + picH * (1 - c)}px`; }
+      else if (fPic) { fPic.style.height = `${picTop + picH * (1 - c)}px`; for (const k of picKids) k.style.transform = `translateY(${(-0.3 * picH * c).toFixed(1)}px)`; }
+      wordEl.style.transform = `translate(${(mv.dx * c).toFixed(2)}px, ${(mv.dy * c).toFixed(2)}px) scale(${((1 - (1 - mv.s) * c) * pop).toFixed(4)})`;
+      wordEl.style.color = c > 0 ? `color-mix(in srgb, var(--ink) ${Math.round(Math.min(1, Math.max(0, (c - 0.45) / 0.5)) * 100)}%, var(--phink))` : "";
+      if (shadowed) wordEl.style.textShadow = c > 0.45 ? "none" : "";
+      fWord.style.height = `${62 - 18 * c}px`;
+      if (!fPic) inEl.style.paddingTop = `calc(var(--top) + ${(22 - 8 * c + (BAR ? ROW * (1 - c) : 0)).toFixed(2)}px)`;
+      if (wtop) { const o = 1 - Math.min(1, Math.max(0, (c - 0.55) / 0.4) * 2); wtop.style.opacity = o.toFixed(3); wtop.style.pointerEvents = o > 0.5 ? "" : "none"; }
       mini.style.opacity = Math.min(1, Math.max(0, (c - 0.55) / 0.4)).toFixed(3);
       mini.style.pointerEvents = c > 0.9 ? "auto" : "none";
     };
@@ -701,7 +843,20 @@ const Word = (() => {
     };
     const onScroll = () => { if (!foldQueued) { foldQueued = true; requestAnimationFrame(() => { foldQueued = false; fold(); trayEdge(); }); } };
     addEventListener("scroll", onScroll, { passive: true });
-    fold();
+    const measure = () => {
+      const mb = mini.querySelector(".mw b"), rg = document.createRange();
+      rg.selectNodeContents(wordEl);
+      mv = { dx: 0, dy: 0, s: 1 }; fold(1);
+      wordEl.style.transform = "none";
+      const w0 = rg.getBoundingClientRect().width, fs = parseFloat(getComputedStyle(wordEl).fontSize) || 54;
+      const s = Math.min(23 / fs, (mb.parentElement.clientWidth || 240) / Math.max(1, w0));
+      wordEl.style.transform = `scale(${s})`;
+      const a = rg.getBoundingClientRect(), r2 = document.createRange(); r2.selectNodeContents(mb); const b = r2.getBoundingClientRect();
+      mv = { dx: b.left - a.left, dy: (b.top + b.height / 2) - (a.top + a.height / 2), s };
+      fold();
+    };
+    measure();
+    document.fonts?.ready.then(() => { if (view.isConnected) measure(); });
 
     // Tap the word to hear it: a tick, and a springy pop from 0.9.
     wordEl.addEventListener("click", () => {
@@ -710,9 +865,9 @@ const Word = (() => {
       new Spring(0.9, { damping: 0.4, stiffness: 420, onUpdate: (v) => { pop = v; fold(); } }).to(1);
     });
 
-    const t = tray(e, () => history.back(), seed);
-    view.appendChild(t);
-    view.cleanup = () => { removeEventListener("scroll", onScroll); t.cleanup(); document.querySelector(".savednote")?.remove(); document.documentElement.classList.remove("pw-word"); document.documentElement.style.removeProperty("--pwg2"); view.dispatchEvent(new Event("wp-clean")); };
+    const t = BAR ? null : tray(e, () => history.back(), seed);
+    if (t) view.appendChild(t);
+    view.cleanup = () => { removeEventListener("scroll", onScroll); if (t) t.cleanup(); document.querySelector(".savednote")?.remove(); document.documentElement.classList.remove("pw-word"); document.documentElement.style.removeProperty("--pwg2"); view.dispatchEvent(new Event("wp-clean")); };
 
     const waited = !defNow;
     if (waited) ready();
@@ -881,5 +1036,5 @@ const Word = (() => {
     });
   }
 
-  return { render, speak, speech, SPEAKER, sayItHtml };
+  return { render, speak, prefetch, speech, SPEAKER, sayItHtml };
 })();

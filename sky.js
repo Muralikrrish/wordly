@@ -17,7 +17,7 @@ const pine=(x,y,h,c)=>`<rect x="${x-h*.04}" y="${y-4}" width="${h*.08}" height="
 const tree=(x,y,s,c,c2,t='#6b3f2d')=>`<g transform="translate(${x},${y}) scale(${s})"><path d="M-4 0C-3 -16 -2 -26 -3 -36h7c-1 10 0 20 2 36Z" fill="${t}"/><circle cx="0" cy="-50" r="22" fill="${c}"/><circle cx="-15" cy="-40" r="14" fill="${c}"/><circle cx="15" cy="-40" r="15" fill="${c}"/><circle cx="-5" cy="-56" r="12" fill="${c2}" opacity=".6"/></g>`;
 const cloud=(x,y,s,o=.9,f='#fff')=>`<g transform="translate(${x},${y}) scale(${s})" opacity="${o}" fill="${f}"><ellipse rx="46" ry="15"/><circle cx="-18" cy="-11" r="18"/><circle cx="9" cy="-18" r="24"/><circle cx="31" cy="-6" r="14"/></g>`;
 const house=(x,y,s,w='#F4E2C8',r='#C8503C',lit='#FFD873')=>`<g transform="translate(${x},${y}) scale(${s})"><rect x="-20" y="-26" width="40" height="26" fill="${w}"/><path d="M-26 -24L0 -48L26 -24Z" fill="${r}"/><rect x="10" y="-46" width="7" height="16" fill="${r}"/><rect x="-13" y="-18" width="10" height="10" rx="1.500" fill="${lit}"/><rect x="4" y="-17" width="9" height="17" rx="2" fill="#7a4b33"/></g>`;
-const balloon=(x,y,s)=>`<g transform="translate(${x},${y}) scale(${s})"><clipPath id="bc${x}"><path d="M0 -60C40 -60 52 -26 44 0C36 24 14 38 10 48H-10C-14 38 -36 24 -44 0C-52 -26 -40 -60 0 -60Z"/></clipPath><g clip-path="url(#bc${x})"><rect x="-60" y="-70" width="120" height="130" fill="#3FC9BC"/><path d="M-30 -60C-46 -10 -24 30 -8 50L8 50C24 30 46 -10 30 -60Z" fill="#4C7DF0"/><path d="M-16 -62C-24 -10 -12 30 -5 50H5C12 30 24 -10 16 -62Z" fill="#9A6BF5"/><path d="M-6 -62C-9 -10 -5 30 -2 50H2C5 30 9 -10 6 -62Z" fill="#F07FB5"/><ellipse cx="-24" cy="-30" rx="10" ry="22" fill="#fff" opacity=".22"/></g><path d="M-9 48L-6 62M9 48L6 62" stroke="#5b3a2a" stroke-width="1.500"/><rect x="-9" y="61" width="18" height="14" rx="3" fill="#A8683E"/></g>`;
+const balloon=(x,y,s)=>{const bid='bc'+(++uid);return`<g transform="translate(${x},${y}) scale(${s})"><clipPath id="${bid}"><path d="M0 -60C40 -60 52 -26 44 0C36 24 14 38 10 48H-10C-14 38 -36 24 -44 0C-52 -26 -40 -60 0 -60Z"/></clipPath><g clip-path="url(#${bid})"><rect x="-60" y="-70" width="120" height="130" fill="#3FC9BC"/><path d="M-30 -60C-46 -10 -24 30 -8 50L8 50C24 30 46 -10 30 -60Z" fill="#4C7DF0"/><path d="M-16 -62C-24 -10 -12 30 -5 50H5C12 30 24 -10 16 -62Z" fill="#9A6BF5"/><path d="M-6 -62C-9 -10 -5 30 -2 50H2C5 30 9 -10 6 -62Z" fill="#F07FB5"/><ellipse cx="-24" cy="-30" rx="10" ry="22" fill="#fff" opacity=".22"/></g><path d="M-9 48L-6 62M9 48L6 62" stroke="#5b3a2a" stroke-width="1.500"/><rect x="-9" y="61" width="18" height="14" rx="3" fill="#A8683E"/></g>`};
 const svg=b=>`<svg class="f" viewBox="0 0 384 854">${b}</svg>`;
 const birds=(x,y,c='#3b2a55')=>[[0,0,1],[18,8,.8],[-14,10,.7]].map(([a,b,s])=>`<path d="M${x+a-7*s} ${y+b-3*s}q${4*s} -${3*s} ${7*s} ${3*s}q${3*s} -${6*s} ${7*s} -${3*s}" fill="none" stroke="${c}" stroke-width="1.800" stroke-linecap="round"/>`).join('');
 const lantern=(x,y,c1,c2,t,m)=>`<line x1="${x}" y1="${y-60}" x2="${x}" y2="${y}" stroke="#2a1638" stroke-width="2.500"/><circle cx="${x}" cy="${y+44}" r="76" fill="${c1}" opacity=".4" filter="url(#gw)"/><rect x="${x-14}" y="${y-6}" width="28" height="9" rx="4" fill="#2a1638"/><rect x="${x-52}" y="${y}" width="104" height="88" rx="38" fill="url(#${c2})"/><rect x="${x-14}" y="${y+85}" width="28" height="8" rx="4" fill="#2a1638"/><text x="${x}" y="${y+44}" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="25" fill="#3a1a22">${t}</text><text x="${x}" y="${y+66}" text-anchor="middle" font-family="Outfit" font-size="16" fill="#3a1a22">${m}</text>`;
@@ -136,7 +136,8 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
     el.innerHTML = `<svg viewBox="0 ${(330 - (top + hill) / s).toFixed(1)} 384 ${(H / s).toFixed(1)}" preserveAspectRatio="xMidYMin slice">${scene(P)}</svg>`;
   }
   // The night game's own little scene (approved mock-up): sky, moon, two mountains, pines, ground.
-  const game = (P) => { const n = skyG(P, 250) + sun(P, 300, 112, .42) + mt(-50, 250, 190, 92, P.m3, P.m4, P.sn) + mt(210, 250, 220, 110, P.m3, P.m4, P.sn) + hill(232, 8, P.h1, .6);
+  // o (optional): k the mountains' height, sx/sy where the sun (or moon) sits.
+  const game = (P, o = {}) => { const k = o.k ?? 1, n = skyG(P, 250) + sun(P, o.sx ?? 300, o.sy ?? 112, .42) + mt(-50, 250, 190, 92 * k, P.m3, P.m4, P.sn) + mt(210, 250, 220, 110 * k, P.m3, P.m4, P.sn) + hill(232, 8, P.h1, .6);
     return n + [...Array(10)].map((_, i) => pine(8 + i * 42, 236 + rr(-3, 5), rr(18, 32), P.pn)).join("") + hill(252, 8, P.g, 2.2); };
   // Draw `draw(P)` in el so the scene's line `line` lands y px from el's top, scaled to width w.
   function fillAt(el, P, y, w, draw = scene, line = 330) {
@@ -154,11 +155,11 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
     view.dataset.pwk = k; view._pwP = P;
     view.classList.add("pwp", "pwp-" + k, dark ? "pwp-dark" : "pwp-light", ...(cls ? [cls] : []));
     const pg = (dark ? opt.dark : opt.light) || P.g;   // a page may keep its own ground (Review: cream by day, plum at night)
-    view.dataset.top = opt.band === false ? pg : P.sky[0];   // Safari's top bar: the sky's top colour (or the page's, with no sky)
+    view.dataset.top = pg;   // under the clock: a solid strip of the page's colour; the sky starts below it (12 Dec 2026)
     for (const [n, v] of [["--pg", pg], ["--pg1", P.gs[1]], ["--pg2", P.gs[2]], ["--pacc", P.acc], ["--pfg", P.fg], ["--pfg-rgb", rgb(P.fg)], ["--psb", P.sb], ["--psf", P.sf], ["--pob", P.ob], ["--pof", P.of]]) view.style.setProperty(n, v);
     view.style.setProperty("--hill", hill + "px");
-    // the bottom bar as on Home: white by day with the hour's ink, a lifted night colour after dark
-    for (const [n, v] of [["--pdock", dark ? mixc(P.gs[2], "#FFFFFF", 0.13) : "#FFFFFF"], ["--pdockink", dark ? "#FFFFFF" : P.fg], ["--pdocksh", dark ? "#0006" : rgba(P.fg, 0.18)]]) view.style.setProperty(n, v);
+    // the bottom bar as on Home: liquid glass
+    const G = glass(dark, P.fg, P.acc); for (const n in G) view.style.setProperty(n, G[n]);
     if (opt.band !== false) { view.insertAdjacentHTML("afterbegin", `<div class="pw-band" aria-hidden="true"><svg preserveAspectRatio="xMidYMin slice">${scene(P)}</svg></div>`); band(view, hill); }
     root.classList.add("pw-s"); root.style.setProperty("--pg", pg); root.dataset.pwg = dark ? P.g : "#FFFFFF"; root.dataset.pwd = dark ? "1" : "";
     const up = () => root.classList.toggle("pw-up", scrollY > 8);
@@ -167,5 +168,16 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
     view.cleanup = () => { removeEventListener("scroll", up); root.classList.remove("pw-s", "pw-up"); delete root.dataset.pwg; delete root.dataset.pwd; if (prev) prev(); };
     return { k, P, dark };
   }
-  return { T, now, pal, full, deep, scene, game, art, lantern, svg, mixP, paint, fill, fillAt, hour, head, ICON, rgba, mixc, lum, con };
+  // The bottom bar's liquid glass (user's pick, 12 Dec 2026): clear glass by day with the hour's
+  // ink, smoky glass at night, a bright rim, and the open page in a brighter drop of glass.
+  function glass(dark, ink, acc) {
+    return dark
+      ? { "--g1": "rgba(255,255,255,.16)", "--g2": "rgba(255,255,255,.05)", "--gbr": "0.92", "--ghi": "rgba(255,255,255,.42)", "--glo": "rgba(255,255,255,.12)",
+          "--gside": "rgba(255,255,255,.14)", "--grim": "rgba(255,255,255,.14)", "--pdocksh": "rgba(0,0,0,.45)", "--gsh2": "rgba(0,0,0,.25)",
+          "--gon": "rgba(255,255,255,.20)", "--gacc": "#FFC24B", "--pdockink": "#FFFFFF" }
+      : { "--g1": "rgba(255,255,255,.50)", "--g2": "rgba(255,255,255,.26)", "--gbr": "1.06", "--ghi": "rgba(255,255,255,.95)", "--glo": "rgba(255,255,255,.45)",
+          "--gside": "rgba(255,255,255,.35)", "--grim": "rgba(255,255,255,.55)", "--pdocksh": rgba(ink, 0.16), "--gsh2": rgba(ink, 0.10),
+          "--gon": "rgba(255,255,255,.72)", "--gacc": acc, "--pdockink": ink };
+  }
+  return { T, now, pal, full, deep, glass, scene, game, art, lantern, svg, mixP, paint, fill, fillAt, hour, head, ICON, rgba, mixc, lum, con };
 })();

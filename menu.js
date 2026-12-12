@@ -163,7 +163,7 @@ const Menu = (() => {
       if (a === "rate") return void open_(PLAY_LINK);
       if (a === "share") {
         const text = `Check out Wordly, a dictionary and vocabulary builder that explains words clearly:\n${WEB_LINK()}`;
-        if (navigator.share) navigator.share({ title: "Wordly: Vocabulary Builder", text }).catch(() => {});
+        if (navigator.share) shareSafely({ title: "Wordly: Vocabulary Builder", text }).catch(() => {});
         else navigator.clipboard?.writeText(text);
         return;
       }
@@ -321,8 +321,8 @@ const Menu = (() => {
       if (!card) return;
       const file = new File([card.blob], card.name, { type: "image/png" });
       try {
-        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: card.message });
-        else if (navigator.share) await navigator.share({ text: card.message });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) await shareSafely({ files: [file], text: card.message });
+        else if (navigator.share) await shareSafely({ text: card.message });
         else { const a = document.createElement("a"); a.href = URL.createObjectURL(card.blob); a.download = card.name; a.click(); }
         close();
       } catch { /* the reader closed the share sheet */ }
@@ -480,7 +480,132 @@ const Menu = (() => {
     const slug = entry.word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "word";
     return { blob, name: `wordly-${slug}.png`, message: `${entry.word} — from Wordly: Vocabulary Builder\n${WEB_LINK()}#/word/${entry.id}` };
   }
-  const shareWord = (entry, seed) => preview(`Share “${entry.word}”`, wordCard(entry, seed));
+  // ---- the share picture, Design A "post" (user's pick, 12 Dec 2026) ----------------------------
+  // A 4:5 card in the hour's own colours, like Home: the whole painting (or, for a word without
+  // one, the hour's sky), the word with its calendar leaf when it was a word of the day, how to
+  // say it with the part of speech, the meaning in full, and Wordly at the foot. Drawn at 540
+  // points wide and saved at twice that (1080 px); it grows taller for a long meaning.
+  const W_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="24.1" y1="32.55" x2="39.05" y2="75.45"><stop offset="0" stop-color="#56E3CF"/><stop offset="1" stop-color="#2FA7C9"/></linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="54" y1="42.95" x2="68.95" y2="75.45"><stop offset="0" stop-color="#B57CF5"/><stop offset="1" stop-color="#8A56E6"/></linearGradient>
+<linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="39.05" y1="75.45" x2="54" y2="42.95"><stop offset="0" stop-color="#2B5FD9"/><stop offset="1" stop-color="#3D86EE"/></linearGradient>
+<linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="68.95" y1="75.45" x2="83.9" y2="32.55"><stop offset="0" stop-color="#E0588F"/><stop offset="1" stop-color="#F57BA8"/></linearGradient>
+</defs><g fill="none" stroke-width="14.3" stroke-linecap="round" transform="translate(54 54) scale(0.72) translate(-54 -54)">
+<path d="M24.1 32.55L39.05 75.45" stroke="url(#g1)"/><path d="M54 42.95L68.95 75.45" stroke="url(#g2)"/>
+<path d="M39.05 75.45L54 42.95" stroke="url(#g3)"/><path d="M68.95 75.45L83.9 32.55" stroke="url(#g4)"/></g></svg>`;
+  const svgImage = (svg) => new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null);
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+  async function postCard(entry, { back = null } = {}) {
+    const S = 2, W = 540, PADX = 30, IN = W - 2 * PADX;
+    await Promise.all(["400 17px Outfit", "600 15px Outfit", "700 50px Outfit"].map((f) => document.fonts.load(f).catch(() => {})));
+    if (typeof Painted !== "undefined") await Painted.load().catch(() => null);
+    const p = typeof Painted !== "undefined" ? Painted.pic(entry.word) : null;
+    if (back == null && typeof Painted !== "undefined" && Painted.dayOf) back = Painted.dayOf(entry.id);
+    const def = await definition(entry.id).catch(() => null), pron = def && def[2];
+    const P = Sky.hour(), lt = !P.dark, a = Sky.rgba;
+    const ink = lt ? P.ink : "#FFFFFF", mut = lt ? Sky.mixc(ink, P.g[1], 0.3) : "#EBD9EE";
+    const pillBg = lt ? a(ink, 0.08) : "#ffffff1f", sh = lt ? a(ink, 0.18) : "rgba(0,0,0,.4)";
+    // the picture: the word's painting, else the hour's own sky
+    let pic = null;
+    if (p) pic = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `data/pics/${p[0]}.webp`; });
+    if (!pic) pic = await svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 54 384 288" preserveAspectRatio="xMidYMid slice">${Sky.scene(Sky.full())}</svg>`);
+    const mark = await svgImage(W_MARK);
+    const cv = document.createElement("canvas"), c = cv.getContext("2d");
+    const met = (font) => { c.font = font; const m = c.measureText("Hg"); return [m.fontBoundingBoxAscent || 0, m.fontBoundingBoxDescent || 0]; };
+    // the text in a CSS-like line box: glyphs centred in `lh`
+    const base = (font, top, lh) => { const [as, de] = met(font); return top + (lh - (as + de)) / 2 + as; };
+    const wrap = (text, font, width) => {
+      c.font = font; const out = []; let cur = "";
+      for (const t of text.split(/\s+/).filter(Boolean)) { const x = cur ? cur + " " + t : t; if (cur && c.measureText(x).width > width) { out.push(cur); cur = t; } else cur = x; }
+      return cur ? [...out, cur] : out;
+    };
+    // the day's leaf beside the word (a word of the day only)
+    const d = back != null && back >= 0 ? new Date() : null; if (d) d.setDate(d.getDate() - back);
+    const leafW = 50, leafH = 52, wordW = IN - (d ? leafW + 12 : 0);
+    let ws = 50, wlines = [entry.word];
+    for (; ws >= 28; ws -= 2) {
+      c.font = `700 ${ws}px Outfit`;
+      if (entry.word.split(" ").some((t) => c.measureText(t).width > wordW)) continue;
+      wlines = wrap(entry.word, c.font, wordW); break;
+    }
+    const wfont = `700 ${ws}px Outfit`, wlh = Math.round(ws * 1.08), wordH = wlh * wlines.length;
+    const rowH = d ? Math.max(wordH, leafH + 4) : wordH;
+    const sayRuns = pron ? [...new DOMParser().parseFromString(`<div>${Word.sayItHtml(pron)}</div>`, "text/html").body.firstChild.childNodes]
+      .map((n) => ({ t: n.textContent, b: n.nodeName === "B" })) : [];
+    const type = pos(entry.type || "");
+    const mlines = wrap(entry.preview || "", "400 17px Outfit", IN);
+    const picH = IN * 3 / 4, pillH = 34;
+    const content = 30 + picH + 22 + rowH + 12 + pillH + 14 + mlines.length * 24 + 22 + 28 + 24;
+    const H = Math.max(675, Math.ceil(content));
+    cv.width = W * S; cv.height = H * S; c.scale(S, S);
+    const shadow = (blur, y) => { c.shadowColor = sh; c.shadowBlur = blur * S; c.shadowOffsetX = 0; c.shadowOffsetY = y * S; };
+    const noShadow = () => { c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0; };
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+    const spacing = (px) => { if ("letterSpacing" in c) c.letterSpacing = `${px}px`; };
+    // the hour's colours, top to bottom
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, P.g[0]); g.addColorStop(0.55, P.g[1]); g.addColorStop(1, P.g[2]);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // the whole painting, rounded, with a soft shadow
+    let y = 30;
+    shadow(30, 14); rr(PADX, y, IN, picH, 24); c.fillStyle = P.g[1]; c.fill(); noShadow();
+    c.save(); rr(PADX, y, IN, picH, 24); c.clip();
+    if (pic) {
+      const iw = pic.naturalWidth || pic.width || 4, ih = pic.naturalHeight || pic.height || 3, k = Math.max(IN / iw, picH / ih);
+      c.drawImage(pic, PADX + (IN - iw * k) / 2, y + (picH - ih * k) / 2, iw * k, ih * k);
+    }
+    c.restore();
+    y += picH + 22;
+    // the word, and its leaf
+    c.fillStyle = ink; c.textAlign = "left"; spacing(-0.5);
+    wlines.forEach((l, i) => { c.font = wfont; c.fillText(l, PADX, base(wfont, y + rowH - wordH + i * wlh, wlh)); });
+    spacing(0);
+    if (d) {
+      const lx = PADX + IN - leafW, ly = y + rowH - 4 - leafH, f = (o) => d.toLocaleDateString("en-US", o);
+      shadow(10, 4); rr(lx, ly, leafW, leafH, 10); c.fillStyle = "#fff"; c.fill(); noShadow();
+      c.save(); rr(lx, ly, leafW, leafH, 10); c.clip(); c.fillStyle = "#E0456A"; c.fillRect(lx, ly, leafW, 15); c.restore();
+      c.textAlign = "center";
+      const cx = lx + leafW / 2 + 0.5;
+      spacing(1); c.font = "700 9px Outfit"; c.fillStyle = "#fff"; c.fillText(f({ weekday: "short" }).toUpperCase(), cx, base(c.font, ly, 15));
+      spacing(0); c.font = "700 20px Outfit"; c.fillStyle = "#2B1B54"; c.fillText(String(d.getDate()), lx + leafW / 2, base(c.font, ly + 15, 22));
+      spacing(1); c.font = "600 8.5px Outfit"; c.fillStyle = "#8a7f95"; c.fillText(f({ month: "short" }).toUpperCase(), cx, base(c.font, ly + 37, 12));
+      spacing(0); c.textAlign = "left";
+    }
+    y += rowH + 12;
+    // how to say it, with the part of speech
+    const F = "400 16px Outfit", FB = "700 16px Outfit", FI = "italic 400 16px Outfit";
+    const wOf = (font, t) => { c.font = font; return c.measureText(t).width; };
+    const sayW = sayRuns.reduce((s2, r) => s2 + wOf(r.b ? FB : F, r.t), 0), typeW = type ? wOf(FI, type) : 0;
+    const pillW = 14 + (pron ? 17 + 8 + sayW : 0) + (type ? (pron ? 8 : 0) + typeW : 0) + 14;
+    if (pron || type) {
+      rr(PADX, y, pillW, pillH, 20); c.fillStyle = pillBg; c.fill();
+      let x = PADX + 14; const by = base(F, y + 7, 20);
+      c.fillStyle = ink;
+      if (pron) {
+        c.save(); c.translate(x, y + (pillH - 17) / 2); c.scale(17 / 24, 17 / 24);
+        c.fill(new Path2D("M4 9.5v5h3.5L12 19V5L7.5 9.5z"));
+        c.strokeStyle = ink; c.lineWidth = 1.8; c.lineCap = "round"; c.stroke(new Path2D("M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"));
+        c.restore(); x += 17 + 8;
+        for (const r of sayRuns) { c.font = r.b ? FB : F; c.fillText(r.t, x, by); x += c.measureText(r.t).width; }
+        x += 8;
+      }
+      if (type) { c.globalAlpha = 0.75; c.font = FI; c.fillText(type, x, by); c.globalAlpha = 1; }
+    }
+    y += pillH + 14;
+    // the meaning, in full
+    c.font = "400 17px Outfit"; c.fillStyle = ink;
+    mlines.forEach((l, i) => c.fillText(l, PADX, base(c.font, y + i * 24, 24)));
+    // Wordly at the foot
+    const fy = H - 24 - 28;
+    shadow(6, 2); rr(PADX, fy, 28, 28, 8); c.fillStyle = "#fff"; c.fill(); noShadow();
+    if (mark) c.drawImage(mark, PADX, fy, 28, 28);
+    c.font = "700 17px Outfit"; c.fillStyle = ink; c.fillText("Wordly", PADX + 36, base(c.font, fy, 28));
+    c.font = "600 15px Outfit"; c.fillStyle = mut; c.textAlign = "right"; c.fillText("Vocabulary Builder", W - PADX, base(c.font, fy, 28)); c.textAlign = "left";
+    const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+    const slug = entry.word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "word";
+    return { blob, name: `wordly-${slug}.png`, message: `${entry.word} — from Wordly: Vocabulary Builder\n${WEB_LINK()}#/word/${entry.id}` };
+  }
+  const shareWord = (entry, seed, opts = {}) => preview(`Share “${entry.word}”`, typeof Sky !== "undefined" && Sky.hour ? postCard(entry, opts) : wordCard(entry, seed));
 
   return { open, close, isOpen, morePage, aboutPage, privacyPage, sayGuidePage, sayItSheet, preview, shareWord };
 })();

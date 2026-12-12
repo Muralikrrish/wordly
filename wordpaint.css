@@ -13,17 +13,27 @@ html.pw-word, html.pw-word body { background: var(--pwg2, #251238); }
 .view.pw .pw-hsky svg { display: block; width: 100%; height: 100%; }
 .view.pw .wp-head.sheen::after { display: none; }
 .view.pw .wp-head .label { color: var(--phlabel); padding: 0 14px 0 24px; height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-/* the hour's name, top right (it folds away with the label row) */
-.view.pw .pw-hour { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 20px; background: var(--phpill); color: var(--phink);
-  font: 600 13px/18px Outfit, sans-serif; letter-spacing: 0; white-space: nowrap; }
-.view.pw .pw-hour svg { width: 15px; height: 15px; flex: none; }
 .view.pw .wp-head .word { font: 700 54px/62px Outfit, sans-serif; letter-spacing: -1.6px; padding: 0 24px; transform-origin: 24px 50%;
   white-space: nowrap; text-shadow: var(--phshadow); }
 .view.pw .wp-head .pos { padding: 0 24px; font: italic 400 17px Outfit, sans-serif; color: var(--phink); }
-.view.pw .wp-head .hpron { justify-content: flex-start; padding: 2px 24px 0; }
+.view.pw .wp-head .hpron { justify-content: flex-start; padding: 17px 24px 0; }
 .view.pw .wp-head .hpron .sayit { background: var(--phpill); color: var(--phink); border-radius: 30px; padding: 8px 16px; font-size: 17px; }
 .view.pw .wp-head .hpron .sayit b, .view.pw .wp-head .hpron .sayit svg { color: var(--phink); }
 .view.pw .wp-head .hinfo { color: var(--phink); background: var(--phpill); }
+/* While the word is said (word.js sing): its letters glow in turn, the syllables pop in turn, a ring
+   ripples from the speaker. --wd/--wl and --sd/--sl are each piece's start and length. */
+.view.pw .wp-head .word .lt { transition: none; }
+.view.pw .wp-head .word.sing .lt { animation: wlit var(--wl, 400ms) cubic-bezier(.25,.7,.3,1) var(--wd, 0ms) both; }
+@keyframes wlit { 0% { color: inherit; } 28% { color: var(--wlit); text-shadow: 0 0 22px var(--wglow), 0 0 2px var(--wglow); } 100% { color: inherit; } }
+.view.pw .wp-head .hpron .sayit { position: relative; }
+.view.pw .wp-head .hpron .sayit .sp > b, .view.pw .wp-head .hpron .sayit .sp > span { display: inline-block; transform-origin: 50% 80%; }
+.view.pw .wp-head .hpron .sayit.sing .sp > span { animation: syl var(--sl, 300ms) cubic-bezier(.3,1.5,.4,1) var(--sd, 0ms) both; }
+.view.pw .wp-head .hpron .sayit.sing .sp > b { animation: sylb var(--sl, 300ms) cubic-bezier(.3,1.6,.4,1) var(--sd, 0ms) both; }
+@keyframes syl { 0%, 100% { transform: none; } 40% { transform: translateY(-3px) scale(1.1); color: var(--wlit); } }
+@keyframes sylb { 0%, 100% { transform: none; } 40% { transform: translateY(-3.5px) scale(1.16); color: var(--wlit); } }
+.view.pw .wp-head .hpron .sayit.talk::before { content: ""; position: absolute; left: 7px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%;
+  border: 2px solid var(--wlit); opacity: 0; animation: sring 1s cubic-bezier(.2,.7,.3,1) infinite; pointer-events: none; }
+@keyframes sring { 0% { transform: scale(.55); opacity: .75; } 100% { transform: scale(1.5); opacity: 0; } }
 .view.pw .wp-head .tail { height: 104px; }
 .view.pw .wp-head.haspic .tail { height: 16px; }
 .view.pw .wp-head.hasp .f-pos { display: none; }      /* the word type sits beside the say-it pill instead */
@@ -32,14 +42,11 @@ html.pw-word, html.pw-word body { background: var(--pwg2, #251238); }
 /* A word with its own painted picture: the picture on top (never anything on it), its wavy edge
    melting into the page, the caption under it, then the word (like Home). */
 .view.pw .wp-head.haspic .in { padding-top: 6px; }
-.view.pw .f-pic { position: relative; padding-top: var(--top); overflow: hidden; }
-.view.pw .f-pic .pwglow { position: absolute; left: 0; right: 0; top: 0; height: var(--top); overflow: hidden; z-index: 1; }
-.view.pw .f-pic .pwglow img { position: absolute; left: -4%; width: 108%; bottom: 0; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleY(-1); filter: blur(16px); }
-.view.pw .f-pic .pwglow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#00000059, #0000 55%); }
-.view.pw .pwpic { position: relative; aspect-ratio: 4 / 3; max-height: 360px; overflow: hidden; background: var(--pg1); }
+.view.pw .f-pic { position: relative; padding-top: calc(var(--top) + 8px); overflow: hidden; }
+.view.pw .pwpic { position: relative; aspect-ratio: 4 / 3; max-height: 360px; overflow: hidden; background: var(--pg1); border-radius: 30px 30px 0 0; }
 .view.pw .pwpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .view.pw .pwpic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 26px; }
-.view.pw .pwcap { display: flex; gap: 10px; margin: 6px 24px 0; font: 15px/20.5px Outfit, sans-serif; color: var(--muted); text-wrap: balance; }
+.view.pw .pwcap { display: flex; gap: 10px; margin: 6px 24px 0; font: 15px/20.5px Outfit, sans-serif; color: var(--muted); text-wrap: wrap; }
 .view.pw .pwcap::before { content: ""; width: 4px; align-self: stretch; border-radius: 3px; background: linear-gradient(#FFC24B, #F0765F); flex: none; }
 .view.pw .pwcap b { color: var(--pcapb); font-weight: 600; }
 /* Cards (Inside the word, mix-ups) and the sections: frosted glass, so the page's colours show through */
@@ -76,11 +83,18 @@ html.pw-word, html.pw-word body { background: var(--pwg2, #251238); }
 .view.pw .sA .c b { font: 600 15px/19px Outfit, sans-serif; }
 .view.pw .sA .c span { font: 400 12.5px/16px Outfit, sans-serif; opacity: .85; }
 .view.pw .sA .ar { align-self: center; color: color-mix(in srgb, var(--pc) 55%, var(--phi)); }
-/* The page runs up behind the clock: the sky (or the picture's glow) fills that strip, no flat band. */
-html.pw-word body::before { background: transparent; box-shadow: none; }
+/* Under the clock: a solid strip of the page's colour (body::before, --strip); the sky or the
+   picture starts just below it with rounded top corners, as on Home (12 Dec 2026). */
+html.pw-word body::before { box-shadow: none; }
+.view.pw .wp-head:not(.haspic) { background: var(--pg0) !important; }
+.view.pw .pw-hsky { top: calc(var(--top) + 8px); border-radius: 30px 30px 0 0; }
+.view.pw .wp-head:not(.haspic) .in { padding-top: calc(var(--top) + 22px); }   /* the word sits clear of the sky's rounded top */
 /* Scrolled: a slim bar in the page's top colour with the word's picture (or a little sky), the word, how to say it and a speaker */
 .view.pw .wp-head .f-word { overflow: visible; }
-.view.pw .pw-mini { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 12px; padding: 0 18px 9px; opacity: 0; pointer-events: none;
+.view.pw .wp-head .in { z-index: 3; pointer-events: none; }    /* the big word rides over the slim bar into its place */
+.view.pw .wp-head .in .word, .view.pw .wp-head .in .sayit, .view.pw .wp-head .in .hinfo { pointer-events: auto; }
+.view.pw .pw-mini .mw > b { visibility: hidden; }               /* …so the bar's own copy only keeps the room */
+.view.pw .pw-mini { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 12px; padding: 0 18px 12px; opacity: 0; pointer-events: none;
   background: var(--pg0); text-align: left; cursor: pointer; z-index: 2; }
 .view.pw .pw-mini::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, #0000, var(--faint), #0000); }
 .view.pw .pw-mini .th { width: 42px; height: 42px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #FFC24B;
@@ -102,17 +116,18 @@ html.pw-word body::before { background: transparent; box-shadow: none; }
 .view.pw .wp-head .hpron.t1 .sayit { font-size: 15px; padding: 7px 12px; gap: 8px; } .view.pw .wp-head .hpron.t1 { gap: 8px; }
 .view.pw .wp-head .hpron.t2 .hinfo { display: none; } .view.pw .wp-head .hpron.t3 .hpos { display: none; }
 
-/* Painted pages (sky.js Sky.paint): the sky of the hour on top, the page in its ground
-   colour, text in its ink; the status bar turns solid once the page scrolls. */
+/* Painted pages (sky.js Sky.paint): the page in its ground colour, text in its ink. Under the
+   clock a solid strip of the page's colour; the sky starts just below it with rounded top
+   corners, as on Home (iPhone blurs whatever sits under its clock; 12 Dec 2026). */
 html.pw-s, html.pw-s body { background: var(--pg); }
-html.pw-s body::before { background: transparent; transition: background .2s; }
-html.pw-s.pw-up body::before { background: var(--pg); }
+html.pw-s body::before { background: var(--strip); }   /* beats My lists' old glow (body:has(.lglow)::before) */
 .view.pwp { position: relative; min-height: 100dvh; --ink: var(--pfg); --ink-rgb: var(--pfg-rgb);
   /* the hour's colours all the way down (Design A): top colour under the sky, then middle, then bottom */
   background: linear-gradient(var(--pg) 0 calc(var(--top) + var(--hill) + 10px), var(--pg1, var(--pg)) calc(var(--top) + var(--hill) + 320px), var(--pg2, var(--pg)) calc(var(--top) + var(--hill) + 720px)); }
 .view.pwp-light { --muted: #5a5262; --outline: rgba(var(--pfg-rgb), .14); --surface: #fff; --container: rgba(var(--pfg-rgb), .07); }
 .view.pwp-dark { --muted: #CBB6D6; --outline: #ffffff24; --surface: #ffffff14; --container: #ffffff1c; }
-.view.pwp .pw-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
+.view.pwp .pw-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none;
+  clip-path: inset(calc(var(--top) + 8px) 0 0 0 round 30px 30px 0 0); }
 .view.pwp .pw-band svg { display: block; width: 100%; height: 100%; }
 
 /* Painted world: search (approved "rest of the app" mock-up, 12 Dec 2026). The search pill
@@ -120,14 +135,16 @@ html.pw-s.pw-up body::before { background: var(--pg); }
 .view.pws { --pcard: #fff; --pword: #3A2350; --pmuted: #5a5262; --pmatch: #E0604A; }
 .view.pws.pwp-S { --pcard: #FFF3E2; --pword: #2B1B54; }
 .view.pws.pwp-N { --pcard: #23265F; --pword: #fff; --pmuted: #B9C1F5; --pmatch: #FFC24B; }
-.view.pws .hero { background: none; position: relative; }
-.view.pws .s3 { background: none; transition: background .2s; }
-html.pw-up .view.pws .s3 { background: var(--pg); }
+.view.pws .pw-band { display: none; }
+.view.pws .hero { background: none; position: relative; padding-top: var(--top); }
+.view.pws .topbar { padding-top: 10px; padding-bottom: 6px; height: auto; }
+.view.pws .s3 { top: var(--top); padding: 8px 16px 10px; background: var(--pg); }
 .view.pws .sbar { height: 52px; border-radius: 28px; background: #fff !important; color: #3A2350; box-shadow: 0 6px 18px #0002; border: 0; }
 .view.pws .sbar input { color: #3A2350; font-size: 17.5px; } .view.pws .sbar input::placeholder { color: #3A235099; }
 .view.pws .sbar .lead, .view.pws .sbar .clr { color: #3A2350; }
 .view.pws .chips-wrap, .view.pws .results { position: relative; z-index: 1; }
-.view.pws .results { padding: 0 14px; display: flex; flex-direction: column; gap: 9px; margin-top: calc(var(--hill) - 58px); }   /* cards start under the painted hill */
+.view.pws .results { padding: 0 14px; display: flex; flex-direction: column; gap: 9px; margin-top: 0; }
+.view.pws .results + div { margin-top: 6px; }
 .view.pws .rrow { background: var(--pcard); border-radius: 20px; box-shadow: 0 4px 14px #3a235014; overflow: hidden; }
 .view.pws .rdiv { display: none; }
 .view.pws .rlink { padding: 11px 15px 12px; display: block; }
@@ -218,7 +235,7 @@ html.pw-up .view.pws .s3 { background: var(--pg); }
 .view.pwr .rvpic { position: relative; height: 218px; }
 .view.pwr .rvpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .view.pwr .rvcap { position: absolute; left: 10px; bottom: 8px; width: min(236px, calc(100% - 40px)); display: flex; gap: 8px; padding: 10px 13px 11px 11px; border-radius: 14px; background: #FFF8EC; color: #2B1B54;
-  box-shadow: 0 10px 26px #0007; font: 400 14.5px/19.5px Outfit, sans-serif; text-wrap: balance; transform: rotate(-1.5deg); }
+  box-shadow: 0 10px 26px #0007; font: 400 14.5px/19.5px Outfit, sans-serif; text-wrap: wrap; transform: rotate(-1.5deg); }
 .view.pwr .rvcap svg { flex: none; color: #D83C62; margin-top: 1px; } .view.pwr .rvcap b { color: #C2335A; font-weight: 600; }
 .view.pwr .rvin { padding: 18px 22px 0; }
 .view.pwr .rvface { background: none !important; padding: 0; text-align: left; box-shadow: none; color: var(--rw); border-radius: 0; }
@@ -266,7 +283,7 @@ html.pw-up .view.pws .s3 { background: var(--pg); }
 .view.pwq .qsky { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
 .view.pwq .qsky svg { display: block; width: 100%; height: 100%; }
 .view.pwq .qround { z-index: 1; }
-.view.pwq .qtop { padding: calc(5px + var(--top)) 18px 0; gap: 10px; justify-content: space-between; }
+.view.pwq .qtop { padding: calc(14px + var(--top)) 18px 0;   /* clear of the iPhone's clock (user, 12 Dec 2026) */ gap: 10px; justify-content: space-between; }
 .view.pwq .qtop .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: #ffffff22; color: #fff; flex: none; }
 .view.pwq .qtop .icon-btn svg { width: 20px; height: 20px; }
 .view.pwq .qmid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -275,9 +292,9 @@ html.pw-up .view.pws .s3 { background: var(--pg); }
 .view.pwq .segs i { flex: none; width: 7px; border-radius: 5px; transition: width .38s cubic-bezier(.4,0,.2,1), background-color .38s; }
 .view.pwq .qpts { display: flex; align-items: center; gap: 6px; flex: none; min-width: 42px; justify-content: center; background: #FFC24B; color: #2B1B54; border-radius: 20px; padding: 7px 12px; font: 700 15px Outfit, sans-serif; }
 .view.pwq .qin { padding: 0 18px; }
-.view.pwq .qk { margin-top: clamp(4px, calc(100dvh - var(--top) - 754px), 58px); padding-left: 6px; font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #7BE0C3; text-shadow: 0 1px 8px #0008; white-space: normal; }
+.view.pwq .qk { margin-top: 20px;   /* in the sky, above the mountains (quiz.js keeps the peaks under it) */ padding-left: 6px; font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #7BE0C3; text-shadow: 0 1px 8px #0008; white-space: normal; }
 .view.pwq .qtitle { margin-top: 3px; padding-left: 6px; font: 700 27px/33px Outfit, sans-serif; color: #fff; text-shadow: 0 2px 12px #000a; }
-.view.pwq .scard2 { margin-top: clamp(26px, calc(100dvh - var(--top) - 742px), 64px); border-radius: 24px; background: var(--qcard, #1D2058); box-shadow: inset 0 0 0 1px #ffffff1a; padding: 16px 20px 20px; position: relative; }
+.view.pwq .scard2 { margin-top: 56px;   /* + any spare height (quiz.js fitClue): the mountains' room */ border-radius: 24px; background: var(--qcard, #1D2058); box-shadow: inset 0 0 0 1px #ffffff1a; padding: 16px 20px 20px; position: relative; }
 .view.pwq .qmk { font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #9AA2F0; margin-bottom: 8px; }
 .view.pwq .clue { font: 400 21px/29px Literata, Georgia, serif; color: #fff; }
 .view.pwq .rin { margin-top: 12px; }   /* + the 18px spacer = the mock-up's 30 */
@@ -297,3 +314,39 @@ html.pw-up .view.pws .s3 { background: var(--pg); }
 .view.pwq.pwq-light .qk { color: #1F7A68; text-shadow: 0 1px 8px #fff9; }
 .view.pwq.pwq-light .qtitle { color: var(--qfg); text-shadow: 0 1px 12px #fff9; }
 html.pw-q body::before { background: transparent; }
+/* A word with a picture: its definition starts as close under the say-it pill as Home's preview does
+   (about 21 px to the first line; user, 12 Dec 2026). */
+.view.pw .wp-head.haspic ~ .wp-body .top-space { height: 1px; }
+
+/* Word page Design C2 (user's pick, 12 Dec 2026): back alone in a row above the picture (nothing on
+   the painting), the part of speech in the label row, the heart and share beside the say-it
+   button, and Home's bar snapped to the bottom edge with text size in the middle. */
+.view.pw.wbar .f-pic { padding-top: calc(var(--top) + 54px); }
+.view.pw .wtop { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--top) + 4px); height: 44px; display: flex; align-items: center; padding: 0 16px; pointer-events: none; }
+.view.pw .wb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--phpill); color: var(--phink); flex: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.view.pw .wb svg { width: 20px; height: 20px; }
+.view.pw .wb.back svg { width: 23px; height: 23px; }
+.view.pw.wbar .wp-head .in .wb { pointer-events: auto; }
+.view.pw .wp-head .wacts { margin-left: auto; display: flex; gap: 8px; flex: none; }
+.view.pw .wp-head .f-pos .wacts { margin-left: auto; }
+.view.pw.wbar .wp-head:not(.hasp) .f-pos { height: 44px !important; } .view.pw.wbar .wp-head:not(.hasp) .f-pos .pos { display: inline-block; }
+.view.pw.wbar .wp-head:not(.hasp) .f-pos { display: flex; align-items: center; padding-right: 16px; }
+.view.pw.wbar .wp-head .f-label .label span { font: 600 12.5px/1 Outfit, sans-serif; letter-spacing: 2px; color: var(--phlabel); }
+.view.pw .wb.heart { position: relative; transition: background-color .25s; --hc: #E0456A; }
+.view.pw:not(.pw-lt) .wb.heart, .view.pw .wp-head:not(.haspic) .wb.heart { --hc: #FF8A9E; }
+.view.pw .wb.heart svg path { fill: transparent; transition: fill .2s; }
+.view.pw .wb.heart.on { color: var(--hc); background: color-mix(in srgb, var(--hc) 17%, transparent); }
+.view.pw .wb.heart.on svg path { fill: currentColor; }
+.view.pw .wb.heart.pop svg { animation: hpop .55s cubic-bezier(.3,1.6,.5,1); }
+.view.pw .wb.heart.pop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid currentColor; animation: hring .55s ease-out forwards; pointer-events: none; }
+/* the slim bar once the picture has gone: its own back button on the left */
+.view.pw.wbar .pw-mini { padding-left: 64px; }
+.view.pw.wbar .pw-mini .wb.back { position: absolute; left: 14px; bottom: 12px; background: var(--faint); color: var(--ink); }
+/* Home's bar, snapped to the bottom edge */
+.dock5.snap { left: 0; width: 100%; bottom: 0; height: calc(var(--u) * 58 + var(--bottom)); padding: 0 calc(var(--u) * 12) var(--bottom); border-radius: 0;
+  box-shadow: inset 0 1px 0 var(--ghi, rgba(255,255,255,.42)), 0 -0.75px 0 var(--grim, rgba(255,255,255,.14)), 0 calc(var(--u) * -4) calc(var(--u) * 18) var(--gsh2, rgba(0,0,0,.25)); }
+.dock5.snap a { height: calc(var(--u) * 52); }
+.dock5.snap a.font .aa { display: flex; align-items: flex-end; height: calc(var(--u) * 22); font-family: Outfit, sans-serif; font-weight: 600; }
+.dock5.snap a.font .A { font-size: calc(var(--u) * 20); line-height: calc(var(--u) * 20); }
+.dock5.snap a.font .a { font-size: calc(var(--u) * 15); line-height: calc(var(--u) * 15); margin-left: 1px; }
+.view.pw.wbar .wp-body { padding-bottom: calc(var(--u) * 58 + var(--bottom) + 8px); }
