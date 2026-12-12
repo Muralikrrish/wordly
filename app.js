@@ -655,7 +655,10 @@ function postcards(view, entry, seed, open, groups, recents) {
   const fg = lt ? P.fg : "#FFFFFF", cardC = lt ? "#FFFFFF" : Sky.mixc(P.gs[1], "#FFFFFF", 0.08);
   const V = { "--xfg": fg, "--xmut": lt ? Sky.mixc(P.fg, P.g, 0.3) : "#CFC8EA", "--xacc": lt ? P.acc : "#FFC24B", "--xcard": cardC,
     "--xedge": lt ? "rgba(255,255,255,0)" : "rgba(255,255,255,.12)", "--xsh": lt ? `0 6px 18px ${rgba(P.fg, 0.08)}` : "none",
-    "--xchip": lt ? rgba(P.fg, 0.06) : "rgba(255,255,255,.10)", "--xrcard": lt ? Sky.mixc("#FFFFFF", P.sky[2], 0.10) : Sky.mixc(P.gs[1], "#FFFFFF", 0.08), "--xcoral": lt ? "#E0604A" : "#FFC24B", "--xcoralink": lt ? "#FFFFFF" : "#2B1B54" };
+    "--xchip": lt ? rgba(P.fg, 0.06) : "rgba(255,255,255,.10)", "--xrcard": lt ? Sky.mixc("#FFFFFF", P.sky[2], 0.10) : Sky.mixc(P.gs[1], "#FFFFFF", 0.08), "--xcoral": lt ? "#E0604A" : "#FFC24B", "--xcoralink": lt ? "#FFFFFF" : "#2B1B54",
+    // Design 2, a framed window in a glass card (user's pick, 12 Dec 2026): a softly lit rim round each postcard
+    "--xglass": lt ? "linear-gradient(165deg, rgba(255,255,255,.92), rgba(255,255,255,.74))" : `linear-gradient(165deg, ${Sky.mixc(P.gs[1], "#FFFFFF", 0.16)}, ${Sky.mixc(P.gs[1], "#FFFFFF", 0.06)})`,
+    "--xrim": lt ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.30)", "--xring": lt ? rgba(P.fg, 0.10) : "rgba(255,255,255,.14)", "--xsh2": lt ? rgba(P.fg, 0.12) : "rgba(0,0,0,.30)" };
   for (const k in V) view.style.setProperty(k, V[k]);
   // each painting a little before or after now, never crossing from day to night, each its own stretch of the landscape
   const near = (k) => { const o = [-1.5, 1.5, -0.75, 0.75, -2, 2, 0, 1][k % 8];
