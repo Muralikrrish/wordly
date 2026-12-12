@@ -31,8 +31,13 @@ html.pw-word, html.pw-word body { background: var(--pwg2, #251238); }
 .view.pw .wp-head .hpron .sayit.sing .sp > b { animation: sylb var(--sl, 300ms) cubic-bezier(.3,1.6,.4,1) var(--sd, 0ms) both; }
 @keyframes syl { 0%, 100% { transform: none; } 40% { transform: translateY(-3px) scale(1.1); color: var(--wlit); } }
 @keyframes sylb { 0%, 100% { transform: none; } 40% { transform: translateY(-3.5px) scale(1.16); color: var(--wlit); } }
-.view.pw .wp-head .hpron .sayit.talk::before { content: ""; position: absolute; left: 7px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%;
-  border: 2px solid var(--wlit); opacity: 0; animation: sring 1s cubic-bezier(.2,.7,.3,1) infinite; pointer-events: none; }
+/* …and one soft glow behind the speaker that fades in as the word starts, stays while it is said and
+   fades out as it ends: never a second pulse (user, 12 Dec 2026). */
+.view.pw .wp-head .hpron .sayit { isolation: isolate; }
+.view.pw .wp-head .hpron .sayit::before { content: ""; position: absolute; z-index: -1; left: 2px; top: 50%; width: 42px; height: 42px; margin-top: -21px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--wlit) 62%, transparent) 0%, color-mix(in srgb, var(--wlit) 24%, transparent) 45%, transparent 70%);
+  opacity: 0; transform: scale(.55); transition: opacity .55s ease, transform .55s ease; pointer-events: none; }
+.view.pw .wp-head .hpron .sayit.talk::before { opacity: 1; transform: scale(1); transition: opacity .2s ease, transform .5s cubic-bezier(.3,1.5,.5,1); }
 @keyframes sring { 0% { transform: scale(.55); opacity: .75; } 100% { transform: scale(1.5); opacity: 0; } }
 .view.pw .wp-head .tail { height: 104px; }
 .view.pw .wp-head.haspic .tail { height: 16px; }

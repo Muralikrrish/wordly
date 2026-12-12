@@ -28,8 +28,12 @@
 .sayit .spk { width: calc(var(--read-size) * 1.08); height: calc(var(--read-size) * 1.08); flex: none; color: var(--acc); }
 .sayit b { font-weight: 600; color: var(--ink); }
 .sayit i { font-style: normal; opacity: .5; }
-.sayit.talk .w1 { animation: sayw 700ms linear infinite; }
-.sayit.talk .w2 { animation: sayw 700ms linear -525ms infinite; }
+/* While the word is said, its two sound waves flow out of the speaker one after the other, for as long
+   as the sound lasts (user, 12 Dec 2026: no repeating pulse that looks like the word playing again). */
+.spk .w1, .spk .w2 { transform-box: fill-box; transform-origin: 0 50%; }
+.sayit.talk .w1, .ph-say.talk .w1 { animation: wflow 1s ease-in-out infinite; }
+.sayit.talk .w2, .ph-say.talk .w2 { animation: wflow 1s ease-in-out .22s infinite; }
+@keyframes wflow { 0%, 100% { opacity: .25; transform: translateX(-1px); } 50% { opacity: 1; transform: translateX(1.2px); } }
 @keyframes sayw { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 
 /* Definition text in the reader's font (Literata 17.5 by default). Paragraph

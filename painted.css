@@ -61,8 +61,11 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .ph-say .sp > b, .ph-say .sp > span { display: inline-block; transform-origin: 50% 80%; }
 .ph-say.sing .sp > span { animation: syl var(--sl, 300ms) cubic-bezier(.3,1.5,.4,1) var(--sd, 0ms) both; }
 .ph-say.sing .sp > b { animation: sylb var(--sl, 300ms) cubic-bezier(.3,1.6,.4,1) var(--sd, 0ms) both; }
-.ph-say.talk::before { content: ""; position: absolute; left: calc(var(--u) * 7); top: 50%; width: calc(var(--u) * 32); height: calc(var(--u) * 32); margin-top: calc(var(--u) * -16);
-  border-radius: 50%; border: 2px solid var(--wlit, #FFD36E); opacity: 0; animation: sring 1s cubic-bezier(.2,.7,.3,1) infinite; pointer-events: none; }
+.ph-say { isolation: isolate; }
+.ph-say::before { content: ""; position: absolute; z-index: -1; left: calc(var(--u) * 2); top: 50%; width: calc(var(--u) * 42); height: calc(var(--u) * 42); margin-top: calc(var(--u) * -21); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--wlit, #FFD36E) 62%, transparent) 0%, color-mix(in srgb, var(--wlit, #FFD36E) 24%, transparent) 45%, transparent 70%);
+  opacity: 0; transform: scale(.55); transition: opacity .55s ease, transform .55s ease; pointer-events: none; }
+.ph-say.talk::before { opacity: 1; transform: scale(1); transition: opacity .2s ease, transform .5s cubic-bezier(.3,1.5,.5,1); }   /* one soft glow for as long as the word is said */
 .ph-word .lt { transition: none; }
 .ph-word.sing .lt { animation: wlit var(--wl, 400ms) cubic-bezier(.25,.7,.3,1) var(--wd, 0ms) both; }
 .ph-acts { display: flex; gap: calc(var(--u) * 8); }

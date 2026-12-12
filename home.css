@@ -200,8 +200,8 @@
 .lcs:not(.q):active { transform: scale(.88); }
 .lcs .spk { width: 20px; height: 20px; }
 .lcs.q { font: 600 25px/1 Outfit, sans-serif; padding-top: 10px; }
-.lcs.talk .w1 { animation: sayw 700ms linear infinite; }
-.lcs.talk .w2 { animation: sayw 700ms linear -525ms infinite; }
+.lcs.talk .w1 { animation: wflow 1s ease-in-out infinite; }
+.lcs.talk .w2 { animation: wflow 1s ease-in-out .22s infinite; }
 .lcard.sheen:not(.on)::before { animation: none; transform: translate3d(-100%, -100%, 0) scale(3); }
 .lcard.sheen::before { --s: .08; }
 :root[data-theme="light"] .lcard.sheen::before { --s: .45; }
