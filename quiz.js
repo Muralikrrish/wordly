@@ -653,7 +653,7 @@ const Quiz = (() => {
     const fit = () => { if (vv) { root.style.top = `${vv.offsetTop}px`; root.style.height = `${vv.height}px`; } };
     fit();
     vv && vv.addEventListener("resize", fit); vv && vv.addEventListener("scroll", fit);
-    view.cleanup = () => { document.documentElement.classList.remove("pw-q"); vv && vv.removeEventListener("resize", fit); vv && vv.removeEventListener("scroll", fit); kb && kb.blur(); detachInput(); if (session()) session().scroll = root.querySelector(".qpage")?.scrollTop || 0; };
+    view.cleanup = () => { closeResSheet(true); document.documentElement.classList.remove("pw-q"); vv && vv.removeEventListener("resize", fit); vv && vv.removeEventListener("scroll", fit); kb && kb.blur(); detachInput(); if (session()) session().scroll = root.querySelector(".qpage")?.scrollTop || 0; };
     if (s.finished) root.appendChild(results(s));
     else root.appendChild(roundView(s, returning));
     startFlames();
@@ -784,6 +784,7 @@ const Quiz = (() => {
     }
     function next() {
       if (!answeredNow(s)) return;
+      closeResSheet(true);
       if (s.index < s.questions.length - 1) {
         s.index++;
         if (!answeredNow(s)) raiseKeyboard();          // in the tap, so the iPhone keyboard opens
@@ -795,7 +796,7 @@ const Quiz = (() => {
         crossfade(() => results(s));
       }
     }
-    function previous() { if (s.index > 0) { s.index--; show(-1); } }
+    function previous() { if (s.index > 0) { closeResSheet(true); s.index--; show(-1); } }
     show(0, true);
     if (returning && page) requestAnimationFrame(() => { page.scrollTop = s.scroll || 0; });
     else if (!answeredNow(s)) setTimeout(() => { if (session() === s && !answeredNow(s) && document.activeElement !== kb) raiseKeyboard(); }, 450);
@@ -867,7 +868,10 @@ const Quiz = (() => {
       <div style="height:18px"></div><div class="rin"></div><div class="why"></div><div style="height:87px"></div></div>`;
     const capwrap = pg.querySelector(".capwrap"), why = pg.querySelector(".why");
     const answered = () => pickNow() != null;
-    if (answered()) { capwrap.classList.add("on"); why.appendChild(ladderResult(q, pickNow())); }
+    if (answered()) {
+      capwrap.classList.add("on"); const c0 = ladderResult(q, pickNow()); why.appendChild(c0);
+      if (PW) requestAnimationFrame(() => requestAnimationFrame(() => stayFit(pg, c0)));
+    }
     recallInput(s, idx, q, pg.querySelector(".rin"), (option) => {
       answer(option);
       if (navigator.vibrate) navigator.vibrate(isCorrect(option) ? 12 : [18, 70, 18]);
@@ -886,7 +890,11 @@ const Quiz = (() => {
       why.appendChild(card);
       onAnswered();
       setTimeout(() => {
+        // The word stays put (user's pick, 12 Dec 2026): the sky, the meaning and the letters keep
+        // their places, and the answer card fills the room down to the bar.
+        const still = PW && stayFit(pg, card);
         card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished.then(() => { card.style.opacity = ""; });
+        if (still) return;
         const max = pg.scrollHeight - pg.clientHeight;
         const target = Math.min(max, Math.max(0, why.offsetTop - 8));
         const from = pg.scrollTop;
@@ -1116,12 +1124,111 @@ const Quiz = (() => {
     el.innerHTML = `<div class="lk" style="color:${isCorrect(p) ? RIGHT : WRONG}">${pts === 0 ? "NO POINTS" : pts === 1 ? "+1 POINT" : `+${pts} POINTS`}</div>
       <div class="lrow"><div class="lw"><b>${esc(q.word)}</b><i>${pos(q.type)}</i></div>${openPill()}</div><div class="lintro"></div>`;
     el.querySelector(".opill").onclick = () => openWord(q);
+    if (playView && playView.classList.contains("pwq")) {
+      el.insertAdjacentHTML("beforeend", `<button class="lmore" aria-label="Read all of it"><i>${CHEVD}</i></button>`);
+      el.addEventListener("click", (ev) => { if (el.classList.contains("stay") && !ev.target.closest(".opill")) openResSheet(el, q); });
+    }
     definition(q.eid).then((d) => {
       if (d && d[0]) el.querySelector(".lintro").innerHTML = `<div class="dprose">${d[0]}</div>`;
     }).catch(() => {});
     return el;
   }
   const openPill = () => `<button class="opill" data-press="0.9">Open${ARROW}</button>`;
+  const CHEVD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+  // The word stays put (12 Dec 2026): the answer card is sized to end 14 px above the Next bar, its
+  // explanation fading out by the round arrow. True when everything fits (the page then holds still);
+  // on a short screen the card keeps a readable height and the page scrolls to it as before.
+  function stayFit(pg, card) {
+    const round = pg && pg.closest(".qround"), bar = round && round.querySelector(".qnext");
+    if (!bar || !card || !card.isConnected) return false;
+    const barH = bar.offsetHeight, pr = pg.getBoundingClientRect();
+    const top = card.getBoundingClientRect().top - pr.top + pg.scrollTop;
+    const room = Math.floor(pr.height - barH - 14 - top), fits = room >= 120;
+    card.classList.add("stay");
+    card.style.height = Math.max(120, room) + "px";
+    const gap = card.parentElement && card.parentElement.nextElementSibling;
+    if (gap) gap.style.height = barH + 14 + "px";
+    pg.classList.toggle("qstay", fits);
+    if (fits) pg.scrollTop = 0;
+    // fitted again whenever the screen, the meaning or the letters change size (fonts arriving late, the word settling in)
+    if (!pg._stayRO && typeof ResizeObserver !== "undefined") {
+      const ro = pg._stayRO = new ResizeObserver(() => { if (pg.isConnected && card.isConnected) stayFit(pg, card); else ro.disconnect(); });
+      for (const x of [pg, pg.querySelector(".scard2"), pg.querySelector(".rin")]) if (x) ro.observe(x);
+    }
+    if (!pg._stayF) {   // and, to be sure, once the fonts are in and when the window changes size
+      pg._stayF = () => { if (pg.isConnected && card.isConnected) stayFit(pg, card); else removeEventListener("resize", pg._stayF); };
+      addEventListener("resize", pg._stayF);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(pg._stayF);
+    }
+    return fits;
+  }
+  // The round arrow: the whole explanation rises in a big card (spring 0.9 / 300, as Search's), with
+  // Next question still bright on top. Swipe it down, tap outside it or press Esc to put it away.
+  let resSheet = null;
+  function openResSheet(card, q) {
+    const round = playView && playView.querySelector(".qround"), bar = round && round.querySelector(".qnext");
+    if (!round || !bar || resSheet) return;
+    const wrap = document.createElement("div");
+    wrap.className = "qsheetw";
+    const copy = card.cloneNode(true);
+    copy.classList.remove("stay"); copy.removeAttribute("style");
+    copy.querySelector(".lmore")?.remove();
+    copy.querySelector(".opill").onclick = () => closeResSheet(false, () => openWord(q));
+    wrap.innerHTML = `<div class="qsdim"></div><div class="qsheet" role="dialog" aria-modal="true" aria-label="${esc(q.word)}"><i class="qshd"></i><div class="qsb"></div></div>`;
+    const sh = wrap.querySelector(".qsheet"), dim = wrap.querySelector(".qsdim"), sb = wrap.querySelector(".qsb");
+    sb.appendChild(copy);
+    const rr = round.getBoundingClientRect(), barTop = bar.getBoundingClientRect().top - rr.top;
+    sh.style.bottom = Math.round(rr.height - barTop - 30) + "px";      // tucked 30 px under the bar
+    sh.style.maxHeight = Math.round(barTop + 30 - 120) + "px";
+    bar.before(wrap);
+    const H = () => sh.offsetHeight;
+    const place = (v) => { wrap._v = v; sh.style.transform = `translateY(${(Math.max(-0.04, v) * (H() + 40)).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, Math.min(1, 1 - v))); };
+    const sp = wrap._sp = new Spring(1, { damping: 0.9, stiffness: 300, onUpdate: place });
+    place(1); sp.to(0);
+    const onKey = (e) => { if (e.key === "Escape") closeResSheet(); };
+    addEventListener("keydown", onKey);
+    resSheet = { wrap, onKey };
+    dim.addEventListener("click", () => closeResSheet());
+    let drag = null;
+    sh.addEventListener("pointerdown", (ev) => {
+      if (ev.button || ev.target.closest(".opill") || (ev.target.closest(".qsb") && sb.scrollHeight > sb.clientHeight + 1)) return;
+      sp.halt();
+      drag = { y0: ev.clientY, v0: wrap._v, last: ev.clientY, t: performance.now(), vel: 0 };
+      try { sh.setPointerCapture(ev.pointerId); } catch (_) { /* fine without */ }
+    });
+    sh.addEventListener("pointermove", (ev) => {
+      if (!drag) return;
+      const now = performance.now();
+      drag.vel = (ev.clientY - drag.last) / Math.max(1, now - drag.t); drag.last = ev.clientY; drag.t = now;
+      let v = drag.v0 + (ev.clientY - drag.y0) / (H() + 40);
+      if (v < 0) v /= 4;
+      place(v);
+    });
+    const letGo = () => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (wrap._v > 0.2 || (d.vel > 0.5 && wrap._v > 0.03)) closeResSheet();
+      else { sp.value = wrap._v; sp.velocity = 0; sp.to(0); }
+    };
+    sh.addEventListener("pointerup", letGo);
+    sh.addEventListener("pointercancel", letGo);
+  }
+  function closeResSheet(instant, after) {
+    const r = resSheet;
+    if (!r) { if (after) after(); return; }
+    resSheet = null;
+    removeEventListener("keydown", r.onKey);
+    const wrap = r.wrap;
+    wrap._sp && wrap._sp.halt();
+    if (instant || !wrap.isConnected) { wrap.remove(); if (after) after(); return; }
+    wrap.style.pointerEvents = "none";
+    const sh = wrap.querySelector(".qsheet"), dim = wrap.querySelector(".qsdim"), from = wrap._v || 0, h = sh.offsetHeight + 40;
+    tween({ duration: 240, easing: ease.fastOutSlowIn, update: (k) => {
+      const v = from + (1 - from) * k;
+      sh.style.transform = `translateY(${(v * h).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, 1 - v));
+    }, done: () => { wrap.remove(); if (after) after(); } });
+  }
   function openWord(q) {
     const s = session();
     const pg = playView && playView.querySelector(".qpage");

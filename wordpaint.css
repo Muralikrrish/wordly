@@ -579,3 +579,25 @@ html.pw-q body::before { background: transparent; }
 .view.pwr.rvg .rvs.stk .rvbot .rvbtn[data-a=no] { background: rgba(255,143,143,.18); color: #FFA3A3; }
 .view.pwr.rvg .rvs.stk .rvbot .rvbtn[data-a=almost] { background: rgba(255,194,75,.18); color: #FFC24B; }
 .view.pwr.rvg .rvs.stk .rvbot .rvstop { color: #B9C1F5; margin-top: 6px; }
+
+/* The Game, the word stays put (user's pick, 12 Dec 2026): after the reveal nothing on the page moves.
+   The answer card fills the room down to the Next bar (quiz.js stayFit), its explanation fading out by
+   the same round arrow as Search; the arrow (or a tap on the card) lifts all of it up in a big card,
+   with Next question still bright on top (openResSheet). */
+.view.pwq .qpage.qstay { overflow: hidden; }
+.view.pwq .lres.stay { position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding-bottom: 0; overflow: hidden; cursor: pointer; }
+.view.pwq .lres.stay .lintro { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
+.view.pwq .lres .lmore { display: none; }
+.view.pwq .lres.stay .lmore { display: grid; place-items: center end; position: absolute; right: 0; bottom: 0; width: 104px; height: 50px; padding: 0 10px 0 0; box-sizing: border-box; border: 0;
+  background: linear-gradient(to right, transparent, var(--qcard, #1D2058) 56px); color: #fff; }
+.view.pwq .lres .lmore i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #ffffff24; box-shadow: 0 2px 8px #0003; }
+.view.pwq .lres .lmore svg { width: 19px; height: 19px; }
+.view.pwq .qnext { z-index: 42; }
+.view.pwq .qsheetw { position: absolute; inset: 0; z-index: 40; }
+.view.pwq .qsdim { position: absolute; inset: 0; background: rgba(8,6,30,.42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.view.pwq .qsheet { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; border-radius: 34px 34px 0 0; background: color-mix(in srgb, var(--qcard, #1D2058) 95%, #fff);
+  box-shadow: 0 -10px 40px #0006, inset 0 1px 0 #ffffff26; padding: 10px 20px 0; box-sizing: border-box; touch-action: none; will-change: transform; }
+.view.pwq .qshd { display: block; flex: none; width: 40px; height: 5px; border-radius: 3px; background: #ffffff40; margin: 0 auto 14px; }
+.view.pwq .qsb { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 46px; }
+.view.pwq .qsb .lres { margin: 0; padding: 0; background: none; box-shadow: none; }
+.view.pwq .qsb .lw b { font-size: 26px; }
