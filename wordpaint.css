@@ -523,3 +523,51 @@ html.pw-q body::before { background: transparent; }
 .view.pws .xb .x-rc .x-tx { flex: 1; min-width: 0; }
 .view.pws .xb .x-rc b { font: 700 17.5px/22px Outfit, sans-serif; color: var(--xfg); } .view.pws .xb .x-rc i { font: italic 400 13.5px Outfit, sans-serif; margin-left: 6px; }
 .view.pws .xb .x-rc p { margin: 2px 0 0; font: 400 13.5px/18px Outfit, sans-serif; color: var(--xmut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Review Design 1, like the Game (user's pick, 12 Dec 2026): the hour's painted sky and mountains
+   (review.js gameLook) over the game's deep ground, "Word 2 of 8" with dots and the words you knew,
+   a big question, the meaning on a soft deep card, letter tiles with the first letter lit, and the
+   answers (red, amber, mint) in Home's glass bar at the bottom. */
+.view.pwr.rvg { background: var(--rvg); min-height: 100dvh; --rw: #fff; --rmu: #CFC8EA; --rtx: #E4DDF7; --rk: #7BE0C3; --rof: #B9C1F5; --rstop: #B9C1F5; }
+.view.pwr.rvg > .rvsky { position: absolute; left: 0; right: 0; top: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.view.pwr.rvg > .rvsky svg { display: block; width: 100%; height: 100%; }
+.view.pwr.rvg .subbar { padding-top: calc(14px + var(--top)); }   /* the row sits where the Game's does */
+.view.pwr.rvg .subbar > .icon-btn[data-back] { background: #ffffff22; color: #fff; box-shadow: none; }
+.view.pwr.rvg .rvhd, .view.pwr.rvg .rvbar, .view.pwr.rvg .rvs.stk .rvcw::before, .view.pwr.rvg .rvs.stk .rvcw::after { display: none; }
+.view.pwr.rvg .rvs { margin-top: -53px; }   /* the row level with the back button */
+.view.pwr.rvg .rvtop { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+.view.pwr.rvg .rvsp { width: 44px; flex: none; }
+.view.pwr.rvg .rvmid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.view.pwr.rvg .rvmid b { font: 600 15px Outfit, sans-serif; color: #fff; text-shadow: 0 1px 8px #0006; }
+.view.pwr.rvg .rvdots { display: flex; gap: 5px; margin-top: 7px; }
+.view.pwr.rvg .rvdots i { width: 7px; height: 7px; border-radius: 5px; background: #ffffff55; transition: width .38s cubic-bezier(.4,0,.2,1); }
+.view.pwr.rvg .rvdots i.done { background: #7BE0C3; } .view.pwr.rvg .rvdots i.now { width: 18px; background: #7BE0C3; }
+.view.pwr.rvg .rvok { display: flex; align-items: center; gap: 5px; min-width: 42px; justify-content: center; box-sizing: border-box; padding: 7px 12px; border-radius: 20px; background: #FFC24B; color: #2B1B54; font: 700 15px Outfit, sans-serif; flex: none; }
+.view.pwr.rvg .rvok svg { width: 15px; height: 15px; }
+.view.pwr.rvg .rvk { margin-top: 20px; padding-left: 10px; font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #7BE0C3; text-shadow: 0 1px 8px #0008; }
+.view.pwr.rvg .rvt { margin-top: 3px; padding-left: 10px; font: 700 27px/33px Outfit, sans-serif; color: #fff; text-shadow: 0 2px 12px #000a; }
+.view.pwr.rvg.rvg-light .rvk { color: #1F7A68; text-shadow: 0 1px 8px #fff9; }
+.view.pwr.rvg.rvg-light .rvt { color: var(--rvfg); text-shadow: 0 1px 12px #fff9; }
+.view.pwr.rvg .rvs.stk { min-height: 0; padding-bottom: calc(150px + var(--bottom)); }
+.view.pwr.rvg .rvs.stk .rvstage { flex: none; display: block; padding: 0; margin-top: 92px; }
+.view.pwr.rvg .rvs.stk .rvcard { background: var(--rcard); box-shadow: inset 0 0 0 1px #ffffff1a; border-radius: 24px; color: #fff; }
+.view.pwr.rvg .rvs.stk .rvcard.clue { min-height: 0; }
+.view.pwr.rvg .rvs.stk .rvcard.clue .rvin { padding: 22px 22px 6px; }
+.view.pwr.rvg .rvs.stk .rvclue .kk, .view.pwr.rvg .rvs.stk .rvface .kk { color: #9AA2F0; }
+.view.pwr.rvg .rvs.stk .rvclue .c { font: 400 22px/31px Literata, Georgia, serif; color: #fff; }
+.view.pwr.rvg .rvs.stk .rvclue .p { color: #fff; }
+.view.pwr.rvg .rvs.stk .rvsay { color: #E4DDF7; } .view.pwr.rvg .rvs.stk .rvsay b { color: #fff; }
+.view.pwr.rvg .rvs.stk .rvcap2 { color: #CFC8EA; } .view.pwr.rvg .rvs.stk .rvcap2 b { color: #7BE0C3; }
+.view.pwr.rvg .rvtiles { display: flex; justify-content: center; gap: 5px; margin-top: 26px; }
+.view.pwr.rvg .rvtiles i { width: var(--tw); height: calc(var(--tw) * 1.2); border-radius: 8px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff38; display: grid; place-items: center; font: 700 19px Outfit, sans-serif; font-style: normal; color: #fff; }
+.view.pwr.rvg .rvtiles i.on { background: #7BE0C3; box-shadow: 0 2px 0 #0005; color: var(--rvg); }
+.view.pwr.rvg .rvth { margin-top: 14px; text-align: center; font: 400 14px/19px Outfit, sans-serif; color: #B9C1F5; }
+.view.pwr.rvg .rvs.stk .rvbot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px 16px calc(6px + var(--bottom));
+  background: linear-gradient(165deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(.9); backdrop-filter: blur(16px) saturate(180%) brightness(.9);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.42), inset 0 -1px 1px rgba(255,255,255,.10), 0 -6px 22px rgba(0,0,0,.28); }
+.view.pwr.rvg .rvs.stk .rvbot .rvrow { gap: 10px; }
+.view.pwr.rvg .rvs.stk .rvbot .rvbtn { height: 52px; border-radius: 26px; border: 0; font: 600 16px Outfit, sans-serif; box-shadow: none; }
+.view.pwr.rvg .rvs.stk .rvbot .rvbtn.on { background: #7BE0C3; color: var(--rvg); box-shadow: none; }
+.view.pwr.rvg .rvs.stk .rvbot .rvbtn[data-a=no] { background: rgba(255,143,143,.18); color: #FFA3A3; }
+.view.pwr.rvg .rvs.stk .rvbot .rvbtn[data-a=almost] { background: rgba(255,194,75,.18); color: #FFC24B; }
+.view.pwr.rvg .rvs.stk .rvbot .rvstop { color: #B9C1F5; margin-top: 6px; }

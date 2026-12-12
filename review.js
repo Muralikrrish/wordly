@@ -138,15 +138,32 @@ const Review = (() => {
         // Painted world (approved mock-up): a white card; its picture comes only WITH the meaning,
         // so it can never give the answer away.
         const pic = st.shown && typeof Painted !== "undefined" ? Painted.pic(e.word) : null;
-        html = `<div class="rvs stk"><div class="rvhd"><b>Review</b><span class="rvof">${st.i + 1} of ${cards.length}</span></div>
+        // Design 1, like the Game (user's pick, 12 Dec 2026): the hour's painted sky and mountains over a
+        // deep ground, "Word 2 of 8" with dots, a big question, letter tiles under the meaning (the first
+        // one lit) and the answers in a glass bar at the bottom.
+        const GAME = typeof Sky !== "undefined";
+        let top = "", tiles = "";
+        if (GAME) {
+          const h = Sky.hour().h;
+          const when = h >= 5 && h < 12 ? "THIS MORNING'S REVIEW" : h >= 12 && h < 17 ? "TODAY'S REVIEW" : h >= 17 && h < 20 ? "THIS EVENING'S REVIEW" : "TONIGHT'S REVIEW";
+          const dots = cards.length <= 20 ? `<div class="rvdots">${cards.map((_, k) => `<i class="${k < st.i ? "done" : k === st.i ? "now" : ""}"></i>`).join("")}</div>` : "";
+          top = `<div class="rvtop"><span class="rvsp"></span><div class="rvmid"><b>Word ${st.i + 1} of ${cards.length}</b>${dots}</div><span class="rvok" aria-label="Words you knew">${TICK}${st.knew}</span></div>
+          <div class="rvk">${when}</div><div class="rvt">${st.shown ? "Did you remember it?" : "Which word means this?"}</div>`;
+          if (asking) {
+            const n = e.word.length, ok = /^[A-Za-z]{2,15}$/.test(e.word), tw = Math.min(34, Math.floor((Math.min(innerWidth, 640) - 36 - (n - 1) * 5) / n));
+            tiles = (ok ? `<div class="rvtiles" style="--tw:${tw}px">${[...e.word].map((ch, k) => `<i class="${k ? "" : "on"}">${k ? "" : esc(ch.toUpperCase())}</i>`).join("")}</div>` : "")
+              + `<div class="rvth">${ok ? `${n} letters · think of it, then show the word` : "Think of it, then show the word"}</div>`;
+          }
+        }
+        html = `<div class="rvs stk">${top}<div class="rvhd"><b>Review</b><span class="rvof">${st.i + 1} of ${cards.length}</span></div>
           <div class="rvbar"><i style="width:${Math.max(2, (st.i / cards.length) * 100)}%"></i></div>
           <div class="rvstage"><div class="rvcw"><div class="rvcard${pic ? " haspic" : ""} ${st.shown ? "shown" : "clue"}">${pic ? `<div class="rvpic"><img src="data/pics/${pic[0]}.webp" alt=""></div><div class="rvcap2"><span>${pic[1]}</span></div>` : ""}
-          <div class="rvin">${asking ? `<div class="rvclue"><div class="kk">${again ? "ONE MORE TRY" : "WHICH WORD MEANS THIS?"}</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
+          <div class="rvin">${asking ? `<div class="rvclue"><div class="kk">${again ? "ONE MORE TRY" : GAME ? "THE MEANING" : "WHICH WORD MEANS THIS?"}</div><div class="c">${esc(clue)}</div><div class="p">${pos(e.type)}, starts with “${esc(e.word[0].toUpperCase())}”</div></div>`
             : `<div class="rvface"><div class="kk">${clue ? "THE WORD IS" : again ? "ONE MORE LOOK" : "DO YOU REMEMBER?"}</div><div class="w">${esc(e.word)}</div></div>
             <div class="rvsay" role="button" aria-label="Hear the word">${Word.SPEAKER}<span>${pron ? `<span class="sp">${Word.sayItHtml(pron)}</span> · ` : ""}<i>${pos(e.type)}</i></span></div>`}
           ${st.shown ? `<div class="rvopen"><div class="rvmean">${esc(e.preview || "")}</div>
               <a class="rvfull" href="#/word/${e.id}">Open the full definition<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></div>`
-            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p>`}</div></div></div></div>
+            : `<p class="rvhint">${asking ? "Which word is it? Think, then check." : "Think of what it means, then check."}</p>`}</div></div></div>${tiles}</div>
           <div class="rvbot">
           ${st.shown ? `<div class="rvrow"><button class="rvbtn" data-press="0.96" data-a="no">Not yet</button>${again ? "" : `<button class="rvbtn" data-press="0.96" data-a="almost">Almost</button>`}<button class="rvbtn on" data-press="0.96" data-a="yes">Knew it</button></div>`
             : `<div class="rvrow"><button class="rvbtn on wide" data-press="0.96" data-a="show">${asking ? "Show the word" : "Show meaning"}</button></div>`}
@@ -161,16 +178,18 @@ const Review = (() => {
         view.style.setProperty("--rcard", dark && P ? Sky.mixc(P.gs[1], "#FFFFFF", 0.10) : "#FFFFFF");
         view.style.setProperty("--rpill", dark || !P ? "rgba(255,255,255,.10)" : Sky.rgba(P.fg, 0.06));
       }
+      gameLook(!!(stk && stk.querySelector(".rvtop")));
       const ease = "cubic-bezier(.4,0,.2,1)";
       const c = body.querySelector(".rvcard");
       // The next word slides in from the side (AnimatedContent in ReviewScreen.kt).
       if (c && animate === true) c.animate([{ opacity: 0, transform: "translate3d(30%,0,0)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: ease });
       // Opening the page: it assembles like the quiz page — progress, then the card rising in (Modifier.entrance).
       if (animate === "enter") {
-        [".rvof", ".rvbar", ".rvcard", ".rvdone"].forEach((q, i) => {
+        const seq = body.querySelector(".rvtop") ? [".rvtop", ".rvk", ".rvt", ".rvcard", ".rvtiles", ".rvth"] : [".rvof", ".rvbar", ".rvcard", ".rvdone"];
+        seq.forEach((q, i) => {
           const el = body.querySelector(q);
           if (el) el.animate([{ opacity: 0, transform: "translate3d(0,22px,0)" }, { opacity: 1, transform: "none" }],
-            { duration: 520, delay: q === ".rvdone" ? 0 : [0, 50, 110][i], easing: ease, fill: "backwards" });
+            { duration: 520, delay: q === ".rvdone" ? 0 : [0, 40, 60, 110, 170, 200][i], easing: ease, fill: "backwards" });
         });
       }
       // Show meaning: the meaning unfolds downward under the word (expandVertically + fade).
@@ -202,6 +221,40 @@ const Review = (() => {
         if (a === "stop") { drop(cur.x); cards.splice(st.i, 1); for (let j = cards.length - 1; j >= st.i; j--) if (cards[j].x === cur.x) cards.splice(j, 1); st.shown = false; return draw(true); }
       }));
     }
+    function gameLook(on) {
+      view.classList.toggle("rvg", on);
+      let sky = view.querySelector(":scope > .rvsky");
+      if (!on) {
+        sky?.remove();
+        if (view._rvTop0) {   // "All done": back to the page's own colours under the clock
+          view.dataset.top = view._rvTop0;
+          if (view.isConnected) { document.documentElement.style.setProperty("--strip", view._rvTop0); document.documentElement.style.setProperty("--pg", view._rvTop0); }
+        }
+        return;
+      }
+      if (!view._rvTop0) view._rvTop0 = view.dataset.top;
+      const P = view._pwP || Sky.full(), g = Sky.deep(P);
+      view.classList.toggle("rvg-light", P.hInk !== "#FFFFFF");
+      view.style.setProperty("--rvg", g); view.style.setProperty("--rvfg", P.hInk);
+      view.style.setProperty("--rcard", Sky.mixc(g, "#FFFFFF", 0.08)); view.style.setProperty("--rpill", "#ffffff1c");
+      // the sky runs up behind the clock; the deep ground under the page when it is pulled past its end
+      view.dataset.top = P.sky[0];
+      if (view.isConnected) { document.documentElement.style.setProperty("--strip", P.sky[0]); document.documentElement.style.setProperty("--pg", g); }
+      if (!sky) { sky = document.createElement("div"); sky.className = "rvsky"; sky.setAttribute("aria-hidden", "true"); view.prepend(sky); }
+      const topIn = (el) => { let t = 0; for (let x = el; x; x = x.offsetParent) t += x.offsetTop; return t; };
+      const fit = () => {
+        const card = body.querySelector(".rvcard"), title = body.querySelector(".rvt");
+        if (!card || !sky.isConnected) return;
+        const v0 = topIn(view), y = Math.round(topIn(card) - v0 - 24), tb = title ? topIn(title) - v0 + title.offsetHeight : 0, w = view.clientWidth, s = w / 384;
+        const k = Math.max(0.4, Math.min(1, ((y - tb - 20) / s - 2) / 110));
+        const key = `${P.sky[0]}|${g}|${y}|${w}|${k.toFixed(3)}`;
+        if (sky.dataset.k === key) return;
+        sky.dataset.k = key; sky.style.background = P.sky[0];
+        Sky.fillAt(sky, { ...P, g }, y, w, (p) => Sky.game(p, { k, sx: 175, sy: 250 - 54 * k }), 252);
+      };
+      fit();
+      if (!view._rvFit) { view._rvFit = true; document.fonts?.ready.then(() => view.isConnected && fit()); addEventListener("resize", () => view.isConnected && view.classList.contains("rvg") && fit()); }
+    }
     const painted = typeof Sky !== "undefined";
     view.innerHTML = Settings.subBar(painted ? "" : "Review") + `<div class="rvbody"></div>`;
     if (painted) Sky.paint(view, 0, "pwr", { band: false });   // the hour's colours (12 Dec 2026; was cream by day, plum at night)
@@ -210,6 +263,7 @@ const Review = (() => {
     draw("enter");
   }
 
+  const TICK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`;
   const ICON_CHECK = `<svg viewBox="0 0 24 24" width="40" height="40"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="currentColor"/></svg>`;
   return { add, addId, dueCount, banner, page, seedFor, planSeed };
 })();
