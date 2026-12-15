@@ -1,0 +1,226 @@
+/* ======================================================================
+   The Search screen (owner's pick, 13 Dec 2026): Search E's page with
+   Search F's result cards. Mock-ups: .lexicon-build/designs/dec13/
+   search_e.html + search_f.html (iPhone 17, 402 x 874).
+   One layer, #srch, always in the page and hidden at rest (search.js), so
+   the tap on a search button can focus its box and open the iPhone keyboard.
+   Colours come from the hour (search.js paint(): --x*, --sx*, Sky.glass).
+   ====================================================================== */
+@font-face { font-family: "Outfit SX"; src: url(fonts/outfit_italic.ttf); font-style: italic; font-weight: 400; font-display: swap; }
+
+/* Top edge B (owner's pick, 13 Dec 2026): iOS 26 blurs a strip at the top of a Home Screen app, to about the
+   safe area + 30 px. Inside the layer --top is the safe area + 28, as on every painted page (wordpaint.css), so
+   the bar (now at top + 46) and everything under it start below that strip; the hour's sky runs up behind the
+   clock and its hills, sun and balloon fade in just below it (search.js drawBand). */
+#srch { --top: calc(var(--sat, env(safe-area-inset-top)) + 28px); }
+html.sx-on body::before { opacity: 0 !important; }   /* no solid strip over the sky while Search is open */
+#srch::after { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 6; height: calc(var(--sat, env(safe-area-inset-top)) + 42px); pointer-events: none;
+  background: linear-gradient(var(--sxg0, #DCEDFF) calc(var(--sat, env(safe-area-inset-top)) + 36px), transparent); opacity: 0; transition: opacity .25s; }
+#srch.sx-up::after { opacity: 1; }
+#srch { position: fixed; top: 0; bottom: 0; left: 0; right: 0; z-index: 40; max-width: 640px; margin: 0 auto; min-height: 0; overflow: hidden;
+  background: linear-gradient(var(--sxg0, #DCEDFF) 0, var(--sxg0, #DCEDFF) calc(var(--top) + 230px), var(--sxg1, #E2EAF8) calc(var(--top) + 540px), var(--sxg2, #F3EADF) 100%);
+  color: var(--xfg); font-family: Outfit, sans-serif; letter-spacing: .2px; opacity: 1; transition: opacity .2s ease; }
+/* at rest: see-through and out of the way (never display: none, so its box can take the focus in the tap) */
+#srch.rest { opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+#srch.rest * { pointer-events: none !important; }
+html.sx-on, html.sx-on body { overflow: hidden; }
+
+/* the page scrolls inside the layer; the bar stays put on the sky */
+#srch .sx-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+#srch .sx-scroll::-webkit-scrollbar { display: none; }
+/* the hour's painted sky, running up behind the clock (Top edge B): a plain copy of the sky, and over it the
+   scene, fading in just below the strip iOS blurs (the mask stays put while the scene slides between states) */
+#srch .sx-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
+#srch .sx-band svg { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; transition: transform .36s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
+#srch .sx-sc { position: absolute; inset: 0; --fa: calc(var(--sat, env(safe-area-inset-top)) + 28px + var(--sy, 0px));   /* (--sy: how far the page has scrolled, search.js: the fade stays under the clock) */
+  -webkit-mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 30px)); mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 30px)); }
+#srch .sx-bln { transition: opacity .3s ease; }
+#srch.sx-typing .sx-bln { opacity: 0; }
+/* where the words start under the sky, per state (the mock-up's places) */
+#srch .sx-pad { height: calc(var(--top) + 216px); }
+#srch.sx-down .sx-pad { height: calc(var(--top) + 200px); }
+#srch.sx-typing .sx-pad { height: calc(var(--top) + 92px); }
+#srch .sx-body { position: relative; z-index: 1; padding: 0 14px; }
+#srch .sx-end { height: 40px; }
+#srch:not(.sx-focus) .sx-end { height: calc(var(--dockb, 12px) + 100px); }
+/* With the keyboard up, the riddle and the curious words stay under the recent searches, just as with it
+   down, so scrolling shows them (owner, 13 Dec 2026); only typing swaps everything for the results. */
+#srch.sx-typing .sx-rec, #srch.sx-typing .sx-more { display: none; }
+/* (the keyboard covers the bottom of the screen without making the page shorter: room for it under the
+   last words, so they can still be scrolled into view above it; search.js sets --sxkb) */
+#srch.sx-focus .sx-end { height: calc(40px + var(--sxkb, 0px)); }
+#srch:not(.sx-typing) .sx-res { display: none; }
+
+/* ---- the glass bar (Search A): the cream search disc, the cursor right beside it, a round close button ---- */
+#srch .sx-top { position: absolute; z-index: 5; left: 14px; right: 14px; top: calc(var(--top) + 18px); height: 58px; }
+#srch .sx-bar { position: absolute; left: 0; top: 0; bottom: 0; right: 0; height: auto; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 9px;
+  border: 0; border-radius: 29px; background: var(--sxbar) !important; color: var(--xfg); cursor: text;
+  box-shadow: inset 0 1px 1px var(--sxbarhi), inset 0 -1px 1px var(--sxbarlo), 0 0 0 .75px var(--sxbarrim), 0 10px 26px var(--sxbarsh);
+  transition: right .3s cubic-bezier(.4, 0, .2, 1), box-shadow .2s ease; }
+#srch:not(.rest) .sx-bar { -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); }
+#srch.sx-xon .sx-bar { right: 62px; }
+#srch.sx-focus .sx-bar { box-shadow: inset 0 1px 1px var(--sxbarhi), inset 0 -1px 1px var(--sxbarlo), 0 0 0 .75px var(--sxbarrim), 0 10px 26px var(--sxbarsh), 0 0 0 3.5px var(--sxhalo); }
+#srch .sx-disc { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #FFF3E2; color: #2B1B54; display: grid; place-items: center;
+  box-shadow: 0 0 0 2px #FFC24B, 0 3px 8px #0002; transition: box-shadow .2s ease; }
+#srch.sx-focus .sx-disc { box-shadow: 0 3px 8px #0002; }
+#srch .sx-disc svg { width: 20px; height: 20px; }
+#srch .sx-bar input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none;
+  -webkit-appearance: none; appearance: none; font: 400 18.5px Outfit, sans-serif; letter-spacing: .2px; color: var(--xfg); caret-color: var(--sxcaret); }
+#srch .sx-bar input::placeholder { font: 400 17.5px Outfit, sans-serif; color: var(--sxph); opacity: 1; }
+#srch .sx-bar input::-webkit-search-cancel-button, #srch .sx-bar input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+#srch .sx-die { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--sxin); color: var(--xfg); display: grid; place-items: center; }
+#srch .sx-die svg { width: 18px; height: 18px; }
+#srch .sx-clr { flex: none; width: 30px; height: 30px; margin-right: 2px; border-radius: 50%; background: var(--sxclr); color: var(--xfg); display: none; place-items: center; }
+#srch .sx-clr svg { width: 15px; height: 15px; }
+#srch.sx-text .sx-die { display: none; }
+#srch.sx-text .sx-clr { display: grid; }
+#srch .sx-x { position: absolute; right: 0; top: 3px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--xfg);
+  background: var(--sxbar); box-shadow: inset 0 1px 1px var(--sxbarhi), 0 0 0 .75px var(--sxbarrim), 0 8px 20px var(--sxbarsh);
+  opacity: 0; transform: scale(.6); pointer-events: none; transition: opacity .2s ease, transform .32s cubic-bezier(.3, 1.4, .5, 1); }
+#srch:not(.rest) .sx-x { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+#srch.sx-xon .sx-x { opacity: 1; transform: none; pointer-events: auto; }
+#srch .sx-x svg { width: 20px; height: 20px; }
+
+/* ---- glass cards (the search postcards' glass, Design 2) ---- */
+#srch .sx-card { border-radius: 24px; background: var(--xglass); box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 8px 22px var(--xsh2); }
+
+/* ---- recent searches: picture (whole, 4:3), word, type, one line of meaning, fill-in arrow or heart ---- */
+#srch .sx-head { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 8px; padding: 0 6px 0 8px; }
+#srch .sx-head h2 { margin: 0; font: 700 19px/24px Outfit, sans-serif; letter-spacing: -.1px; color: var(--xfg); }
+#srch .sx-see { display: inline-flex; align-items: center; gap: 2px; font: 600 14.5px Outfit, sans-serif; color: var(--xacc); }
+#srch .sx-see svg { width: 15px; height: 15px; }
+#srch .sx-list { padding: 4px 0; }
+#srch .sx-row { position: relative; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 10px; }
+#srch .sx-row + .sx-row::before { content: ""; position: absolute; top: 0; left: 82px; right: 14px; height: 1px; background: var(--sxdiv); }
+#srch .sx-rl { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+#srch .sx-pic { position: relative; flex: none; width: 60px; height: 45px; border-radius: 11px; overflow: hidden; box-shadow: 0 2px 6px #0002; background: var(--xchip); }
+#srch .sx-pic img, #srch .sx-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+#srch .sx-tx { flex: 1; min-width: 0; display: block; }
+#srch .sx-l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#srch .sx-l1 b { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; font: 700 16.5px/20px Outfit, sans-serif; color: var(--xfg); }
+#srch .sx-row.sx-wrap .sx-l2 { display: none; }
+#srch .sx-l1 i { flex: none; white-space: nowrap; font: italic 400 13px "Outfit SX", Outfit, sans-serif; }
+#srch .sx-l1 em { flex: none; padding: 1px 7px; border-radius: 9px; background: #FFC24B; color: #2B1B54; font: normal 700 10.5px/16px Outfit, sans-serif; letter-spacing: .3px; text-transform: uppercase; white-space: nowrap; }
+#srch .sx-l2 { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/18px Outfit, sans-serif; color: var(--xmut); }
+#srch .sx-fill, #srch .sx-heart { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sxin); color: var(--xfg); }
+#srch .sx-fill svg { width: 17px; height: 17px; }
+#srch .sx-heart { background: var(--sxheart); color: var(--sxheartink); }
+#srch .sx-heart svg { width: 18px; height: 18px; transition: fill .15s; }
+#srch .sx-heart.on svg { fill: currentColor; }
+#srch .sx-heart.pop svg { animation: sxPop .48s cubic-bezier(.3, 1.6, .5, 1); }
+#srch .sx-heart.drop svg { animation: sxDrop .3s ease; }
+@keyframes sxPop { 0% { transform: scale(.7); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes sxDrop { 0% { transform: scale(1); } 50% { transform: scale(.8); } 100% { transform: scale(1); } }
+
+/* ---- a little riddle ---- */
+#srch .sx-rid { margin-top: 16px; }
+#srch .sx-rcard { position: relative; padding: 15px 16px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+#srch .sx-rcard.sx-wait { height: 144px; }
+#srch .sx-rh { display: flex; align-items: center; justify-content: space-between; }
+#srch .sx-rk { display: inline-flex; align-items: center; gap: 7px; font: 700 11px/14px Outfit, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--sxgold); }
+#srch .sx-rk svg { width: 15px; height: 15px; }
+#srch .sx-dots { display: flex; gap: 5px; }
+#srch .sx-dots i { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--sxdot); transition: width .3s ease, background .3s ease; }
+#srch .sx-dots i.on { width: 15px; background: #FFC24B; }
+#srch .sx-q { margin-top: 8px; min-height: 50px; font: italic 400 18px/25px Literata, Georgia, serif; letter-spacing: 0; color: var(--xfg); }
+#srch .sx-rrow { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#srch .sx-tiles { flex: 1 1 auto; display: flex; gap: 4px; min-width: 0; cursor: pointer; }
+#srch .sx-tiles span { flex: 0 1 23px; min-width: 0; height: 30px; border-radius: 7px; display: grid; place-items: center; font: 700 var(--tf, 15px) Outfit, sans-serif; overflow: hidden;
+  background: var(--sxtile); box-shadow: inset 0 0 0 1px var(--sxtilering); color: var(--xfg); }
+#srch .sx-tiles span.on { background: #FFC24B; box-shadow: none; color: #2B1B54; }
+#srch .sx-show { flex: none; padding: 7px 13px; border-radius: 16px; background: #FFC24B; color: #2B1B54; font: 700 13.5px/18px Outfit, sans-serif; text-decoration: none; }
+
+/* ---- curious words to try ---- */
+#srch .sx-cur { margin-top: 30px; }
+#srch .sx-ck { padding-left: 8px; font: 700 12px/14px Outfit, sans-serif; letter-spacing: 1.3px; text-transform: uppercase; color: var(--xacc); }
+#srch .sx-chips { display: flex; gap: 8px; margin: 10px -14px 0 0; padding: 0 14px 6px 0; overflow-x: auto; scrollbar-width: none; }
+#srch .sx-chips::-webkit-scrollbar { display: none; }
+#srch .sx-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px 9px 9px; border-radius: 22px; white-space: nowrap;
+  font: 600 15px/20px Outfit, sans-serif; background: var(--sxchipbg); box-shadow: var(--sxchipsh); color: var(--xfg); text-decoration: none; }
+#srch .sx-chip i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+#srch .sx-chip i svg { width: 12px; height: 12px; }
+
+/* ---- the dock, with the keyboard down ---- */
+#srch .sx-dock .dock5 { transition: opacity .25s ease, transform .3s cubic-bezier(.4, 0, .2, 1); }
+#srch.sx-focus .sx-dock .dock5 { opacity: 0; transform: translateY(24px); pointer-events: none; }
+
+/* ---- while typing: Search F's cards, no pictures, three lines of meaning ---- */
+#srch .sx-res { display: flex; flex-direction: column; gap: 10px; }
+#srch .sxr { position: relative; padding: 0; border: 0; border-radius: 24px; overflow: hidden; background: var(--xglass);
+  box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 8px 22px var(--xsh2); }
+#srch .sxr .rlink { display: block; padding: 0; border-radius: 0; color: inherit; text-decoration: none; }
+#srch .sxr .rlink:active { background: none; }
+#srch .sxr .wrow { position: relative; padding: 11px 14px 12px 18px; }
+#srch .sxr.top .wrow { padding: 13px 14px 14px 18px; }
+#srch .sxr .xk { margin-bottom: 2px; font: 700 11px/14px Outfit, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--xacc); }
+#srch .sxr .sxw { display: flex; align-items: baseline; min-width: 0; font: 700 18px/23px Outfit, sans-serif; color: var(--xfg); }
+#srch .sxr.top .sxw { font-size: 23px; line-height: 28px; }
+#srch .sxr .w { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; font: inherit; color: inherit; }
+#srch .sxr .w b { font-weight: 700; color: var(--xcoral); }
+#srch .sxr .t { flex: none; margin-left: 6px; font: italic 400 14px "Outfit SX", Outfit, sans-serif; }
+#srch .sxr.n2 .g { -webkit-line-clamp: 2; }
+#srch .sxr.n3 .g { -webkit-line-clamp: 1; }
+#srch .sxr .g { margin-top: 4px; padding-right: 34px; max-height: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font: 400 14px/19px Outfit, sans-serif; color: var(--xmut); -webkit-mask: none !important; mask: none !important; transition: none; }
+#srch .sxr.top .g { margin-top: 6px; }
+#srch .sxr .g::before, #srch .sxr .g::after { content: none !important; }
+#srch .sxr .gmore { position: absolute; right: 3px; bottom: 2px; width: 44px; height: 44px; color: var(--xfg); }
+#srch .sxr .gmore i { width: 30px; height: 30px; }
+#srch .sxr .gmore i::before { background: var(--xchip); opacity: 1; }
+#srch .sxr .gmore svg { width: 18px; height: 18px; }
+#srch .sx-dym { padding: 2px 8px 2px; }
+#srch .sx-dym span { display: block; font: 400 15px/21px Outfit, sans-serif; color: var(--xmut); }
+#srch .sx-dym b { display: block; margin-top: 14px; font: 700 12px/14px Outfit, sans-serif; letter-spacing: 1.3px; text-transform: uppercase; color: var(--xacc); }
+#srch .empty2 .disc { background: var(--xchip); border: 0; color: var(--xacc); }
+#srch .empty2 .t { color: var(--xfg); }
+#srch .empty2 .m { color: var(--xmut); }
+
+/* ---- the big card (shared with the old search postcards; kept here so the screen stands on its own) ---- */
+#srch .xpk .xdim { position: fixed; inset: 0; z-index: 60; opacity: 0; background: var(--xdim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); touch-action: none; }
+#srch .xpk .xsheet { position: fixed; left: 0; right: 0; bottom: -40px; z-index: 61; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column;
+  max-height: calc(100dvh - var(--sat, env(safe-area-inset-top)) - 36px + 40px); background: var(--xcard); border-radius: 34px 34px 0 0; padding: 10px 0 calc(var(--bottom, 0px) + 54px);   /* (at its tallest, its top at top + 36: Top edge B) */
+  box-shadow: 0 -12px 40px #0004; touch-action: none; transform: translateY(110%); will-change: transform; }
+#srch .xpk .xhd { flex: none; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--xhd); }
+#srch .xpk .xart { flex: none; margin: 0 14px; height: 196px; border-radius: 24px; overflow: hidden; }
+#srch .xpk .xart svg { width: 100%; height: 100%; display: block; }
+#srch .xpk .xart.pic { height: auto; aspect-ratio: 4 / 3; }
+#srch .xpk .xart img { width: 100%; height: 100%; display: block; }
+#srch .xpk .xsb { padding: 16px 22px 0; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+#srch .xpk .xsw .w { font: 700 32px/38px Outfit, sans-serif; letter-spacing: -.5px; color: var(--xfg); }
+#srch .xpk .xsw .t { font: italic 400 17px "Outfit SX", Outfit, sans-serif; color: var(--xacc); margin-left: 8px; }
+#srch .xpk .xsay { display: block; }
+#srch .xpk .xsay:empty { display: none; }
+#srch .xpk .xsay .sayit { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px 5px 10px; border-radius: 16px; background: var(--xchip); font: 400 14px Outfit, sans-serif; color: var(--xfg); }
+#srch .xpk .xsay .sayit svg { width: 14px; height: 14px; }
+#srch .xpk .xsay .sayit b { font-weight: 700; color: var(--xfg); }
+#srch .xpk .xsg { margin-top: 12px; font: 400 16.5px/25px Outfit, sans-serif; color: var(--xsg); }
+#srch .xpk .xgo { display: flex; align-items: center; justify-content: center; gap: 7px; height: 54px; margin-top: 18px; border-radius: 999px; background: var(--xacc); color: var(--xcoralink); font: 600 17px/20px Outfit, sans-serif; text-decoration: none; }
+#srch .xpk .xgo svg { width: 19px; height: 19px; }
+
+/* shorter phones (iPhone 16e / 384 x 832 and the like): a little less air, so the curious words clear the dock */
+@media (max-height: 860px) {
+  #srch.sx-down .sx-pad { height: calc(var(--top) + 194px); }
+  #srch .sx-rid { margin-top: 12px; }
+  #srch .sx-cur { margin-top: 20px; }
+  #srch .sx-q { min-height: 0; }
+}
+
+/* ---- word names: always one line (owner, 13 Dec 2026) ----
+   search.js fitWords() shrinks a word too long for its line just enough to fit (never broken inside, never
+   cut short with "..."); the type steps aside first. Only a long saying may go on to a second or third
+   line (.fitw), and then only between whole words. */
+.fitw { white-space: normal !important; overflow-wrap: normal !important; word-break: normal !important; line-height: 1.18 !important;
+  max-height: calc(var(--fl, 2) * 1.18em); text-wrap: balance; }
+/* the big card's word beside its type; .stack puts the type under it */
+.xpk .xsw { display: flex; align-items: baseline; min-width: 0; }
+.xpk .xsw .w { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+.xpk .xsw .t { flex: none; }
+.xpk .xsw.stack { flex-direction: column; align-items: stretch; }
+.xpk .xsw.stack .t, #srch .xpk .xsw.stack .t { align-self: flex-start; margin: 2px 0 0; }
+/* how to say it (the pill under the big card's word): one line, shrunk to fit like the word */
+.xsay .sayit { max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; }
+.xsay .sayit.sx-wrap { white-space: normal; border-radius: 16px; }
+/* the home search bar's result rows (search.js resultRow) */
+.sxwl { display: flex; align-items: baseline; min-width: 0; }
+.sxwl > .w { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sxwl > .t { flex: none; }

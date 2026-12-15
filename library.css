@@ -1,0 +1,166 @@
+/* Wordly web: the Library and the collection pages (the user's picks, 13 Dec 2026; mock-ups
+   .lexicon-build/designs/dec13/colls_c.html and colpage_3.html). Colours come from library.js
+   (Library.dress: --xfg, --xmut, --xacc, --xglass, --xrim, --xring, --xsh2, --lbbg, --lbsh, --lbink, --lbedge). */
+
+/* ---- the round glass button over a painting (the Library's menu, a collection's back) ---- */
+.lbglass { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; padding: 0;
+  background: var(--lbbg); box-shadow: var(--lbsh); color: var(--lbink); pointer-events: auto;
+  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  transition: top .25s cubic-bezier(.22,1,.36,1), left .25s cubic-bezier(.22,1,.36,1), width .25s cubic-bezier(.22,1,.36,1), height .25s cubic-bezier(.22,1,.36,1), background .25s, box-shadow .25s;
+  -webkit-tap-highlight-color: transparent; }
+.lbglass svg { width: 22px; height: 22px; }
+
+/* ---- the Library ---------------------------------------------------------------------- */
+/* The top: the menu button in the corner; scrolled, the title folds into a slim bar beside it. The bar
+   is sticky (not fixed) so it stays put while the page itself animates in. */
+.view.pwlib .lbtop { position: sticky; top: 0; z-index: 11; height: calc(var(--top) + 62px); margin-bottom: calc(-62px - var(--top)); pointer-events: none; }
+.view.pwlib .lbmenu { top: calc(var(--top) + 8px); left: 14px; }
+.view.pwlib .lbbar { position: absolute; inset: 0; background: var(--pg); opacity: 0; transition: opacity .2s, box-shadow .2s; }
+.view.pwlib .lbbar b { position: absolute; left: 24px; top: calc(var(--top) + 12px); font: 700 24px/30px Outfit, sans-serif; letter-spacing: .2px; color: var(--xfg); }
+.view.pwlib.lbfold .lbbar { opacity: 1; box-shadow: var(--lbedge); }
+.view.pwlib.lbfold .lbmenu { top: calc(var(--top) + 6px); width: 46px; height: 46px; }
+
+.view.pwlib .lbhead { position: relative; padding: calc(var(--top) + 146px) 22px 0; letter-spacing: .2px; }
+.view.pwlib .lbhead h1 { margin: 0; font: 700 34px/40px Outfit, sans-serif; letter-spacing: -.6px; color: var(--xfg); }
+.view.pwlib .lbhead p { margin: 1px 0 0; font: 400 15px/20px Outfit, sans-serif; color: var(--xmut); }
+
+/* rows that slide sideways (room left under them for the cards' soft shadows) */
+.view.pwlib .lbrow { position: relative; display: flex; align-items: stretch; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 13px 16px 30px; scroll-padding: 0 16px; }
+.view.pwlib .lbrow::-webkit-scrollbar { display: none; }
+.view.pwlib .lbrec { gap: 9px; padding-top: 8px; align-items: flex-start; }
+.view.pwlib .lbh { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; letter-spacing: .2px; }
+.view.pwlib .lbmine + .lbh { margin-top: -19px; }
+.view.pwlib .lbrec + .lbh { margin-top: -13px; }
+.view.pwlib .lbh h2 { margin: 0; font: 700 19px/24px Outfit, sans-serif; color: var(--xfg); }
+.view.pwlib .lbh a { display: inline-flex; align-items: center; gap: 1px; font: 600 14.5px/20px Outfit, sans-serif; color: var(--xacc); }
+.view.pwlib .lbh a svg { width: 16px; height: 16px; }
+.view.pwlib .lbgrid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 16px 0; }
+
+/* a painted card: its scene on top, the name and one line under it (white by day, a jewel glow at night) */
+.lbc { position: relative; display: block; box-sizing: border-box; border-radius: 22px; padding: 6px 6px 11px; background: #fff; box-shadow: 0 8px 20px rgba(20,48,90,.10);
+  color: #22284a; letter-spacing: .2px; -webkit-tap-highlight-color: transparent; }
+.lbc .lbart { display: block; height: 80px; border-radius: 16px; overflow: hidden; }
+.lbc .lbart svg { display: block; width: 100%; height: 100%; }
+.lbc b { display: block; margin: 9px 6px 0; font: 700 16.5px/20px Outfit, sans-serif; color: #22284a; white-space: nowrap; overflow: hidden; }
+.lbc small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 2px 6px 0; font: 400 13px/17px Outfit, sans-serif; color: #5d6680; }
+.lbc.sm { flex: none; width: 140px; }
+.lbc.sm .lbart { height: 72px; }
+.lbc.sm small { display: block; white-space: nowrap; }
+.pwp-dark .lbc b { color: #fff; }
+.pwp-dark .lbc small { color: var(--lbb, #CFC8EA); }
+/* "New list": a dashed card at the end of your lists */
+.view.pwlib .lbnew { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 96px; height: 132px; box-sizing: border-box;
+  border-radius: 22px; border: 2px dashed rgba(var(--pfg-rgb), .25); color: var(--xfg); font: 600 13.5px/17px Outfit, sans-serif; letter-spacing: .2px; -webkit-tap-highlight-color: transparent; }
+.view.pwlib.pwp-dark .lbnew { border-color: rgba(255,255,255,.3); }
+.view.pwlib .lbnew svg { width: 22px; height: 22px; }
+/* a recent search as a little postcard: its picture whole (or a stretch of the hour's sky) and its name */
+.lbp { flex: none; display: block; width: 92px; box-sizing: border-box; border-radius: 18px; padding: 5px 5px 8px; background: var(--xglass);
+  box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 6px 16px var(--xsh2); letter-spacing: .2px; -webkit-tap-highlight-color: transparent; }
+.lbp .lbpi { display: block; width: 100%; height: 61.5px; border-radius: 13px; overflow: hidden; }   /* a card widened for a long word keeps its picture whole, on its own colour */
+.lbp .lbpi img, .lbp .lbpi svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lbp b { display: block; margin: 6px 3px 0; font: 700 14px/18px Outfit, sans-serif; color: var(--xfg); white-space: nowrap; overflow: hidden; }
+
+/* ---- a collection's page (word families too) ------------------------------------------ */
+/* The top: its own painted scene (4:3, never cropped at phone sizes), its lower edge a soft
+   painted wave into the page. Scrolled: a slim bar with a little round copy of the scene. */
+/* Top edge B (13 Dec 2026): the round buttons at the safe area + 44 (--sat: the real safe area; a painted page's
+   --top is 28 px lower, wordpaint.css), the slim bar's row level with them, the scene's sky running up behind the
+   clock (the hero's own sky color) and its shapes fading in just below the strip iOS blurs (.chart's mask). */
+.view.pwcol .ctopbar { position: sticky; top: 0; z-index: 11; height: calc(var(--sat) + 93px); margin-bottom: calc(-93px - var(--sat)); pointer-events: none; }
+.view.pwcol .cslim { position: absolute; inset: 0; display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: calc(var(--sat) + 41px) 70px 0 68px;
+  background: var(--pg); opacity: 0; transition: opacity .2s, box-shadow .2s; }
+.view.pwcol .cmini { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff, 0 3px 10px #0002; }
+.view.pwcol .cmini svg { display: block; width: 100%; height: 100%; }
+.view.pwcol .cslim b { flex: 1; min-width: 0; font: 700 21px/26px Outfit, sans-serif; letter-spacing: .2px; color: var(--xfg); white-space: nowrap; overflow: hidden; }
+.view.pwcol .cback { top: calc(var(--sat) + 44px); left: 14px; width: 46px; height: 46px; }
+.view.pwcol .cdie { position: absolute; top: calc(var(--sat) + 46px); right: 14px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: #E0604A; color: #fff; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .3s cubic-bezier(.34,1.56,.64,1); -webkit-tap-highlight-color: transparent; }
+.view.pwcol.pwp-dark .cdie { background: #FFC24B; color: #2B1B54; }
+.view.pwcol.cfold .cslim { opacity: 1; box-shadow: var(--lbedge); }
+.view.pwcol.cfold:has(.csortw.pin) .cslim { box-shadow: none; }   /* the pinned sort row below carries the soft edge */
+.view.pwcol.cfold .cdie { opacity: 1; transform: none; pointer-events: auto; }
+.view.pwcol.cfold .cback { top: calc(var(--sat) + 46px); left: 14px; width: 42px; height: 42px; background: #fff; box-shadow: 0 3px 10px rgba(20,48,90,.12); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.view.pwcol.cfold.pwp-dark .cback { background: rgba(255,255,255,.12); box-shadow: none; }
+
+.view.pwcol .chero { position: relative; height: calc(var(--top) + var(--appw, min(100vw, 640px)) * .75 - 26px); overflow: hidden; }
+.view.pwcol .chart { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 4 / 3;
+  --fa: calc(var(--sat) + 28px - (var(--top) - 26px)); -webkit-mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 30px)); mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 30px)); }
+.view.pwcol .chart svg { display: block; width: 100%; height: 100%; }
+.view.pwcol .cwave { position: absolute; left: 0; bottom: -1px; width: 100%; height: 40px; fill: var(--pg); }
+
+.view.pwcol .cinfo { position: relative; padding: 6px 22px 0; letter-spacing: .2px; }
+.view.pwcol .clab { font: 700 12px/14px Outfit, sans-serif; letter-spacing: 1.4px; color: var(--xacc); }
+.view.pwcol .cname { margin: 2px 0 0; font: 700 40px/46px Outfit, sans-serif; letter-spacing: -.8px; color: var(--xfg); white-space: nowrap; overflow: hidden; }
+.view.pwcol .ctag { margin: 2px 0 0; font: 400 16px/21px Outfit, sans-serif; color: var(--xmut); }
+.view.pwcol .cbtns { position: relative; display: flex; gap: 10px; padding: 13px 16px 0; letter-spacing: .2px; }
+.view.pwcol .cbtns button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 25px; -webkit-tap-highlight-color: transparent; }
+.view.pwcol .csurp { gap: 9px; background: #E0604A; color: #fff; font: 700 17px Outfit, sans-serif; box-shadow: 0 8px 18px rgba(224,96,74,.3); }
+.view.pwcol .cplay { gap: 8px; background: #fff; color: var(--xfg); font: 600 16px Outfit, sans-serif; box-shadow: 0 4px 12px rgba(var(--pfg-rgb), .1); }
+.view.pwcol .cplay svg { width: 18px; height: 18px; }
+.view.pwcol.pwp-dark .csurp { background: #FFC24B; color: #2B1B54; box-shadow: 0 8px 18px rgba(255,194,75,.25); }
+.view.pwcol.pwp-dark .cplay { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+
+/* Start with these: its words with a memory picture, each picture whole (4:3) */
+.view.pwcol .cst { position: relative; padding: 18px 22px 0; letter-spacing: .2px; }
+.view.pwcol .cst h2, .view.pwcol .call { margin: 0; font: 700 19px/24px Outfit, sans-serif; color: var(--xfg); }
+.view.pwcol .cst p { margin: 1px 0 0; font: 400 14px/18px Outfit, sans-serif; color: var(--xmut); }
+.view.pwcol .cpics { position: relative; display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 5px 16px 26px; }
+.view.pwcol .cpics::-webkit-scrollbar { display: none; }
+.view.pwcol .cpic { flex: none; display: block; width: 140px; box-sizing: border-box; border-radius: 20px; padding: 6px 6px 9px; background: var(--xglass);
+  box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 8px 20px var(--xsh2); letter-spacing: .2px; -webkit-tap-highlight-color: transparent; }
+.view.pwcol .cpim { display: block; width: 100%; height: 96px; border-radius: 15px; overflow: hidden; }
+.view.pwcol .cpim img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.view.pwcol .cpic b { display: block; margin: 7px 4px 0; font: 700 15.5px/19px Outfit, sans-serif; color: var(--xfg); white-space: nowrap; overflow: hidden; }
+.view.pwcol .cpic i { display: block; margin: 0 4px; font: italic 400 12.5px/16px Outfit, sans-serif; }
+
+/* All the words: the My lists cards; the sort row stays pinned under the slim bar */
+.view.pwcol .call { position: relative; margin: 18px 22px 0; letter-spacing: .2px; }
+.view.pwcol .cpics + .call { margin-top: -13px; }
+.view.pwcol .csortw { position: sticky; top: calc(var(--sat) + 93px); z-index: 10; margin-top: 4px; padding: 6px 16px 8px; transition: background .2s, box-shadow .2s; }
+.view.pwcol .csortw.pin { background: var(--pg); box-shadow: var(--lbedge); }
+.view.pwcol .csortw .lsortrow { margin: 0; }
+.view.pwcol .cfill { flex: 1; }
+.view.pwcol .seg { height: 38px; border-radius: 19px; background: var(--xchip); }
+.view.pwcol .seg button { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 16px; white-space: nowrap; }
+.view.pwcol .seg button.on { font-weight: 600; }
+.view.pwcol.pwp-dark .seg button.on { background: rgba(255,255,255,.18); }
+.view.pwcol .seg .die { display: inline-grid; place-items: center; }
+.view.pwcol .lfull { height: 38px; border-radius: 19px; }
+.view.pwcol .clist { position: relative; padding-top: 4px; }
+.view.pwcol .crow2 { padding: 6px 14px; }
+.view.pwcol .lhead { position: relative; top: auto; z-index: 0; background: none; padding: 14px 24px 2px; color: var(--xacc); }
+/* a small gold "Seen" tick on words already opened */
+.cseen { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; align-self: center; padding: 2px 8px 2px 5px; border-radius: 10px; background: #FFC24B33; color: #8a5a00;
+  font: normal 600 11.5px/15px Outfit, sans-serif; letter-spacing: .2px; white-space: nowrap; vertical-align: 2px; }
+.cseen svg { width: 12px; height: 12px; }
+.pwp-dark .cseen { background: #FFC24B2e; color: #FFD36E; }
+
+/* ---- My lists: the ribbon stays put (the user, 13 Dec 2026) --------------------------- */
+/* Scrolled, the title folds into the slim bar as before; the lists row and the sort and Full previews
+   row pin right under it, on the page's colour, with a soft edge once words scroll beneath them. */
+.view.pwl:not(.pwcol) .lchips { position: sticky; top: var(--lsbh, calc(var(--top) + 74px)); z-index: 7; transition: background .2s, box-shadow .2s; }
+.view.pwl:not(.pwcol) .lpage > .lsortrow { position: sticky; top: calc(var(--lsbh, calc(var(--top) + 74px)) + var(--lchh, 52px)); z-index: 6; margin: 0; padding: 6px 18px 4px; transition: background .2s, box-shadow .2s; }
+.view.pwl:not(.pwcol) .lchips.pin, .view.pwl:not(.pwcol) .lsortrow.pin { background: var(--pg); }
+.view.pwl:not(.pwcol) .lchips.edge, .view.pwl:not(.pwcol) .lsortrow.edge { box-shadow: 0 8px 16px -8px rgba(var(--pfg-rgb), .22); }
+.view.pwl.pwp-dark:not(.pwcol) .lchips.edge, .view.pwl.pwp-dark:not(.pwcol) .lsortrow.edge { box-shadow: 0 10px 20px -8px rgba(0,0,0,.55); }
+
+/* An empty list's "Explore today's word": a clear, solid button, day and night (it was very faint at night). */
+.view.pwl .empty2 .eact { background: var(--pfg); color: #fff; box-shadow: 0 6px 16px rgba(var(--pfg-rgb), .22); }
+.view.pwl.pwp-dark .empty2 .eact { background: #FFC24B; color: #2B1B54; box-shadow: 0 6px 18px rgba(255,194,75,.25); }
+
+/* A section's page and Word families, painted the same way: the scene on top, then the section's
+   collections as its bright cards (or the families' search and root cards). */
+.view.pwcol .csec { position: relative; padding: 18px 16px 0; }
+.view.pwcol .ccard, .view.pwcol .famcard { box-shadow: 0 8px 20px rgba(20,48,90,.14); }
+.view.pwcol.pwp-dark .ccard, .view.pwcol.pwp-dark .famcard { box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 24px rgba(0,0,0,.35); }
+.view.pwcol .fsearch { position: relative; margin: 18px 16px 4px; background: var(--xglass); box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 6px 16px var(--xsh2); }
+.view.pwcol .famlist { position: relative; }
+.view.pwcol .famlist .pintro { color: var(--xmut); }
+.view.pwcol .glabel { color: var(--xacc); font-weight: 700; }
+
+/* One line, never cut (the user, 13 Dec 2026): a long word or name keeps its one line and shrinks to fit
+   (Library.fitLine); list names in the lists row are shown whole. */
+.lcard .wrow .w { white-space: nowrap; }
+.view.pwl .lchip .ln { max-width: none; }
+/* (quiz.css's own .srow is a flex row: a word card in a swipe row must still keep to the screen's width) */
+.srow > .sfg { flex: 1 1 0; min-width: 0; }

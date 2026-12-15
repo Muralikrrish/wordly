@@ -1,0 +1,298 @@
+/* ======================================================================
+   Stage 2 — the word page (DetailScreen.kt, Markdown.kt, GlassTray.kt,
+   Stories.kt, MixUps.kt, Families.kt FamilyStrip).
+   ====================================================================== */
+.wp { position: relative; min-height: 100vh; background: var(--bg); }
+/* The next page waits, empty, under the old one while its definition loads: it must not show
+   (its plain background peeked out under a word page scrolled to its end, a dark band behind the
+   bottom bar: user, 13 Dec 2026, after tapping Surprise me). */
+#app > .view:empty { visibility: hidden; }
+
+/* The coloured header stays at the top and folds as the page scrolls: the
+   label and part-of-speech rows close, the word scales to 72%. */
+.wp-head { contain: layout style; position: fixed; top: 0; left: 0; right: 0; z-index: 10; color: #fff; text-align: center;
+  max-width: 640px; margin: 0 auto; will-change: transform, opacity; transform-origin: 50% 50%; }
+.wp-head .in { padding-top: calc(12px + var(--top)); }
+.wp-head .fold { overflow: hidden; }
+.wp-head .fold > div { will-change: transform, opacity; }
+.wp-head .label { height: 20px; font: 600 11px/20px Outfit, sans-serif; letter-spacing: 1.4px; color: rgba(255,255,255,.85); }
+.wp-head .word { display: inline-block; max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; font: 600 34px/40px Outfit, sans-serif; padding: 0 24px; cursor: pointer;
+  will-change: transform; -webkit-user-select: none; user-select: none; }
+.wp-head .pos { height: 30px; padding-top: 3px; font: italic 400 17px Outfit, sans-serif; color: rgba(255,255,255,.9); }
+.wp-head .tail { height: 18px; }
+
+/* The fold without any layout change (word.js, 13 Dec 2026): everything moves by transform and
+   fades by opacity on the page's scroll timeline. The picture sits in .fpi and the sky's scene in
+   .hsi, inside frames that wipe them away from the bottom; .fveil is the page's colour fading in
+   over them as the slim bar takes over. */
+.view.pw .wp-head .f-pic { padding-top: 0; background: none; }
+.view.pw .wp-head .fpi { position: relative; padding-top: calc(var(--top) + 8px);
+  background: linear-gradient(var(--ptop, transparent) 0 calc(var(--top) + 40px), transparent 0); }   /* the gap and round corners above the picture in its own top colour */
+.view.pw .wp-head .hsi { position: absolute; inset: 0; }
+.view.pw .wp-head .fveil { position: absolute; inset: 0; background: var(--pg0); opacity: 0; pointer-events: none; }
+/* The slim bar sits below the iPhone's clock: its top edge on the safe area, never under the status bar.
+   It brings its own background, so the sky's veil stops at the bar's top edge (one veil, never two). */
+.view.pw .wp-head .pw-mini { inset: auto 0 0 0; height: calc(var(--fh1, 128px) - var(--top)); }
+.view.pw .wp-head .hsi .fveil { bottom: calc(var(--fh1, 128px) - var(--top)); }
+/* Under the clock, for a word with a picture: the picture's top colour turns into the bar's as it folds. */
+.view.pw .pw-tveil { position: fixed; z-index: 51; top: 0; left: 0; right: 0; height: var(--top); background: var(--pg0); opacity: 0; pointer-events: none; }
+/* The word in layers (its soft shadow, the word, the word in the bar's ink), one over the other. */
+.wp-head .word .wpop { display: inline-grid; transform-origin: 0 50%; }
+.wp-head .word .wly { grid-area: 1 / 1; }
+.wp-head .word .wly-a { color: transparent; }
+.wp-head .word .wly-a ~ .wly-b, .wp-head .word .wly-c { text-shadow: none; }
+.view.pw .wp-head .word .wly-c { color: var(--ink); opacity: 0; }
+/* A long saying too wide for one line even at 70% (word.js fitWord): two lines, three if need be, only
+   between whole words and evenly balanced. Its row closes (and clips it) as it fades. */
+.view.pw .wp-head.wwrap .word { white-space: normal; overflow-wrap: normal; word-break: normal; text-wrap: balance; }
+.view.pw .wp-head.wwrap .f-word { overflow: hidden; }
+/* Long words A (word.js fitWord): a long word too wide for one line at 70% breaks between its parts, each part
+   that goes on ending in a small carry-on mark (not after its own hyphen). */
+.view.pw .wp-head .word .wbk.on::before { content: ""; display: inline-block; width: .42em; height: .13em; margin-left: .08em;
+  vertical-align: .215em; border-radius: 1px; background: currentColor; }
+.view.pw .wp-head .word .wbk.wh::before { content: none; }
+.view.pw .wp-head .word .wbk.on::after { content: "\A"; white-space: pre; }
+/* The plain word header (a word without a picture; "Plain word header C", the user's pick, 13 Dec 2026): the
+   word rests low, right above the definition, on a calm lake (word.js lakeScene). Its rows keep their heights
+   (and so the fold); only the room that sat under the word now sits above it, for the lake's sky and shore. */
+.view.pw .wp-head.plake .in { display: flex; flex-direction: column; }
+.view.pw .wp-head.plake .in > * { flex: none; }
+.view.pw .wp-head.plake .in > .tail { order: -1; }
+/* The slim bar's title is its own real text for every name (word.js fitBarTitle), never the big word
+   shrunk by a transform; if a saying can't fit the bar's one line, its two balanced lines take the
+   part of speech's place, centred on the round picture beside it. */
+.view.pw .wp-head .pw-mini .mw > b { visibility: visible; text-overflow: clip; }
+.view.pw .wp-head .pw-mini.mt2 .mw { min-height: 42px; justify-content: center; }
+.view.pw .wp-head .pw-mini.mt2 .mw > b { white-space: normal; overflow: visible; overflow-wrap: normal; word-break: normal; text-wrap: balance; }
+.view.pw .wp-head .pw-mini.mt2 .mw > span { display: none; }
+.view.pw .wp-head .word.sing .wly-a .lt { animation-name: wlita; }
+.view.pw .wp-head .word.sing .wly-c .lt { animation-name: wlitc; }
+@keyframes wlita { 0%, 100% { text-shadow: inherit; } 28% { text-shadow: 0 0 0 transparent; } }
+@keyframes wlitc { 0%, 100% { color: inherit; } 28% { color: var(--wlit); } }
+
+.wp-body { padding-bottom: 0; }
+.wp-body .top-space { height: 18px; }
+
+/* The say-it line (Pronounce.kt SayItLine): speaker + PEN-i-tuhns, tap to hear. */
+.sayit { display: inline-flex; align-items: center; gap: 10px; margin: -8px 0 8px max(0px, calc(var(--read-margin) - 10px));
+  padding: 6px 10px; border-radius: 999px; font: 400 calc(var(--read-size) * 0.9) Outfit, sans-serif; letter-spacing: 0.4px;
+  color: rgba(var(--ink-rgb), .7); cursor: pointer; }
+.sayit:active { background: rgba(var(--ink-rgb), .06); }
+.sayit .spk { width: calc(var(--read-size) * 1.08); height: calc(var(--read-size) * 1.08); flex: none; color: var(--acc); }
+.sayit b { font-weight: 600; color: var(--ink); }
+.sayit i { font-style: normal; opacity: .5; }
+/* While the word is said, its two sound waves flow out of the speaker one after the other, for as long
+   as the sound lasts (user, 12 Dec 2026: no repeating pulse that looks like the word playing again). */
+.spk .w1, .spk .w2 { transform-box: fill-box; transform-origin: 0 50%; }
+.sayit.talk .w1, .ph-say.talk .w1 { animation: wflow 1s ease-in-out infinite; }
+.sayit.talk .w2, .ph-say.talk .w2 { animation: wflow 1s ease-in-out .22s infinite; }
+@keyframes wflow { 0%, 100% { opacity: .25; transform: translateX(-1px); } 50% { opacity: 1; transform: translateX(1.2px); } }
+@keyframes sayw { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* Definition text in the reader's font (Literata 17.5 by default). Paragraph
+   gap = size × 0.4; list items 7 dp apart; headings h1–h6 at the app's sizes. */
+.dprose { padding: 0 var(--read-margin); font-family: var(--read-font); font-size: var(--read-size); line-height: var(--read-lh);
+  word-spacing: var(--read-word); letter-spacing: var(--read-letter); color: var(--ink);
+  overflow-wrap: break-word; }   /* a run with no spaces (1,000,000,…, a URL) wraps instead of running off the screen */
+.dprose p, .dprose ul, .dprose ol, .dprose blockquote, .dprose .table, .dprose hr { margin: 0 0 var(--read-para); }
+.dprose > :last-child { margin-bottom: 0; }
+.dprose h1, .dprose h2, .dprose h3, .dprose h4, .dprose h5, .dprose h6 { font-weight: 600; margin: 0 0 var(--read-para); line-height: var(--read-lh); }
+.dprose h1 { font-size: 1.5em; } .dprose h2 { font-size: 1.28em; } .dprose h3 { font-size: 1.13em; }
+.dprose h4 { font-size: 1.04em; } .dprose h5 { font-size: 1em; } .dprose h6 { font-size: .95em; }
+.dprose strong { font-weight: 600; }
+.dprose ul, .dprose ol { padding-left: 18px; }
+.dprose li { margin-bottom: var(--read-para); }
+.dprose li:last-child { margin-bottom: 0; }
+.dprose ul li::marker { font-size: .8em; }
+.dprose blockquote { padding-left: 15px; border-left: 3px solid rgba(var(--ink-rgb),.25); }
+.dprose blockquote p { margin-bottom: 4px; }
+.dprose hr { border: 0; height: 1px; background: rgba(var(--ink-rgb),.14); }
+/* During the line reveal: a bullet / number, a quote's bar and a divider wait for their line (word.js revealLines). */
+.dprose li.rvh::marker { color: transparent; }
+.dprose blockquote.rvh { border-left-color: transparent; }
+.dprose hr.rvh { background: transparent; }
+.dprose .table { overflow-x: auto; }
+.dprose table { border-collapse: collapse; min-width: 100%; font-size: 0.9em; }
+.dprose th, .dprose td { padding: 9px; border: 1px solid rgba(var(--ink-rgb),.14); vertical-align: top; text-align: left; }
+.dprose th { font-weight: 600; }
+.dprose tbody tr:nth-child(odd) td { background: rgba(var(--ink-rgb),.04); }
+.dprose code { font-family: inherit; }
+/* A word in the line reveal: moves as a box, but lays out like plain text
+   (spaces sit outside it); no forced layer, so text renders the same at rest. */
+.rv { display: inline-block; max-width: 100%; }   /* a long unbroken run wraps inside its own box */
+.rvg { white-space: nowrap; }   /* boxes touching across a tag ("it" + ".") stay on one line, as plain text would */
+.rv-line { will-change: transform, opacity; }
+
+/* Story, "Don't mix it up", word family (between the opening and the sections). */
+.after { padding: 0 var(--read-margin); display: flex; flex-direction: column; gap: 12px; }
+.wcard { border-radius: 22px; padding: 16px 18px 18px; background: var(--acc08); border: 1px solid var(--acc22); }
+.wcard .hd { display: flex; align-items: center; gap: 12px; }
+.wcard .disc { width: 36px; height: 36px; border-radius: 50%; background: var(--acc16); display: grid; place-items: center; color: var(--acc); flex: none; }
+.wcard .disc .ico { width: 20px; height: 20px; }
+.wcard .kk { font: 600 11px Outfit, sans-serif; letter-spacing: 1.4px; color: var(--acc); }
+.wcard .story { margin-top: 10px; font: 400 15.5px/22px Outfit, sans-serif; color: var(--ink); }
+.mix .set + .set { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--acc18); }
+.mix .set { padding-top: 8px; }
+.mix .mrow { display: block; padding: 6px 0; border-radius: 12px; }
+.mix .mrow .top { display: flex; align-items: center; gap: 8px; }
+.mix .mrow b { font: 600 17px Outfit, sans-serif; color: var(--ink); }
+.mix .mrow.cur b { color: var(--acc); }
+.mix .mrow i { font: italic 400 13px Outfit, sans-serif; color: var(--muted); }
+.mix .mrow .go { margin-left: auto; font: 400 20px Outfit, sans-serif; color: var(--acc); }
+.mix .mrow .m { font: 400 15px/21px Outfit, sans-serif; color: rgba(var(--ink-rgb),.85); }
+.mix .tip { margin-top: 6px; font: italic 400 14.5px/20px Outfit, sans-serif; color: var(--muted); }
+.fam { padding-bottom: 10px; }
+.fam .root { font: 400 17px Outfit, sans-serif; color: var(--ink); }
+.fam .root b { font-weight: 600; } .fam .root i { color: var(--muted); }
+.fam .blurb { margin-top: 10px; font: 400 14.5px/20px Outfit, sans-serif; color: var(--muted); }
+.fam .sibs { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.fam .sib { padding: 7px 13px; border-radius: 999px; background: var(--bg); border: 1px solid var(--acc30); font: 400 15px Outfit, sans-serif; color: var(--ink); }
+.fam .sib b { color: var(--acc); font-weight: 700; }
+.fam .all { display: inline-block; margin-top: 4px; padding: 10px 0; font: 600 15px Outfit, sans-serif; color: var(--acc); }
+
+/* Inside the word: the word taken apart (insideCard, word.js). */
+.inside { overflow: hidden; }
+.intiles { display: flex; gap: 10px; margin-top: 12px; }
+.intile { flex: 1; min-width: 0; border-radius: 18px; text-align: center; padding: 9px 4px 10px; background: color-mix(in srgb, var(--c) 15%, transparent); border: 1px solid color-mix(in srgb, var(--c) 34%, transparent); }
+.intiles.n1 .intile { flex: 0 1 190px; margin: 0 auto; }
+.intile b { display: block; font: 600 23px/29px Outfit, sans-serif; color: var(--c); overflow-wrap: anywhere; }
+.intiles.n3 b { font-size: 20px; } .intiles.n4 { gap: 7px; } .intiles.n4 b { font-size: 16.5px; line-height: 24px; }
+.intile i { display: block; width: 22px; height: 2.5px; border-radius: 2px; background: var(--c); opacity: .55; margin: 4px auto 5px; }
+.intile span { display: block; font: 400 13.5px/16.5px Outfit, sans-serif; color: var(--ink); text-wrap: balance; }
+.intiles.n4 span { font-size: 12.5px; line-height: 15px; }
+.inlines { display: block; width: calc(100% + 10px); margin: 0 -5px; overflow: visible; }
+.inlines path { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.inword { display: flex; justify-content: center; }
+.inword > div { position: relative; overflow: hidden; min-width: 214px; max-width: 100%; border-radius: 20px; padding: 11px 22px 12px; text-align: center; opacity: 0; transform: scale(.88);
+  /* Design 1, soft tints (user's pick, 12 Dec 2026): a gentle wash of the first and last pieces' colours, the word in ink */
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c1) 22%, var(--pcard, var(--surface, #fff))), color-mix(in srgb, var(--c2) 22%, var(--pcard, var(--surface, #fff))));
+  color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 6px 18px color-mix(in srgb, var(--c1) 14%, transparent); }
+.inword b { display: block; font: 600 23px/29px Outfit, sans-serif; white-space: nowrap; } .inword span { display: block; font: 400 13.5px/17px Outfit, sans-serif; color: var(--muted); margin-top: 1px; text-wrap: balance; }
+.inword b .inp { color: var(--c); }   /* each piece in its own colour, as on its tile */
+.inside .sheen:not(.on)::before { animation: none; transform: translate3d(-100%, -100%, 0) scale(3); }
+.inside.go .inlines path { stroke-dashoffset: 0; transition: stroke-dashoffset .62s cubic-bezier(.4,0,.2,1) .1s; }
+.inside.go .inword > div { opacity: 1; transform: none; transition: opacity .35s ease .3s, transform .6s cubic-bezier(.3,1.5,.5,1) .3s; }
+/* the pieces joining into the word (word.js joinPieces) */
+.inside { position: relative; }
+.inside .inword b .inp { display: inline-block; font: inherit; margin: 0; opacity: 0; }   /* not the subtitle's span style */
+.inside .inword b .inp.in { opacity: 1; animation: inpop .44s cubic-bezier(.3,1.7,.5,1); }
+.inside.still .inword b .inp { opacity: 1; animation: none; }
+@keyframes inpop { 0% { opacity: .4; transform: translateY(-5px) scale(1.22); } 100% { opacity: 1; transform: none; } }
+.inghost { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; z-index: 3; transform-origin: 0 0; will-change: transform; }
+.inside.inmeasure .inword > div { transition: none !important; transform: none !important; }
+.inside.still .inlines path, .inside.still .inword > div { transition: none; }
+@media (prefers-reduced-motion: reduce) { .inside .inlines path, .inside .inword > div { transition: none !important; } }
+.intext { margin-top: 15px; font: 400 15.5px/22.5px Outfit, sans-serif; letter-spacing: .2px; color: rgba(var(--ink-rgb), .88); }
+.intext p { margin: 0; } .intext p + p { margin-top: 9px; }
+.intext strong { font-weight: 600; color: var(--ink); } .intext .pc { font-weight: 600; }
+.inlead { display: flex; align-items: center; gap: 8px; margin: 17px 0 9px; font: 400 14px/18px Outfit, sans-serif; color: rgba(var(--ink-rgb), .82); }
+.inlead b { font-weight: 600; }
+.inpill { flex: none; font: 600 14.5px/19px Outfit, sans-serif; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 34%, transparent); border-radius: 99px; padding: 2px 11px 3px; }
+.inrow { display: flex; gap: 9px; margin: 0 -18px; padding: 0 18px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.inrow::-webkit-scrollbar { display: none; }
+.incard { flex: 0 0 clamp(142px, 47.6%, 190px); scroll-snap-align: start; border-radius: 19px; padding: 13px 13px 14px; color: var(--ink);
+  background: color-mix(in srgb, var(--c) 13%, var(--pcard, var(--surface, #fff))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent); }   /* soft tint, like the tiles above */
+.incard .inw { display: block; font: 400 17.5px/22px Outfit, sans-serif; white-space: nowrap; }   /* one line: the little card grows to fit a long word (user, 13 Dec 2026) */ .incard .inw b { font-weight: 700; color: var(--c); }
+.incard .inm { display: block; margin-top: 6px; font: 400 13.8px/19px Outfit, sans-serif; letter-spacing: .15px; color: var(--muted); }
+.incard .inm u { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--c) 70%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.inall { flex-basis: 118px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center; font: 600 14.5px/19px Outfit, sans-serif; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+.inall .ar { font-size: 19px; }
+
+/* Section cards: a soft tint of the word's colour; tinted deeper when open. */
+.secs { padding: 0 var(--read-margin); }
+.sec2 + .sec2 { margin-top: 10px; }
+.sec2 .shd { display: flex; align-items: stretch; gap: 13px; padding: 14px 12px 14px 14px; border-radius: 18px; cursor: pointer;
+  background: rgba(var(--acc-rgb), calc(.11 + .05 * var(--open, 0))); border: 1px solid rgba(var(--acc-rgb), calc(.16 + .18 * var(--open, 0))); }
+.sec2 .sico { width: 34px; height: 34px; border-radius: 10px; flex: none; align-self: center; display: grid; place-items: center; background: rgba(var(--acc-rgb), .18); color: var(--acc); }
+.sec2 .sico .ico { width: 19px; height: 19px; }
+/* Section titles in the app's own face (Outfit): the card is something to tap, the text under it is what you read. */
+.sec2 .title { flex: 1; align-self: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: calc(var(--read-title) * 0.97); line-height: 1.25; color: var(--ink); }
+.sec2 .chev { width: 32px; height: 32px; border-radius: 50%; align-self: center; flex: none; display: grid; place-items: center;
+  background: rgba(var(--acc-rgb), calc(.16 + .14 * var(--open, 0))); color: var(--acc); }
+.sec2 .chev svg { width: 22px; height: 22px; transform: rotate(calc(180deg * var(--open, 0))); }
+/* The section's text lines up with the text outside the cards (the card row already sits inside the reading margin). */
+.sec2 .body { overflow: hidden; height: 0; margin: 0 calc(-1 * var(--read-margin)); }
+.sec2 .body .dprose { padding-top: 16px; padding-bottom: 14px; }
+
+/* The quiet close: ── • ── and "Surprise me". */
+.dfoot { padding-top: 44px; text-align: center; }
+.dfoot .orn { display: inline-flex; align-items: center; }
+.dfoot .orn i { width: 36px; height: 1px; background: rgba(var(--acc-rgb), .35); }
+.dfoot .orn b { width: 5px; height: 5px; border-radius: 50%; margin: 0 10px; background: rgba(var(--acc-rgb), .7); }
+.dfoot .holder { position: relative; display: inline-block; margin-top: 24px; }
+.dfoot .sring { position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgba(var(--acc-rgb), .8); opacity: 0; pointer-events: none; }
+.dfoot .pill { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; cursor: pointer;
+  background: rgba(var(--acc-rgb), .13); border: 1px solid rgba(var(--acc-rgb), .30); font: 500 17px Outfit, sans-serif; color: var(--ink); }
+.dfoot .pill .ico { width: 20px; height: 20px; color: var(--acc); }
+/* On the painted word page: the painted pages' warm button with a die (as on the approved collection
+   page, 13 Dec 2026): coral by day, gold by night; its ring ripples out in the same colour. */
+.view.pw .dfoot .pill { gap: 9px; height: 50px; padding: 0 28px; border: 0; border-radius: 25px; letter-spacing: .2px;
+  background: #E0604A; color: #fff; font: 700 17px Outfit, sans-serif; box-shadow: 0 8px 18px rgba(224,96,74,.3); -webkit-tap-highlight-color: transparent; }
+.view.pw .dfoot .pill .ico { display: grid; color: inherit; }
+.view.pw .dfoot .pill .ico svg { width: 20px; height: 20px; }
+.view.pw .dfoot .sring { border-radius: 25px; border-color: rgba(224,96,74,.85); }
+.view.pw:not(.pw-lt) .dfoot .pill { background: #FFC24B; color: #2B1B54; box-shadow: 0 8px 18px rgba(255,194,75,.25); }
+.view.pw:not(.pw-lt) .dfoot .sring { border-color: rgba(255,194,75,.85); }
+.wp-clear { height: 140px; }
+
+/* The floating glass tray. */
+.tray2 { position: fixed; left: 50%; bottom: calc(16px + var(--bottom)); z-index: 20; transform: translateX(-50%);
+  transition: transform .42s cubic-bezier(.2,.9,.3,1), opacity .3s; }
+/* Out of the way while reading down; back when scrolling up or at the ends. */
+.tray2.away { transform: translate(-50%, 120px); opacity: .6; }
+.tray2 .glass { display: flex; gap: 4px; padding: 5px 8px; border-radius: 999px;
+  background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);
+  border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-rim), 0 10px 28px rgba(0,0,0,var(--glass-shadow)); }
+/* The header's pronunciation row: the say-it pill and the info button. */
+.wp-head .hpron { display: flex; justify-content: center; align-items: center; gap: 8px; padding-top: 6px; }
+.wp-head .hpron .sayit { margin: 0; }
+.wp-head .hinfo { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; }
+.wp-head .hinfo:active { background: rgba(255,255,255,.24); }
+.tray2 .slot { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: var(--tray-ink); cursor: pointer; position: relative; }
+.tray2 .slot svg { display: block; }
+.tray2 .fx { position: absolute; left: -60px; right: -60px; top: -60px; bottom: -60px; pointer-events: none; }
+.tray2 .aa { display: flex; align-items: flex-end; font-family: Outfit, sans-serif; font-weight: 600; }
+.tray2 .aa .A { font-size: 20px; line-height: 20px; transform-origin: 50% 100%; display: inline-block; }
+.tray2 .aa .a { font-size: 15px; line-height: 15px; margin-left: 1px; display: inline-block; }
+.tray2 .slot b { display: none; }
+/* On the painted word page the tray is the same liquid glass as Home's bar, icons only (no
+   names: they made it big while reading; user, 12 Dec 2026). */
+.view.pw .tray2 { bottom: var(--dockb); }
+.view.pw .tray2 .glass { width: auto; height: calc(var(--u) * 54); box-sizing: border-box; padding: 0 calc(var(--u) * 6); gap: calc(var(--u) * 4);
+  justify-content: center; align-items: center; border: 0; border-radius: calc(var(--u) * 27);
+  background: linear-gradient(165deg, var(--g1), var(--g2));
+  -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr)); backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr));
+  box-shadow: inset 0 1px 1px var(--ghi), inset 0 -1px 1px var(--glo), inset 1px 0 1px var(--gside), inset -1px 0 1px var(--gside),
+    0 0 0 0.75px var(--grim), 0 calc(var(--u) * 10) calc(var(--u) * 28) var(--pdocksh); }
+.view.pw .tray2 .slot { width: calc(var(--u) * 54); height: calc(var(--u) * 44);   /* icons only, the bar hugs its four buttons: it stays small while reading (user, 12 Dec 2026) */
+  flex: none; border-radius: calc(var(--u) * 27);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
+.view.pw .tray2 .slot > svg, .view.pw .tray2 .slot > span { flex: none; }
+.view.pw .tray2 .slot b { display: none; font: 600 calc(var(--u) * 10.5)/1 Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.1); color: var(--tray-ink); }
+.savednote { position: fixed; left: 50%; bottom: calc(96px + var(--bottom)); z-index: 21; transform: translateX(-50%);
+  display: flex; align-items: center; padding: 0 6px 0 20px; border-radius: 999px; background: var(--surface);
+  border: 1px solid rgba(var(--ink-rgb),.10); box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: nowrap; }
+.savednote span { font: 400 15px Outfit, sans-serif; color: var(--ink); margin-right: 6px; }
+.savednote a { font: 600 15px Outfit, sans-serif; color: var(--accent); padding: 13px 12px; }
+
+/* ---- a definition on its way (see loadingBody in word.js) ---- */
+.dload { opacity: 0; overflow-x: clip; animation: dl-in .32s ease-out .25s forwards; text-align: center; }
+@keyframes dl-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.dload .dltiles { --gap: 6px; display: flex; flex-flow: row nowrap; justify-content: center; gap: var(--gap); padding: 18px 20px; container-type: inline-size; }
+.dload .dltiles i { width: min(38px, calc((100cqw - 40px) / var(--n) - 6px)); aspect-ratio: 1; font-style: normal; animation: dl-jumble 4.2s linear infinite; }
+.dload .dltiles b { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 28%; background: rgba(var(--acc-rgb), .15); color: var(--acc); font: 600 min(19px, calc((100cqw - 40px) / var(--n) * .5)) Outfit, sans-serif; animation: dl-hop 4.2s linear infinite backwards; }
+@keyframes dl-hop { 0%, 16%, 100% { transform: none; animation-timing-function: ease-out; } 8% { transform: translateY(-11px); animation-timing-function: ease-in; } }
+@keyframes dl-jumble {
+  0%, 42% { transform: none; animation-timing-function: ease-in; }
+  49% { transform: translate(calc(var(--k) * 50% + var(--k) * 3px), var(--lift)) rotate(var(--tilt)); animation-timing-function: ease-out; }
+  56%, 72% { transform: translate(calc(var(--k) * 100% + var(--k) * 6px), 0); animation-timing-function: ease-in; }
+  80% { transform: translate(calc(var(--k) * 50% + var(--k) * 3px), var(--lift)) rotate(var(--tilt)); animation-timing-function: ease-out; }
+  88%, 100% { transform: none; }
+}
+.dload .fact { min-height: 78px; margin: 18px 34px 22px; font: 400 15.5px/22px Outfit, sans-serif; color: var(--muted); }
+.dload .fact small { display: block; margin-bottom: 4px; font: 600 11px/1.4 Outfit, sans-serif; letter-spacing: 1.3px; color: rgb(var(--accent-rgb)); }
+.dload .bars { padding: 0 24px; }
+.dload .bars u { display: block; height: 12px; margin-bottom: 13px; border-radius: 6px; background: linear-gradient(100deg, rgba(128,128,128,.14) 30%, rgba(var(--acc-rgb), .34) 50%, rgba(128,128,128,.14) 70%) 100% 0 / 300% 100%; animation: dl-glow 1.5s linear infinite; }
+.dload .bars u:nth-child(2) { width: 94%; } .dload .bars u:nth-child(3) { width: 98%; } .dload .bars u:nth-child(4) { width: 90%; } .dload .bars u:nth-child(5) { width: 56%; }
+@keyframes dl-glow { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .dload *, .dload .dltiles i, .dload .dltiles b { animation: none !important; } }

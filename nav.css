@@ -1,0 +1,89 @@
+/* ---- The way back (nav.js; "Way home A: Back and Home, side by side": the user's pick, 13 Dec 2026) ----
+   A word page's dock is six buttons: Back · Home · Game · Font · Save · Share. Back is always first: a
+   back arrow on a soft pill of the hour's accent (the same pill as before), with the name of the place
+   it leads to under it ("Back" when that is Home). Home is always right beside it. The six slots are
+   60 units wide (64 on Home's own five-button bar) with 6 units at each end, so all six fit the 384 px
+   phones; a long name may widen Back's slot into the room the others leave (nav.js fit). */
+.dock5.snap.wd6 { padding-left: calc(var(--u) * 6); padding-right: calc(var(--u) * 6); }
+.dock5.wd6 > a { width: calc(var(--u) * 60); flex: none; }
+.dock5.wd6 > a.back { width: var(--nbw, calc(var(--u) * 60)); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* (the pill is a span: the dock's badge style for an <i> would cut it to 17 units and drop the arrow low;
+   its 25 units stand 1.5 above and below the 22-unit icons, so the names still line up) */
+.dock5 a.back .nbi { position: relative; display: grid; place-items: center; width: calc(var(--u) * 40); height: calc(var(--u) * 25);
+  margin: calc(var(--u) * -1.5) 0; flex: none; }
+.dock5 a.back .nbi > svg { grid-area: 1 / 1; position: relative; }
+.dock5 a.back .nbp { position: absolute; inset: 0; display: block; border-radius: calc(var(--u) * 12.5); background: color-mix(in srgb, var(--gacc, #FFC24B) 24%, transparent); }
+.dock5 a.back .nbt { display: grid; justify-items: center; align-items: start; height: calc(var(--u) * 10.5); }
+.dock5 a.back .nbl { white-space: nowrap; }
+/* a long name on two or three lines (nav.js fit): a word breaks only between its parts, with the game
+   tiles' small mark at the end of a line it carries on from */
+.dock5 a.back .nbi, .dock5 a.back .nbt { position: relative; top: calc(var(--nbup, 0px) * -1); }
+.dock5 a.back .nbl.nbml { display: flex; flex-direction: column; align-items: center; line-height: 1.08; text-align: center; }
+.dock5 a.back .nbln { display: block; white-space: nowrap; }
+.dock5 a.back .nbm { position: static; display: inline-block; width: .55em; height: max(1.5px, .16em); margin-left: .12em; border-radius: 1px; background: currentColor; vertical-align: middle; }
+
+/* ---- The side menu wears the colors of the hour (Side menu A: the user's pick, 13 Dec 2026) ----
+   The hour's painted scene on top, its hill meeting the panel in a soft wave, then the same page
+   colors the app uses at that hour: soft peach in the morning, airy and light by day, warm plum with
+   a golden glow at sunset, deep indigo with stars at night. Each icon sits in its own soft colored
+   circle; the open page is a pill in the hour's color (coral, blue, gold or mint), glowing at night.
+   menu.js (dress) sets the colors: --dg0/1/2 the ground, --dink the ink, --dpb/--dpf the pill. */
+.drawer.pwd.hour { color: var(--dink); background: var(--dglow2) left bottom / 100% 300px no-repeat, var(--dglow) left bottom / 100% 300px no-repeat,
+  linear-gradient(var(--dg0) 200px, var(--dg1) 560px, var(--dg2)); }
+.drawer.pwd.hour .dstars { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+.drawer.pwd.hour .dhead, .drawer.pwd.hour .ditem, .drawer.pwd.hour .ddiv { position: relative; z-index: 1; }
+.drawer.pwd.hour .dwp { color: var(--dink); }
+.drawer.pwd.hour .dname small { color: var(--dsub); }
+.drawer.pwd.hour .ditem { padding: 0 12px 0 7px; gap: 13px; border-radius: 22px; color: var(--dink); }
+.drawer.pwd.hour .ditem .dic { flex: none; width: 32px; height: 32px; border-radius: 50%; place-items: center; }
+.drawer.pwd.hour .ditem .dic svg { width: 21px; height: 21px; }
+.drawer.pwd.hour.hl .ditem .dic { background: color-mix(in srgb, var(--mc) 30%, transparent); color: color-mix(in srgb, var(--mc) 50%, #2A1840); }
+.drawer.pwd.hour.hd .ditem .dic { background: color-mix(in srgb, var(--mc) 16%, transparent); color: var(--mc); box-shadow: 0 0 14px color-mix(in srgb, var(--mc) 22%, transparent); }
+.drawer.pwd.hour .ditem.on { background: var(--dpb); color: var(--dpf); box-shadow: 0 6px 16px color-mix(in srgb, var(--dpb) 35%, transparent); }
+.drawer.pwd.hour.hd .ditem.on { box-shadow: 0 6px 16px color-mix(in srgb, var(--dpb) 45%, transparent), 0 0 22px color-mix(in srgb, var(--dpb) 35%, transparent); }
+.drawer.pwd.hour .ditem.on .dic { background: color-mix(in srgb, var(--dpf) 14%, transparent); color: var(--dpf); box-shadow: none; }
+.drawer.pwd.hour .dbadge { background: var(--dbb); color: var(--dbf); }
+.drawer.pwd.hour .ddiv { background: var(--ddiv); }
+
+/* ---- Touch feedback (motion.js "press feedback"; owner, 13 Dec 2026: "it feels the touch very static") ----
+   motion.js dips whatever is under the finger and springs it back; while it is held it carries the class
+   tp-on, and these draw the rest: a soft tint over cards, rows and big pills (tp-tint, only on elements
+   that are positioned and have no ::after of their own), and a glow under a dock button. Only opacity
+   changes here, so nothing is laid out again. */
+.tp-tint::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none;
+  transition: opacity .24s ease; }
+.tp-tint.tp-on::after { opacity: .09; transition-duration: .06s; }
+.dock5 > a::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--u) * -3) calc(var(--u) * -2); border-radius: calc(var(--u) * 30); pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gacc, #FFC24B) 42%, transparent), color-mix(in srgb, var(--gacc, #FFC24B) 16%, transparent) 70%, transparent);
+  opacity: 0; transition: opacity .32s ease; }
+.dock5 > a.srch::before { inset: calc(var(--u) * -9); border-radius: 50%; }
+.dock5 > a.tp-on::before { opacity: 1; transition-duration: .05s; }
+@media (prefers-reduced-motion: reduce) { .dock5 > a::before, .tp-tint::after { transition: none; } }
+
+/* ---- On a computer (owner, 15 Dec 2026: "has different pages in different sizes and aspect ratio") ----
+   With a mouse, in a window wider than a phone: every page is the same phone-shaped column as Home
+   (402 x --u, so as wide as Home's picture, centred), and all that floats over a page (bars, the dock,
+   sheets, the side menu, popups, notes) keeps to that column. Around it, the same calm backdrop on every
+   page: the hour's deep colour (desk.js sets --desk), with a soft shade along the column's sides. Phones
+   and tablets (touch) never match this, so they are exactly as before. Drag to scroll is in desk.js. */
+@media (hover: hover) and (pointer: fine) and (min-width: 441px) {
+  :root { --col: calc(var(--u) * 402); --gut: max(0px, calc((100vw - var(--col)) / 2)); --appw: var(--col); }
+  /* no scroll bars: a phone has none, and the window's own would shift the column off centre */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+  #app { max-width: var(--col); }
+  html::after { content: ""; position: fixed; z-index: 2147483647; top: 0; bottom: 0; left: var(--gut); width: var(--col); pointer-events: none;
+    box-shadow: 0 0 44px rgba(0, 0, 0, .34), 0 0 0 200vmax var(--desk, #15122F); }
+  #srch, .qplay, .wp-head, .sheet, #srch .xpk .xsheet, .view.pws .xpk .xsheet { max-width: var(--col); }
+  .lkcard { max-width: calc(var(--col) - 24px); }
+  .dock5.snap { left: var(--gut); width: var(--col); }
+  .view.pwr.rvg .rvs.stk .rvbot { left: var(--gut); right: var(--gut); }
+  .dmenu { right: calc(var(--gut) + 12px); }
+  .drawer { left: var(--gut); width: min(360px, var(--col)); }
+  .drawer.pwd { width: min(304px, calc(var(--col) * .84)); }
+  .pover { padding-left: calc(var(--gut) + 30px); padding-right: calc(var(--gut) + 30px); }
+  .qtoast { max-width: calc(var(--col) - 48px); }
+  .lglow { left: var(--gut); right: var(--gut); }
+  html.dskdrag, html.dskdrag * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+}

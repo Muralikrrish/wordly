@@ -1,0 +1,167 @@
+/* Painted world: the home page with the day's memory picture (Dec 2026 design, layout B).
+   One page for every phone: it is laid out for the iPhone 17 (402 wide) and every size
+   below is in --u, one iPhone 17 pixel scaled to this phone's width, so the picture, the
+   words on each line and the six lines of room are the same on every phone. */
+:root { --dockb: max(12px, calc(env(safe-area-inset-bottom) + 2px));
+  /* Fit by width, or by height on a short screen (then the page is a centred column);
+     770.5 = the iPhone 17 page from picture to bottom bar. Below 0.82 the text would get
+     too small, so a very small old phone scrolls instead. */
+  --sat: env(safe-area-inset-top, 0px);   /* the strip under the phone's clock that the page runs behind (0 in a browser tab) */
+  --u: max(0.82px, min(calc(min(100vw, 440px) / 402), calc((100dvh - var(--sat) - var(--dockb)) / 770.5))); }
+@supports not (height: 100dvh) {
+  :root { --u: max(0.82px, min(calc(min(100vw, 440px) / 402), calc((100vh - var(--sat) - var(--dockb)) / 770.5))); } }
+/* The phone's own text size setting never changes Wordly (user's rule, Dec 2026). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
+.pw-feed { isolation: isolate; height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior-y: contain;
+  margin-bottom: calc(-32px - var(--bottom)); scrollbar-width: none; }   /* the page's own bottom padding isn't needed here */
+.pw-feed::-webkit-scrollbar { display: none; }
+/* Each day's poster snaps into place; its rounded, shadowed bottom edge slides over the next one. */
+.ph { position: relative; width: calc(var(--u) * 402); min-height: 100dvh; margin: 0 auto; scroll-snap-align: start; scroll-snap-stop: always;
+  border-radius: 0 0 calc(var(--u) * 40) calc(var(--u) * 40); box-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 40) var(--pshadow, #0006); color: var(--pink, #fff);
+  background: linear-gradient(var(--pg0, #2B1B54) calc(var(--sat) * 1.1 + var(--u) * 300), var(--pg1, #2B1B54) 72%, var(--pg2, #2B1B54)); display: flex; flex-direction: column;
+  padding: calc(var(--sat) + 36px) 0 calc(var(--dockb) + var(--u) * 88);   /* the picture starts below the strip iOS blurs under the clock (Top edge B) */ box-sizing: border-box; }
+/* Spare room (a shorter meaning, a taller phone) is shared out evenly between the parts of
+   the page, a few pixels each, instead of collecting as one gap under the story button. */
+.ph-sp { flex: 1 1 0; max-height: calc(var(--u) * 14); }
+/* Top edge B (owner's pick, 13 Dec 2026): a soft, blurred copy of the day's picture fills the strip under the
+   clock (iOS blurs that strip anyway, so it only ever holds something soft), and the picture, whole, starts
+   just below it, its top edge melting into the copy (the designer's mock-up, dec13/tools/toplooks.py). At
+   night a gentle shade behind the clock keeps the white clock easy to read. */
+.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 36px + 60px); overflow: hidden; z-index: 0; pointer-events: none; }
+.ph-glow i { position: absolute; left: -30px; right: -30px; top: -30px; bottom: -10px; background-size: 100% auto; background-position: center top; filter: blur(18px) saturate(1.1); }
+.ph-glow b { display: none; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 36px); background: linear-gradient(rgba(14,16,48,.62), rgba(14,16,48,.32) 60%, rgba(14,16,48,0)); }
+.phn .ph-glow b { display: block; }
+html.painted-on body::before { background: transparent; }
+.ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3; overflow: hidden; display: block;
+  background: linear-gradient(#3D2A70, #3D2A70) top / 100% calc(100% - 1.5px) no-repeat;   /* (stops 1.5 px short, under the wave, whose lowest dip is 2.8 px up: no faint line at the edge) */
+  -webkit-mask: linear-gradient(transparent, #000 26px); mask: linear-gradient(transparent, #000 26px); }   /* whole, never cut; its top 26 px melt into the soft copy above */
+.ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 0 1.5px 0); }   /* (its last 1.5 px lie under the wave's fill anyway) */
+.ph-pic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: calc(var(--u) * 26); }
+/* The poster's parts sit a little closer together (Top edge B), so the picture's 24 px lower start still leaves
+   the story button clear of the raised Search button (about 15 px on an iPhone 17, 13 on a smaller phone). */
+.ph-cap { display: flex; gap: calc(var(--u) * 10); margin: calc(var(--u) * 2) calc(var(--u) * 24) 0; align-items: flex-start;
+  font: calc(var(--u) * 15)/calc(var(--u) * 20.5) Outfit, sans-serif; color: var(--pmut, #EBD9EE); text-wrap: wrap; }
+.ph-cap::before { content: ""; width: calc(var(--u) * 4); align-self: stretch; border-radius: calc(var(--u) * 3); background: linear-gradient(#FFC24B, #F0765F); flex: none; }
+.ph-cap b { color: var(--pcapb, #FFD36E); font-weight: 600; }
+.ph-wrow { display: flex; align-items: center; gap: calc(var(--u) * 12); margin: calc(var(--u) * 2) calc(var(--u) * 22) 0; }
+/* The day's tear-off calendar page (user's pick, 12 Dec): its top takes the day's picture
+   colour (--pc, the same as the story button), so it changes every day. */
+.ph-leaf { position: relative; flex: none; width: calc(var(--u) * 48); height: calc(var(--u) * 57); border-radius: calc(var(--u) * 8);
+  background: linear-gradient(#FFFBF3, #F4E3C6); color: #2B1B54; display: flex; flex-direction: column; align-items: center; overflow: hidden;
+  transform: rotate(-4deg); box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 14) var(--pleafsh, #0007);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--u) * 3) no-repeat,
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--u) * 6) calc(var(--u) * 3) repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--u) * 3) no-repeat,
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--u) * 6) calc(var(--u) * 3) repeat-x; }
+.ph-leaf b { position: relative; align-self: stretch; text-align: center; background: var(--pc, #F0765F); color: #fff;
+  padding-top: calc(var(--u) * 5); font: 700 calc(var(--u) * 10)/calc(var(--u) * 13) Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.8); }
+.ph-leaf b::before, .ph-leaf b::after { content: ""; position: absolute; top: calc(var(--u) * 2); width: calc(var(--u) * 4); height: calc(var(--u) * 4);
+  border-radius: 50%; background: color-mix(in srgb, var(--pc, #F0765F) 45%, #000); }
+.ph-leaf b::before { left: calc(var(--u) * 10); } .ph-leaf b::after { right: calc(var(--u) * 10); }
+.ph-leaf span { font: 700 calc(var(--u) * 22)/calc(var(--u) * 24) Outfit, sans-serif; margin-top: calc(var(--u) * 1); }
+.ph-leaf i { font: normal 600 calc(var(--u) * 10)/calc(var(--u) * 12) Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.8); color: #7A6A99; }
+.ph-word { flex: 1; min-width: 0; margin: 0; color: var(--pink, #fff); text-decoration: none; display: block;
+  font: 700 calc(var(--u) * 50)/calc(var(--u) * 56) Outfit, sans-serif; letter-spacing: calc(var(--u) * -1.7); white-space: nowrap; overflow: hidden; }
+.ph-row { display: flex; justify-content: space-between; align-items: center; margin: calc(var(--u) * 2) calc(var(--u) * 22) 0; min-height: calc(var(--u) * 40); }
+.ph-say { display: inline-flex; gap: calc(var(--u) * 9); align-items: center; font: calc(var(--u) * 16) Outfit, sans-serif; background: var(--ppill, #ffffff1f);
+  border-radius: calc(var(--u) * 22); padding: calc(var(--u) * 7) calc(var(--u) * 14); color: var(--pink, #fff); border: 0; }
+.ph-say svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); } .ph-say.talk { background: var(--ppill2, #ffffff38); }
+/* While the word is said (painted.js sing), as on the word page: a ring ripples from the speaker, the syllables
+   pop in turn, the word's letters light up one after another (keyframes syl, sylb, sring, wlit in wordpaint.css). */
+.ph-say { position: relative; }
+.ph-say .sp > b, .ph-say .sp > span { display: inline-block; transform-origin: 50% 80%; }
+.ph-say.sing .sp > span { animation: syl var(--sl, 300ms) cubic-bezier(.3,1.5,.4,1) var(--sd, 0ms) both; }
+.ph-say.sing .sp > b { animation: sylb var(--sl, 300ms) cubic-bezier(.3,1.6,.4,1) var(--sd, 0ms) both; }
+.ph-say { isolation: isolate; }
+.ph-say::before { content: ""; position: absolute; z-index: -1; left: calc(var(--u) * 2); top: 50%; width: calc(var(--u) * 42); height: calc(var(--u) * 42); margin-top: calc(var(--u) * -21); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--wlit, #FFD36E) 62%, transparent) 0%, color-mix(in srgb, var(--wlit, #FFD36E) 24%, transparent) 45%, transparent 70%);
+  opacity: 0; transform: scale(.55); transition: opacity .55s ease, transform .55s ease; pointer-events: none; }
+.ph-say.talk::before { opacity: 1; transform: scale(1); transition: opacity .2s ease, transform .5s cubic-bezier(.3,1.5,.5,1); }   /* one soft glow for as long as the word is said */
+.ph-word .lt { transition: none; }
+.ph-word.sing .lt { animation: wlit var(--wl, 400ms) cubic-bezier(.25,.7,.3,1) var(--wd, 0ms) both; }
+.ph-acts { display: flex; gap: calc(var(--u) * 8); }
+.ph-act { width: calc(var(--u) * 40); height: calc(var(--u) * 40); border-radius: 50%; background: var(--ppill, #ffffff1f); display: grid; place-items: center; color: var(--pink, #fff); border: 0; padding: 0; }
+.ph-act svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); } .ph-act.on { color: var(--pheart, #FF8A9E); }
+/* The heart: filled and on a soft pink pill once the word is saved; it pops when you save it and
+   sinks a little when you take it back (painted.js loved() adds the burst and the flight to Saved). */
+.ph-act.heart { position: relative; transition: background-color .25s; }
+.ph-act.heart svg path { fill: transparent; transition: fill .2s; }
+.ph-act.heart.on { background: color-mix(in srgb, var(--pheart, #FF8A9E) 17%, transparent); }
+.ph-act.heart.on svg path { fill: currentColor; }
+.ph-act.heart.pop svg { animation: hpop .55s cubic-bezier(.3,1.6,.5,1); }
+.ph-act.heart.pop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid currentColor; animation: hring .55s ease-out forwards; pointer-events: none; }
+.ph-act.heart.drop svg { animation: hdrop .35s ease; }
+@keyframes hpop { 0% { transform: scale(.55); } 45% { transform: scale(1.32); } 100% { transform: scale(1); } }
+@keyframes hring { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+@keyframes hdrop { 0% { transform: scale(1); } 40% { transform: scale(.78); } 100% { transform: scale(1); } }
+.lovefx { position: fixed; inset: 0; pointer-events: none; z-index: 3000; }   /* above Home's posters (z 500) and the bar */
+.lovefx i { position: absolute; width: 7px; height: 7px; border-radius: 50%; }
+.lovefx b { position: absolute; display: block; line-height: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.18)); }
+@media (prefers-reduced-motion: reduce) { .ph-act.heart.pop svg, .ph-act.heart.pop::after, .ph-act.heart.drop svg { animation: none; } }
+.ph-prev { display: block; margin: calc(var(--u) * 7) calc(var(--u) * 22) 0; color: var(--pink, #fff); text-decoration: none;
+  font: calc(var(--u) * 16)/calc(var(--u) * 22.5) Outfit, sans-serif; }
+/* Long meanings, idea A (14 Dec 2026): painted.js fitPrev adds "snug", then if needed "snug2", on a day that would not fit. */
+.ph.snug .ph-prev { line-height: calc(var(--u) * 21); margin-top: calc(var(--u) * 4); }
+.ph.snug .ph-cap { line-height: calc(var(--u) * 19); }
+.ph.snug .ph-story { margin-top: calc(var(--u) * 6); }
+.ph.snug2 .ph-prev { line-height: calc(var(--u) * 20.5); }
+.ph.snug2 .ph-cap, .ph.snug2 .ph-wrow, .ph.snug2 .ph-row { margin-top: 0; }
+.ph-prev.cut { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }   /* (painted.js fitPrev: only when the poster would not fit) */
+.ph-story { margin: calc(var(--u) * 10) calc(var(--u) * 22) 0; height: calc(var(--u) * 46); border-radius: calc(var(--u) * 24); padding: 0 calc(var(--u) * 16);
+  display: flex; align-items: center; gap: calc(var(--u) * 9); font: 600 calc(var(--u) * 16) Outfit, sans-serif; color: #fff; text-decoration: none; }
+.ph-story .bk { color: #FFE3C2; display: grid; } .ph-story span:nth-child(2) { flex: 1; }
+.ph-story svg { width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
+/* Bottom bar on Home and Explore: Home · Game · Search (raised) · Sky · Saved. Liquid glass
+   (user's pick, 12 Dec 2026): the page shows through, blurred and brightened, with a bright rim;
+   each page's name sits under its icon and the open one is in a brighter drop of glass. */
+.dock5 { position: fixed; left: calc(50% - var(--u) * 187); width: calc(var(--u) * 374); bottom: var(--dockb); height: calc(var(--u) * 64); border-radius: calc(var(--u) * 32);
+  display: flex; align-items: center; justify-content: space-around; z-index: 30; padding: 0 calc(var(--u) * 5); box-sizing: border-box;
+  background: linear-gradient(165deg, var(--g1, rgba(255,255,255,.16)), var(--g2, rgba(255,255,255,.05)));
+  -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92)); backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92));
+  box-shadow: inset 0 1px 1px var(--ghi, rgba(255,255,255,.42)), inset 0 -1px 1px var(--glo, rgba(255,255,255,.12)), inset 1px 0 1px var(--gside, rgba(255,255,255,.14)),
+    inset -1px 0 1px var(--gside, rgba(255,255,255,.14)), 0 0 0 0.75px var(--grim, rgba(255,255,255,.14)), 0 calc(var(--u) * 10) calc(var(--u) * 28) var(--pdocksh, #0006); }
+.dock5 a { position: relative; width: calc(var(--u) * 64); height: calc(var(--u) * 54); border-radius: calc(var(--u) * 27); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: calc(var(--u) * 2); color: var(--pdockink, #fff); text-decoration: none; }
+.dock5 a svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); flex: none; }
+.dock5 a b { font: 600 calc(var(--u) * 10.5)/1 Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.1); }
+.dock5 a.on { background: var(--gon, rgba(255,255,255,.20)); color: var(--gacc, #FFC24B);
+  box-shadow: inset 0 1px 1px var(--ghi, rgba(255,255,255,.42)), 0 calc(var(--u) * 2) calc(var(--u) * 8) var(--gsh2, rgba(0,0,0,.25)); }
+.dock5 a i { position: absolute; right: calc(var(--u) * 10); top: calc(var(--u) * 3); min-width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: calc(var(--u) * 9);
+  background: #FFC24B; color: #2B1B54; font: normal 700 calc(var(--u) * 11)/calc(var(--u) * 17) Outfit, sans-serif; text-align: center;
+  padding: 0 calc(var(--u) * 4); box-sizing: border-box; }
+.dock5 a.srch { flex: none; width: calc(var(--u) * 58); height: calc(var(--u) * 58); border-radius: 50%; background: #FFF3E2; color: #2B1B54; margin-top: calc(var(--u) * -26);
+  box-shadow: 0 6px 16px #0005; }
+.dock5 a.srch svg { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
+.dock5 a.srch.on { box-shadow: 0 0 0 3px #FFC24B, 0 6px 16px #0005; }
+.explore-pad { height: calc(var(--dockb) + var(--u) * 84); }
+.ph-more { position: absolute; left: 50%; bottom: calc(var(--dockb) + var(--u) * 12); transform: translateX(-50%); display: grid; align-items: center; background: #fff; color: #2B1B54; border-radius: calc(var(--u) * 30); padding: calc(var(--u) * 10) calc(var(--u) * 20);
+  font: 600 calc(var(--u) * 16) Outfit, sans-serif; white-space: nowrap; box-shadow: 0 8px 20px #0005; pointer-events: none; }
+.ph-more svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+/* both wordings sit in the same place; the one for the way you're swiping shows */
+.ph-more > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); transition: opacity .18s; }
+.ph-more { opacity: 0; transition: opacity .15s; }   /* behind the glass bar: shown only while the pages move */
+.pw-feed.moving .ph-more, .pw-feed.peek .ph-more { opacity: 1; }
+.ph-more .bk, .pw-feed.back .ph-more .fw { opacity: 0; }
+.pw-feed.back .ph-more .bk { opacity: 1; }
+/* Swipe hint B (user's pick, 12 Dec 2026): a tab at the top left of every poster after today's, "Yesterday · word" in
+   that poster's own colour; it shows above the bar when today's poster lifts or moves. Nothing white behind the glass. */
+.ph-tab { position: absolute; z-index: 3; left: calc(var(--u) * 16); top: calc(var(--u) * 12); display: flex; align-items: center; gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 9) calc(var(--u) * 18); border-radius: calc(var(--u) * 24); font: 600 calc(var(--u) * 15)/1 Outfit, sans-serif; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: none; }
+.ph-tab svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); flex: none; }
+/* Once its poster has settled at the top, the tab would sit in the strip iOS blurs under the clock: it fades away
+   (painted.js marks the poster .rest), and comes back as soon as the posters move again (Top edge B). */
+.ph-tab { transition: opacity .3s ease; }
+.ph.rest .ph-tab { opacity: 0; }
+.ph-tab b { font-weight: 700; }
+/* The side menu's button (Home menu D, 14 Dec 2026): in the picture's top left corner, 8 px below where the
+   picture starts (wholly below the strip the iPhone blurs), the bottom bar's glass made a little thicker. */
+.pwmenu { position: fixed; z-index: 40; top: calc(var(--sat) + 44px); left: max(16px, calc(50% - var(--u) * 201 + 16px));
+  width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; color: var(--pdockink, #fff);
+  background: linear-gradient(165deg, var(--pmg1, rgba(24,26,66,.62)), var(--pmg2, rgba(24,26,66,.46)));
+  -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92)); backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92));
+  box-shadow: inset 0 1px 1px var(--ghi, rgba(255,255,255,.42)), inset 0 -1px 1px var(--glo, rgba(255,255,255,.12)), inset 1px 0 1px var(--gside, rgba(255,255,255,.14)),
+    0 8px 20px var(--pdocksh, rgba(0,0,0,.45)), 0 1px 3px var(--gsh2, rgba(0,0,0,.25));
+  -webkit-tap-highlight-color: transparent; }
+.pwmenu svg { width: 22px; height: 22px; }
