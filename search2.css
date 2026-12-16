@@ -8,14 +8,13 @@
    ====================================================================== */
 @font-face { font-family: "Outfit SX"; src: url(fonts/outfit_italic.ttf); font-style: italic; font-weight: 400; font-display: swap; }
 
-/* Top edge B (owner's pick, 13 Dec 2026): iOS 26 blurs a strip at the top of a Home Screen app, to about the
-   safe area + 30 px. Inside the layer --top is the safe area + 28, as on every painted page (wordpaint.css), so
-   the bar (now at top + 46) and everything under it start below that strip; the hour's sky runs up behind the
-   clock and its hills, sun and balloon fade in just below it (search.js drawBand). */
-#srch { --top: calc(var(--sat, env(safe-area-inset-top)) + 28px); }
+/* The small strip under the clock (owner, 16 Dec 2026, as on Home and every painted page; it replaced Top edge B,
+   which kept the layer 28 px lower): the bar at top + 18 and everything under it start right under the strip;
+   the hour's sky runs up behind the clock and its hills, sun and balloon melt in just under it (search.js drawBand). */
+#srch { --top: var(--sat, env(safe-area-inset-top)); }
 html.sx-on body::before { opacity: 0 !important; }   /* no solid strip over the sky while Search is open */
-#srch::after { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 6; height: calc(var(--sat, env(safe-area-inset-top)) + 42px); pointer-events: none;
-  background: linear-gradient(var(--sxg0, #DCEDFF) calc(var(--sat, env(safe-area-inset-top)) + 36px), transparent); opacity: 0; transition: opacity .25s; }
+#srch::after { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 6; height: calc(var(--sat, env(safe-area-inset-top)) + 14px); pointer-events: none;
+  background: linear-gradient(var(--sxg0, #DCEDFF) calc(var(--sat, env(safe-area-inset-top)) + 8px), transparent); opacity: 0; transition: opacity .25s; }
 #srch.sx-up::after { opacity: 1; }
 #srch { position: fixed; top: 0; bottom: 0; left: 0; right: 0; z-index: 40; max-width: 640px; margin: 0 auto; min-height: 0; overflow: hidden;
   background: linear-gradient(var(--sxg0, #DCEDFF) 0, var(--sxg0, #DCEDFF) calc(var(--top) + 230px), var(--sxg1, #E2EAF8) calc(var(--top) + 540px), var(--sxg2, #F3EADF) 100%);
@@ -28,12 +27,12 @@ html.sx-on, html.sx-on body { overflow: hidden; }
 /* the page scrolls inside the layer; the bar stays put on the sky */
 #srch .sx-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
 #srch .sx-scroll::-webkit-scrollbar { display: none; }
-/* the hour's painted sky, running up behind the clock (Top edge B): a plain copy of the sky, and over it the
-   scene, fading in just below the strip iOS blurs (the mask stays put while the scene slides between states) */
+/* the hour's painted sky, running up behind the clock: a plain copy of the sky, and over it the scene, melting in
+   just under the strip (the mask stays put while the scene slides between states) */
 #srch .sx-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
 #srch .sx-band svg { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; transition: transform .36s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
-#srch .sx-sc { position: absolute; inset: 0; --fa: calc(var(--sat, env(safe-area-inset-top)) + 28px + var(--sy, 0px));   /* (--sy: how far the page has scrolled, search.js: the fade stays under the clock) */
-  -webkit-mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 30px)); mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 30px)); }
+#srch .sx-sc { position: absolute; inset: 0; --fa: calc(var(--sat, env(safe-area-inset-top)) + 8px + var(--sy, 0px));   /* (--sy: how far the page has scrolled, search.js: the fade stays under the clock) */
+  -webkit-mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 10px)); mask: linear-gradient(transparent var(--fa), #000 calc(var(--fa) + 10px)); }
 #srch .sx-bln { transition: opacity .3s ease; }
 #srch.sx-typing .sx-bln { opacity: 0; }
 /* where the words start under the sky, per state (the mock-up's places) */
@@ -178,7 +177,7 @@ html.sx-on, html.sx-on body { overflow: hidden; }
 /* ---- the big card (shared with the old search postcards; kept here so the screen stands on its own) ---- */
 #srch .xpk .xdim { position: fixed; inset: 0; z-index: 60; opacity: 0; background: var(--xdim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); touch-action: none; }
 #srch .xpk .xsheet { position: fixed; left: 0; right: 0; bottom: -40px; z-index: 61; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column;
-  max-height: calc(100dvh - var(--sat, env(safe-area-inset-top)) - 36px + 40px); background: var(--xcard); border-radius: 34px 34px 0 0; padding: 10px 0 calc(var(--bottom, 0px) + 54px);   /* (at its tallest, its top at top + 36: Top edge B) */
+  max-height: calc(100dvh - var(--sat, env(safe-area-inset-top)) - 8px + 40px); background: var(--xcard); border-radius: 34px 34px 0 0; padding: 10px 0 calc(var(--bottom, 0px) + 54px);   /* (at its tallest, its top just under the strip under the clock) */
   box-shadow: 0 -12px 40px #0004; touch-action: none; transform: translateY(110%); will-change: transform; }
 #srch .xpk .xhd { flex: none; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--xhd); }
 #srch .xpk .xart { flex: none; margin: 0 14px; height: 196px; border-radius: 24px; overflow: hidden; }

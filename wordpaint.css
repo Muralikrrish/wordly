@@ -127,26 +127,25 @@ html.pw-word body::before { box-shadow: none; }
 .view.pw .wp-head .hpron.t2 .hinfo { display: none; } .view.pw .wp-head .hpron.t3 .hpos { display: none; }
 
 /* Painted pages (sky.js Sky.paint): the page in its ground colour, text in its ink.
-   Top edge B (owner's pick, 13 Dec 2026): iOS 26 blurs a strip at the top of a Home Screen app, from
-   the screen's edge to about the safe area + 30 px, so nothing crisp may start above top + 36. The
-   hour's sky runs up behind the clock (sky.js: a plain copy of the sky behind the scene, its hills, sun
-   and balloon fading in just below the strip), and everything on a painted page sits 28 px lower than
-   before: inside .view.pwp, --top is the safe area + 28 (sky.js Sky.EDGE), so every bar, title and card
-   placed from --top moves with it. Round buttons sit at top + 44. Scrolled, a page with the sky band keeps
-   its sky behind the clock (its shapes melt away as they rise, sky.js) until its bar folds in its own solid
-   color; a page without one fades in a band of its top color to top + 36 (melting off just below), so
-   nothing crisp passes through the strip and the white clock stays easy to read. */
+   The small strip under the clock (owner, 16 Dec 2026: "the top blur strip on other pages ... are not fixed like
+   you fixed the homepage"): as on Home and the word page, the strip is only the clock's own height and 8 px more,
+   one clean colour, and the page starts right under it. It replaced Top edge B (13 Dec), which kept everything
+   28 px lower and nothing crisp above top + 36. --top is the safe area again on every page; round buttons and
+   the first row sit at top + 16, like Home's menu button. The hour's sky runs up behind the clock (sky.js: a
+   plain copy of the sky behind the scene, whose hills, sun and balloon melt in just under the strip). Scrolled,
+   a page with the sky band keeps its sky behind the clock (its shapes melt away as they rise, sky.js) until its
+   bar folds in its own solid colour; a page without one fades in its top colour under the clock, to top + 8
+   (melting off by top + 14), so no words pass under the clock and the clock stays easy to read. */
 html.pw-s, html.pw-s body { background: var(--pg); }
-html.pw-s body::before { height: calc(var(--top) + 42px); background: linear-gradient(var(--strip) calc(var(--top) + 36px), transparent); opacity: 0; transition: opacity .25s; }   /* beats My lists' old glow (body:has(.lglow)::before) */
+html.pw-s body::before { height: calc(var(--top) + 14px); background: linear-gradient(var(--strip) calc(var(--top) + 8px), transparent); opacity: 0; transition: opacity .25s; }   /* beats My lists' old glow (body:has(.lglow)::before) */
 html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
-.view.pwp { --top: calc(var(--sat) + 28px); }
-.view.pwp .subbar { padding-top: calc(var(--top) + 15px); padding-bottom: 15px; }   /* the back button at top + 44, the bar as tall as before */
+.view.pwp .subbar { padding-top: calc(var(--top) + 15px); padding-bottom: 15px; }   /* the back button at top + 16, as Home's menu button */
 .view.pwp { position: relative; min-height: 100dvh; --ink: var(--pfg); --ink-rgb: var(--pfg-rgb);
   /* the hour's colours all the way down (Design A): top colour under the sky, then middle, then bottom */
   background: linear-gradient(var(--pg) 0 calc(var(--top) + var(--hill) + 10px), var(--pg1, var(--pg)) calc(var(--top) + var(--hill) + 320px), var(--pg2, var(--pg)) calc(var(--top) + var(--hill) + 720px)); }
 .view.pwp-light { --muted: #5a5262; --outline: rgba(var(--pfg-rgb), .14); --surface: #fff; --container: rgba(var(--pfg-rgb), .07); }
 .view.pwp-dark { --muted: #CBB6D6; --outline: #ffffff24; --surface: #ffffff14; --container: #ffffff1c; }
-.view.pwp .pw-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }   /* (the sky runs up behind the clock: Top edge B) */
+.view.pwp .pw-band { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }   /* (the sky runs up behind the clock) */
 .view.pwp .pw-band svg { display: block; width: 100%; height: 100%; }
 
 /* Painted world: search (approved "rest of the app" mock-up, 12 Dec 2026). The search pill
@@ -292,11 +291,10 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
    (frosted at night); the word's picture appears only with the meaning, its caption on a little label. */
 .view.pwr { --rk: var(--pacc, #C2335A); --rw: var(--pfg, #3A2350); --rmu: #5a5262; --rtx: #2c2335; --rcard: #fff; --rline: #d9cbb8; --rbar: #eadfd0; --rfill: #F0765F; --ron: #F0765F; --ronf: #2B1B54; --rof: #7a6f86; --rstop: #8a7f96; }
 .view.pwr.pwp-dark { --rk: var(--pacc, #FFC3D0); --rw: #fff; --rmu: #CBB6D6; --rtx: #EBDDEA; --rcard: rgba(255,255,255,.08); --rline: #ffffff33; --rbar: #ffffff1c; --rfill: #FFC24B; --ron: #FFC24B; --ronf: #2B1B54; --rof: #CBB6D6; --rstop: #CBB6D6; }
-.view.pwr .subbar { background: none; pointer-events: none; position: relative; z-index: 3; }
-.view.pwr .subbar > * { pointer-events: auto; }
-.view.pwr .subbar > .icon-btn[data-back] { width: 42px; height: 42px; margin: 1px; background: #fff; color: #3A2350; box-shadow: 0 4px 12px #0002; }
-.view.pwr.pwp-dark .subbar > .icon-btn[data-back] { background: #ffffff1f; color: #fff; box-shadow: none; }
-.view.pwr .rvs { padding: 0 16px; margin-top: -52px; position: relative; z-index: 2; pointer-events: none; }   /* (level with the back button, which sits 5 px higher in its bar since Top edge B) */
+.view.pwr .rvs { padding: 0 16px; position: relative; z-index: 2; pointer-events: none; }
+/* No back arrow since the bottom bar came (16 Dec 2026, as the Game and the Library): the page starts where the
+   arrow's bar used to end, and the bar's room is kept under the last words and buttons. */
+.view.pwr .rvbody { padding-top: calc(var(--top) + 74px); }
 .view.pwr .rvs > * { pointer-events: auto; }
 .view.pwr .rvhd { display: flex; align-items: center; height: 30px; padding: 0 4px 0 58px; }
 .view.pwr .rvhd b { font: 700 24px/30px Outfit, sans-serif; color: var(--rw); }
@@ -327,7 +325,7 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 .view.pwr .rvbtn { height: 48px; padding: 0 8px; border-radius: 26px; border: 1.5px solid var(--rline); background: none; color: var(--rw); font: 600 16px Outfit, sans-serif; }
 .view.pwr .rvbtn.on { background: var(--ron); border-color: var(--ron); color: var(--ronf); }
 .view.pwr .rvstop { margin: 14px 0 28px; font: 400 14.5px Outfit, sans-serif; color: var(--rstop); }
-.view.pwr .rvdone { padding-top: 90px; }
+.view.pwr .rvdone { padding-top: 90px; padding-bottom: calc(var(--dockb) + var(--u) * 84); }
 .view.pwr .rvtick { background: color-mix(in srgb, var(--ron) 16%, transparent); color: var(--ron); }
 .view.pwr .rvdone h2 { color: var(--rw); } .view.pwr .rvdone p { color: var(--rmu); }
 .view.pwr .rvprog { display: flex; align-items: center; justify-content: center; }   /* a link, so its words sat at the top of the 48 px pill */
@@ -357,8 +355,8 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 .view.pwq .qsky { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
 .view.pwq .qsky svg { display: block; width: 100%; height: 100%; }
 .view.pwq .qround { z-index: 1; }
-.view.pwq .qtop { padding: calc(44px + var(--top)) 18px 0;   /* clear of the iPhone's clock (user, 12 Dec 2026): the round buttons at top + 44, below the strip iOS blurs (Top edge B) */ gap: 10px; justify-content: space-between; }
-.view.pwq .rtop { padding-top: calc(40px + var(--top)); }   /* the results' close button and title, below that strip too */
+.view.pwq .qtop { padding: calc(16px + var(--top)) 18px 0;   /* the round buttons at top + 16, just under the small strip under the clock, as on every page (16 Dec 2026) */ gap: 10px; justify-content: space-between; }
+.view.pwq .rtop { padding-top: calc(12px + var(--top)); }   /* the results' close button and title, level with them */
 .view.pwq .qtop .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: #ffffff22; color: #fff; flex: none; }
 .view.pwq .qtop .icon-btn svg { width: 20px; height: 20px; }
 .view.pwq .qmid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -461,7 +459,7 @@ html.pw-q body::before { background: transparent; }
 /* Review, Design A: the card stack (user's pick, 12 Dec 2026). The card sits in the middle of the page with the words
    still to come peeking out under it; the buttons sit at the bottom where the thumb is; the picture is shown whole and
    its caption sits under it (nothing on the painting). */
-.view.pwr .rvs.stk { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100dvh - var(--top) - 22px); }   /* (to the screen's foot: the list starts at top + 22 since Top edge B) */
+.view.pwr .rvs.stk { display: flex; flex-direction: column; box-sizing: border-box; min-height: calc(100dvh - var(--top) - 22px); }   /* (to the screen's foot) */
 .view.pwr .rvs.stk .rvstage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 18px 0 26px; }
 .view.pwr .rvs.stk .rvcw { position: relative; z-index: 0; }
 .view.pwr .rvs.stk .rvcard { margin: 0; position: relative; z-index: 1; padding-bottom: 22px; box-shadow: 0 14px 34px #3a23501f; }
@@ -549,13 +547,12 @@ html.pw-q body::before { background: transparent; }
    (review.js gameLook) over the game's deep ground, "Word 2 of 8" with dots and the words you knew,
    a big question, the meaning on a soft deep card, letter tiles with the first letter lit, and the
    answers (red, amber, mint) in Home's glass bar at the bottom. */
-.view.pwr.rvg { background: var(--rvg); min-height: 100dvh; --rw: #fff; --rmu: #CFC8EA; --rtx: #E4DDF7; --rk: #7BE0C3; --rof: #B9C1F5; --rstop: #B9C1F5; }
+/* (white-space: the word page's line reveal has a class .rvg of its own, word.css, which kept the meaning on one cut line) */
+.view.pwr.rvg { white-space: normal; background: var(--rvg); min-height: 100dvh; --rw: #fff; --rmu: #CFC8EA; --rtx: #E4DDF7; --rk: #7BE0C3; --rof: #B9C1F5; --rstop: #B9C1F5; }
 .view.pwr.rvg > .rvsky { position: absolute; left: 0; right: 0; top: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .view.pwr.rvg > .rvsky svg { display: block; width: 100%; height: 100%; }
-.view.pwr.rvg .subbar { padding-top: calc(15px + var(--top)); padding-bottom: 10px; }   /* the row sits where the Game's does (top + 44: Top edge B) */
-.view.pwr.rvg .subbar > .icon-btn[data-back] { background: #ffffff22; color: #fff; box-shadow: none; }
+.view.pwr.rvg .rvbody { padding-top: calc(var(--top) + 16px); }
 .view.pwr.rvg .rvhd, .view.pwr.rvg .rvbar, .view.pwr.rvg .rvs.stk .rvcw::before, .view.pwr.rvg .rvs.stk .rvcw::after { display: none; }
-.view.pwr.rvg .rvs { margin-top: -53px; }   /* the row level with the back button */
 .view.pwr.rvg .rvtop { display: flex; align-items: center; justify-content: space-between; height: 44px; }
 .view.pwr.rvg .rvsp { width: 44px; flex: none; }
 .view.pwr.rvg .rvmid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -569,7 +566,7 @@ html.pw-q body::before { background: transparent; }
 .view.pwr.rvg .rvt { margin-top: 3px; padding-left: 10px; font: 700 27px/33px Outfit, sans-serif; color: #fff; text-shadow: 0 2px 12px #000a; }
 .view.pwr.rvg.rvg-light .rvk { color: #1F7A68; text-shadow: 0 1px 8px #fff9; }
 .view.pwr.rvg.rvg-light .rvt { color: var(--rvfg); text-shadow: 0 1px 12px #fff9; }
-.view.pwr.rvg .rvs.stk { min-height: 0; padding-bottom: calc(150px + var(--bottom)); }
+.view.pwr.rvg .rvs.stk { min-height: 0; padding-bottom: calc(144px + var(--dockb) + var(--u) * 86); }
 .view.pwr.rvg .rvs.stk .rvstage { flex: none; display: block; padding: 0; margin-top: 92px; }
 .view.pwr.rvg .rvs.stk .rvcard { background: var(--rcard); box-shadow: inset 0 0 0 1px #ffffff1a; border-radius: 24px; color: #fff; }
 .view.pwr.rvg .rvs.stk .rvcard.clue { min-height: 0; }
@@ -583,7 +580,9 @@ html.pw-q body::before { background: transparent; }
 .view.pwr.rvg .rvtiles i { width: var(--tw); height: calc(var(--tw) * 1.2); border-radius: 8px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff38; display: grid; place-items: center; font: 700 19px Outfit, sans-serif; font-style: normal; color: #fff; }
 .view.pwr.rvg .rvtiles i.on { background: #7BE0C3; box-shadow: 0 2px 0 #0005; color: var(--rvg); }
 .view.pwr.rvg .rvth { margin-top: 14px; text-align: center; font: 400 14px/19px Outfit, sans-serif; color: #B9C1F5; }
-.view.pwr.rvg .rvs.stk .rvbot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px 16px calc(6px + var(--bottom));
+/* (the answers' glass runs on down behind the bottom bar, which floats in it as on every page with the bar; the
+   answers end clear of the raised Search button) */
+.view.pwr.rvg .rvs.stk .rvbot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px 16px calc(var(--dockb) + var(--u) * 86);
   background: linear-gradient(165deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(.9); backdrop-filter: blur(16px) saturate(180%) brightness(.9);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.42), inset 0 -1px 1px rgba(255,255,255,.10), 0 -6px 22px rgba(0,0,0,.28); }
 .view.pwr.rvg .rvs.stk .rvbot .rvrow { gap: 10px; }
@@ -599,7 +598,6 @@ html.pw-q body::before { background: transparent; }
    deep look above. The heading row and the question over the sky take the hour's ink over the sky. */
 .view.pwr.rvg.pwp-light { background: linear-gradient(var(--rvg) 0 calc(var(--rvy, 300px) + 10px), var(--pg1, var(--rvg)) calc(var(--rvy, 300px) + 320px), var(--pg2, var(--rvg)) calc(var(--rvy, 300px) + 720px));
   --rw: var(--pfg); --rmu: var(--rvmu); --rtx: var(--pfg); --rk: var(--rvacc); --rof: var(--rvmu); --rstop: var(--rvmu); }
-.view.pwr.rvg.pwp-light .subbar > .icon-btn[data-back] { background: var(--psb); color: var(--psf); box-shadow: 0 4px 12px #0002; }   /* (as My lists and Settings) */
 .view.pwr.rvg.rvg-light .rvmid b { color: var(--rvfg); text-shadow: 0 1px 8px #fff9; }
 .view.pwr.rvg.rvg-light .rvdots i { background: color-mix(in srgb, var(--rvfg) 26%, transparent); }
 .view.pwr.rvg.rvg-light .rvdots i.done, .view.pwr.rvg.rvg-light .rvdots i.now { background: var(--rvfg); }

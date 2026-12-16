@@ -186,6 +186,9 @@ const Review = (() => {
           <button class="rvstop" data-a="stop">Stop reviewing this word</button></div></div>`;
       }
       body.innerHTML = html;
+      // the bar's Review count follows the words graded here
+      const star = view.querySelector(".dock5 a.star");
+      if (star) { const n = dueCount(); let dot = star.querySelector("i"); if (!n) dot?.remove(); else { if (!dot) { dot = document.createElement("i"); star.append(dot); } dot.textContent = n; } }
       // Design A, the card stack (user's pick, 12 Dec 2026): the card in the middle of the page, the
       // words still to come peeking out under it, the buttons at the bottom where the thumb is.
       const stk = body.querySelector(".rvs.stk");
@@ -317,7 +320,9 @@ const Review = (() => {
       if (!view._rvFit) { view._rvFit = true; document.fonts?.ready.then(() => view.isConnected && fit()); addEventListener("resize", () => view.isConnected && view.classList.contains("rvg") && fit()); }
     }
     const painted = typeof Sky !== "undefined";
-    view.innerHTML = Settings.subBar(painted ? "" : "Review") + `<div class="rvbody"></div>`;
+    // The bottom bar, as on the Game and the Library, with Review lit (owner, 16 Dec 2026: "review page is the
+    // only page from the dock which doesn't have the dock"); like them, no back arrow: the bar is the way on.
+    view.innerHTML = (painted ? "" : Settings.subBar("Review")) + `<div class="rvbody"></div>` + (painted ? Painted.dock("star") : "");
     if (painted) Sky.paint(view, 0, "pwr", { band: false });   // the hour's colours (12 Dec 2026; was cream by day, plum at night)
     Settings.wireBack(view);
     const body = view.querySelector(".rvbody");

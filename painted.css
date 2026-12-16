@@ -33,6 +33,12 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
    has its own painting's colour. */
 .ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 8px + 10px); z-index: 0; pointer-events: none;
   background: linear-gradient(var(--ptop1, var(--ptop, #2B1B54)) var(--sat), var(--ptop, #2B1B54) calc(var(--sat) + 8px)); }
+/* The strip stays clean while the posters move (owner, 16 Dec 2026: "I see earlier word text on top of the screen
+   lingering"). Each poster's strip (.ph-lid, the same colours as .ph-glow there, so a poster at rest looks exactly
+   the same) stays under the clock while its own picture and words slide up beneath it, and leaves only with the
+   poster's empty bottom edge; so no word, caption or button ever passes under the clock, where iOS blurs it. */
+.ph-lid { position: sticky; top: 0; z-index: 2; flex: none; height: calc(var(--sat) + 8px); margin-top: calc(-1 * (var(--sat) + 8px)); pointer-events: none;
+  background: linear-gradient(var(--ptop1, var(--ptop, #2B1B54)) var(--sat), var(--ptop, #2B1B54) calc(var(--sat) + 8px)); }
 html.painted-on body::before { background: transparent; }
 .ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3; overflow: hidden; display: block;
   background: linear-gradient(#3D2A70, #3D2A70) top / 100% calc(100% - 1.5px) no-repeat;   /* (stops 1.5 px short, under the wave, whose lowest dip is 2.8 px up: no faint line at the edge) */
@@ -151,10 +157,15 @@ html.painted-on body::before { background: transparent; }
   padding: calc(var(--u) * 9) calc(var(--u) * 18); border-radius: calc(var(--u) * 24); font: 600 calc(var(--u) * 15)/1 Outfit, sans-serif; white-space: nowrap;
   box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: none; }
 .ph-tab svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); flex: none; }
-/* Once its poster has settled at the top, the tab would sit in the strip iOS blurs under the clock: it fades away
-   (painted.js marks the poster .rest), and comes back as soon as the posters move again (Top edge B). */
-.ph-tab { transition: opacity .3s ease; }
-.ph.rest .ph-tab { opacity: 0; }
+/* Near the top the tab would sit in the strip under the clock, where iOS blurs it: it fades by where it is, not by
+   time (it lingered there for half a second after each swipe, 16 Dec 2026): it is gone before it reaches the strip
+   and comes back only once it is below it. Scroll timelines run this off the main thread (Safari 26, Chrome);
+   painted.js fadeTabs does the same fade by hand elsewhere. */
+@supports (animation-timeline: view()) {
+  .ph-tab { animation-name: phtab; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both;
+    animation-timeline: view(block calc(var(--sat) + 48px) 0px); animation-range: exit 0% exit 100%; }
+}
+@keyframes phtab { from { opacity: 1; } to { opacity: 0; } }
 .ph-tab b { font-weight: 700; }
 /* The side menu's button (Home menu D, 14 Dec 2026): in the picture's top left corner, 8 px below where the
    picture starts (wholly below the strip the iPhone blurs), the bottom bar's glass made a little thicker. */

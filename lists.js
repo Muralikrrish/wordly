@@ -116,7 +116,7 @@ const Lists = (() => {
     const fold = () => {
       queued = false;
       if (!view.isConnected || !name) return;
-      const f = name.getBoundingClientRect().bottom < top + 97;   // (the slim bar is the safe area + 93 tall: Top edge B)
+      const f = name.getBoundingClientRect().bottom < top + 69;   // (the slim bar is the safe area + 65 tall)
       if (f !== view.classList.contains("cfold")) {
         view.classList.toggle("cfold", f);
         view.dataset.top = f ? pgTop : skyTop;
@@ -232,7 +232,7 @@ const Lists = (() => {
     };
     // Scrolled: the top folds into the slim bar; the sort row pins under it (sticky) with a soft edge.
     const top = Library.probeTop();
-    wireTop(view, art, night, () => sortw.classList.toggle("pin", sortw.getBoundingClientRect().top <= top + 93.5));
+    wireTop(view, art, night, () => sortw.classList.toggle("pin", sortw.getBoundingClientRect().top <= top + 65.5));
     render(!returning);
   }
 

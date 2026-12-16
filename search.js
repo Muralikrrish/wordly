@@ -611,11 +611,11 @@ const Search = (() => {
   const $ = (s) => L.querySelector(s);
   const input = $("#sxq"), scroller = $(".sx-scroll"), bandEl = $(".sx-band"), body = $(".sx-body");
   const rec = $(".sx-rec"), rid = $(".sx-rid"), cur = $(".sx-cur"), res = $(".sx-res"), dockEl = $(".sx-dock");
-  // Scrolled (Top edge B): the sky's fade stays under the clock (--sy), and once the words reach the strip iOS
-  // blurs, a band of the page's color fades in there, so they never pass through it crisp.
+  // Scrolled: the sky's fade stays under the clock (--sy), and once the words reach the strip under the clock,
+  // the page's color fades in there, so no words pass under the clock.
   scroller.addEventListener("scroll", () => {
     const y = scroller.scrollTop; bandEl.style.setProperty("--sy", Math.max(0, y) + "px");
-    L.classList.toggle("sx-up", body.getBoundingClientRect().top < (S.rt ?? 0) + 44);
+    L.classList.toggle("sx-up", body.getBoundingClientRect().top < (S.rt ?? 0) + 16);
   }, { passive: true });
   const S = { open: false, focused: false, P: null, mode: "down", drawnQ: null, pushed: false, closeWatch: null, scenes: [], recentWords: [] };
   const isSearchHash = () => /^#\/search\/?$/.test(location.hash);
@@ -625,8 +625,8 @@ const Search = (() => {
   // ---- the hour's colours, the sky, the bar --------------------------------------------------
   // Where the painted hill sits (px under the clock strip) and where the page's words start, per state:
   // the mock-up's numbers, 6 px lower because the sky starts under the strip, as on every painted page.
-  // (Top edge B, 13 Dec 2026: inside the layer --top is the safe area + 28, search2.css, as on every
-  // painted page: the bar and everything under it start below the strip iOS blurs under the clock.)
+  // (16 Dec 2026: inside the layer --top is the safe area again, search2.css, as on every painted page: the
+  // bar and everything under it start right under the small strip under the clock.)
   const HILL = { open: 182, down: 174, typing: 82 }, HMAX = 182;
   function topInset(real) {
     const probe = document.createElement("div"); probe.style.cssText = "position:absolute;visibility:hidden;height:var(--top)";
@@ -665,8 +665,8 @@ const Search = (() => {
   // The scene of the hour drawn once for the tallest sky; the states slide it up or down. As in the
   // mock-up: the balloon moves where the page leaves it room (and floats away while typing), the cloud
   // and the big stars under the clock move lower, and at night the moon steps aside for the bar.
-  // Top edge B: a plain copy of the sky runs up behind the clock; the scene over it fades in just below
-  // the strip iOS blurs (.sx-sc's mask, which stays put while the scene slides).
+  // A plain copy of the sky runs up behind the clock; the scene over it melts in just under the strip
+  // (.sx-sc's mask, which stays put while the scene slides).
   const slide = (y) => bandEl.querySelectorAll("svg").forEach((v) => { v.style.transform = `translateY(${y}px)`; });
   function drawBand(P) {
     const W = L.clientWidth || Math.min(innerWidth, 640), s = W / 384, hy = topInset() + HMAX, H = hy + 70;

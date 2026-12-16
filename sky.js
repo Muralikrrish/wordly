@@ -127,12 +127,11 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
   /* hill = how far below the top of the page's content the painted hill sits (the mock-up's
      hill line, y 330, minus its band shift and its 47px status bar). The band covers the
      status bar too, and the scene is scaled to the screen's width exactly like the mock-up. */
-  /* Top edge B (owner's pick, 13 Dec 2026): iOS 26 blurs a strip at the top of a Home Screen app, from the
-     screen's edge to about the safe area + 30 px. The hour's sky runs up behind the clock, so the blur only
-     ever falls on soft sky: a plain copy of the sky lies behind each scene, and the scene's shapes (hills,
-     sun or moon, balloon, stars) fade in below the strip, from top + 28 px to top + 58 px. Painted pages
-     start EDGE px lower than before (wordpaint.css: .view.pwp's --top), so nothing crisp sits above top + 36. */
-  const EDGE = 28, FADE0 = 28, FADE1 = 58;
+  /* The small strip under the clock (owner, 16 Dec 2026, as on Home and the word page; it replaced Top edge B's
+     tall band): the hour's sky runs up behind the clock, a plain copy of the sky lies behind each scene, and
+     the scene's shapes (hills, sun or moon, balloon, stars) melt in just under the strip, from top + 8 px to
+     top + 18 px, as Home's picture does. Painted pages start right at the top again (EDGE 0: no allowance). */
+  const EDGE = 0, FADE0 = 8, FADE1 = 18;
   const topPx = () => { const probe = document.createElement("div"); probe.style.cssText = "position:absolute;visibility:hidden;height:var(--top)";
     document.body.append(probe); const t = probe.offsetHeight; probe.remove(); return t; };
   // The scene `sc` in a box whose top is the screen's top: the plain sky behind it (carried on upward), the
@@ -170,7 +169,7 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
   const game = (P, o = {}) => { const k = o.k ?? 1, n = skyG(P, 250) + sun(P, o.sx ?? 300, o.sy ?? 112, .42) + mt(-50, 250, 190, 92 * k, P.m3, P.m4, P.sn) + mt(210, 250, 220, 110 * k, P.m3, P.m4, P.sn) + hill(232, 8, P.h1, .6);
     return n + [...Array(10)].map((_, i) => pine(8 + i * 42, 236 + rr(-3, 5), rr(18, 32), P.pn)).join("") + hill(252, 8, P.g, 2.2); };
   // Draw `draw(P)` in el so the scene's line `line` lands y px from el's top, scaled to width w.
-  // (These skies sit at the top of the screen: Top edge B, the sky runs up behind the clock and the shapes fade in below it.)
+  // (These skies sit at the top of the screen: the sky runs up behind the clock and the shapes melt in just under its strip.)
   function fillAt(el, P, y, w, draw = scene, line = 330) {
     const s = w / 384, H = y + 14, y0 = line - y / s, top = topPx();
     el.style.height = H + "px";
@@ -179,7 +178,7 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
     finally { room = null; }
   }
   // Where the sparkles may go in el's sky (scene units, y0 = the scene's line at el's top): clear by 8 px of
-  // every button, pill, dot and line of words over it, below the strip iOS blurs under the clock (top + 36 + 4),
+  // every button, pill, dot and line of words over it, below the strip under the clock (top + 8 + 4),
   // and apart from each other. Measured with offsets, so a page still sliding or rising in is measured where it
   // will come to rest.
   function roomFor(el, s, y0, H, top) {
@@ -196,7 +195,7 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
       if (!own) continue;
       boxes.push([(x - ex) / s - pad, y0 + t / s - pad, (x - ex + n.offsetWidth) / s + pad, y0 + (t + n.offsetHeight) / s + pad]);
     }
-    const yTop = y0 + (top + 36 + 4) / s;
+    const yTop = y0 + (top + FADE0 + 4) / s;
     return (x, y, r, h, put) => {
       const ok = (X, Y) => Y - r >= yTop && boxes.every(([l, t, rr, b]) => X + r <= l || X - r >= rr || Y + r <= t || Y - r >= b) && put.every(([a, c]) => Math.hypot(a - X, c - Y) > 40);
       if (ok(x, y)) return [x, y];
@@ -218,7 +217,7 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
     view.dataset.pwk = k; view._pwP = P; if (opt.edit) view._pwEdit = opt.edit;   // edit: the page's own touches to its scene (the Library's balloon…)
     view.classList.add("pwp", "pwp-" + k, dark ? "pwp-dark" : "pwp-light", ...(cls ? [cls] : []));
     const pg = (dark ? opt.dark : opt.light) || P.g;   // a page may keep its own ground (Review: cream by day, plum at night)
-    view.dataset.top = pg;   // the page's color: Safari's bar, and the strip under the clock once the page scrolls (Top edge B)
+    view.dataset.top = pg;   // the page's color: Safari's bar, and the strip under the clock once the page scrolls
     for (const [n, v] of [["--pg", pg], ["--pg1", P.gs[1]], ["--pg2", P.gs[2]], ["--pacc", P.acc], ["--pfg", P.fg], ["--pfg-rgb", rgb(P.fg)], ["--psb", P.sb], ["--psf", P.sf], ["--pob", P.ob], ["--pof", P.of]]) view.style.setProperty(n, v);
     view.style.setProperty("--hill", hill + "px");
     // the bottom bar as on Home: liquid glass

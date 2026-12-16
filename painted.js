@@ -95,7 +95,7 @@ const Painted = (() => {
     const href = `#/word/${entry.id}?c=${seed}${back ? "" : "&w=1"}`, top = strip(p);
     // (.ph-glow: the strip under the clock, in the painting's own top colour)
     return `<section class="ph" style="z-index:${500 - idx};--pc:${p[2]};--ptop:${top[0]};--ptop1:${top[1]}" data-id="${entry.id}" data-back="${back}" data-href="${href}">
-      <div class="ph-glow" aria-hidden="true"></div>
+      <div class="ph-glow" aria-hidden="true"></div><div class="ph-lid" aria-hidden="true"></div>
       <a class="ph-pic" href="${href}"><img src="data/pics/${p[0]}.webp" alt=""${idx > 1 ? ' loading="lazy"' : ""}>${WAVE}</a>
       <div class="ph-cap"><span>${p[1]}</span></div>
       <i class="ph-sp"></i><div class="ph-wrow"><a class="ph-word" href="${href}">${esc(word)}</a>${leaf(back)}</div>
@@ -205,14 +205,29 @@ const Painted = (() => {
     });
     // The swipe pill waits behind the glass bar; it shows only while the pages move, so it is
     // never a blur behind the glass at rest.
-    // A poster settled at the top (.rest) lets its "Yesterday" tab fade away: there it would sit in the strip
-    // iOS blurs under the clock (Top edge B). Any move brings it back.
-    let still = 0, held = false, resting = null;
-    const rest = () => { const t = feed.scrollTop; resting = [...feed.children].find((sec) => Math.abs(sec.offsetTop - t) < 4) || null; resting?.classList.add("rest"); };
-    const settle = () => { clearTimeout(still); still = setTimeout(() => { if (!held) { feed.classList.remove("moving"); rest(); } }, 160); };
+    // Each later poster's "Yesterday" tab fades by where it is (owner, 16 Dec 2026: it lingered under the clock
+    // after each swipe, when it faded only once the posters had stopped): gone before it reaches the strip under
+    // the clock, back once it is below it. painted.css does this on the scroll timeline; this is the same fade by
+    // hand where scroll timelines are missing.
+    const TL = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: view()"));
+    let satPx = null;
+    const fadeTabs = () => {
+      if (TL || !feed.firstElementChild) return;
+      if (satPx == null) satPx = parseFloat(getComputedStyle(feed.firstElementChild).paddingTop) - 8;
+      const t = feed.scrollTop, h = feed.clientHeight;
+      for (const sec of feed.children) {
+        const d = sec.offsetTop - t, tab = d > -h && d < h * 1.2 && sec.querySelector(".ph-tab");
+        if (!tab) continue;
+        const th = tab.offsetHeight || 1, y = d + tab.offsetTop;
+        tab.style.opacity = Math.max(0, Math.min(1, (y - (satPx + 48 - th)) / th)).toFixed(3);
+      }
+    };
+    fadeTabs();
+    let still = 0, held = false;
+    const settle = () => { clearTimeout(still); still = setTimeout(() => { if (!held) feed.classList.remove("moving"); }, 160); };
     feed.addEventListener("scroll", () => {
       if (shown < days.length && feed.scrollTop + feed.clientHeight * 2.5 > feed.scrollHeight) more(3);
-      if (resting && Math.abs(resting.offsetTop - feed.scrollTop) >= 4) { resting.classList.remove("rest"); resting = null; }
+      fadeTabs();
       feed.classList.add("moving"); settle();
     }, { passive: true });
     feed.addEventListener("touchstart", () => { held = true; }, { passive: true });
@@ -258,11 +273,12 @@ const Painted = (() => {
       localStorage.setItem("wordly.peek", seen + 1);
       setTimeout(() => {
         if (!feed.isConnected || feed.scrollTop > 2) return;
-        const lift = `translateY(${-150 * feed.firstElementChild.getBoundingClientRect().width / 402}px)`;
+        const px = 150 * feed.firstElementChild.getBoundingClientRect().width / 402, lift = `translateY(${-px}px)`, stay = `translateY(${px}px)`;
         feed.classList.add("peek"); setTimeout(() => feed.classList.remove("peek"), 2000);
-        for (const sec of [...feed.children].slice(0, 2))
-          sec.animate([{ transform: "none" }, { transform: lift, offset: 0.4 }, { transform: lift, offset: 0.62 }, { transform: "none" }],
-            { duration: 2000, easing: "cubic-bezier(.3,.7,.3,1)" });
+        const go = (el, tf) => el && el.animate([{ transform: "none" }, { transform: tf, offset: 0.4 }, { transform: tf, offset: 0.62 }, { transform: "none" }],
+          { duration: 2000, easing: "cubic-bezier(.3,.7,.3,1)" });
+        for (const sec of [...feed.children].slice(0, 2)) go(sec, lift);
+        go(feed.firstElementChild.querySelector(".ph-lid"), stay);   // (today's strip stays under the clock while its poster lifts)
       }, 1400);
     }
   }

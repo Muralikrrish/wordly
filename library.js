@@ -290,8 +290,8 @@ const Library = (() => {
     view.querySelectorAll("[data-r], .lbgrid > .lbc").forEach((el) => tracker.add(el));
     // No side menu button on the Library (owner, 13 Dec 2026): the side menu opens from Home.
     view.querySelector(".lbnew").onclick = () => Lists.askNewList(null, (id) => go(`#/lists/${id}`));
-    // Scrolled, the title folds into a slim bar (Top edge B: the page starts Sky.EDGE lower, and the big title
-    // folds away before any of it reaches the strip iOS blurs under the clock).
+    // Scrolled, the title folds into a slim bar (the big title folds away before any of it reaches the strip
+    // under the clock).
     const top = probeTop() + Sky.EDGE, h1 = view.querySelector(".lbhead h1");
     let queued = false;
     const fold = () => { queued = false; if (h1.isConnected) view.classList.toggle("lbfold", h1.getBoundingClientRect().bottom < top + 56); };
