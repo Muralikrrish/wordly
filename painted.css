@@ -24,18 +24,19 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 /* Spare room (a shorter meaning, a taller phone) is shared out evenly between the parts of
    the page, a few pixels each, instead of collecting as one gap under the story button. */
 .ph-sp { flex: 1 1 0; max-height: calc(var(--u) * 14); }
-/* Top edge B (owner's pick, 13 Dec 2026): a soft, blurred copy of the day's picture fills the strip under the
-   clock (iOS blurs that strip anyway, so it only ever holds something soft), and the picture, whole, starts
-   just below it, its top edge melting into the copy (the designer's mock-up, dec13/tools/toplooks.py). At
-   night a gentle shade behind the clock keeps the white clock easy to read. */
-.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 36px + 60px); overflow: hidden; z-index: 0; pointer-events: none; }
-.ph-glow i { position: absolute; left: -30px; right: -30px; top: -30px; bottom: -10px; background-size: 100% auto; background-position: center top; filter: blur(18px) saturate(1.1); }
-.ph-glow b { display: none; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 36px); background: linear-gradient(rgba(14,16,48,.62), rgba(14,16,48,.32) 60%, rgba(14,16,48,0)); }
-.phn .ph-glow b { display: block; }
+/* The strip under the clock (owner, 15 Dec 2026: "I see a lot of blur on top", so no more blurred copy of the
+   picture there): one clean colour, the painting's own top colour (pics.json p[3]). iOS still blurs that strip
+   in a Home Screen web app, but a blur of one colour can't be seen. Where the clock sits, the colour is
+   deepened (white clock) or lightened (dark clock) only as much as the clock needs (--ptop1, painted.js), and
+   eases back to the painting's colour above the picture. The picture, whole, starts just below the strip, as
+   before (Top edge B); only its top 10 px melt into the colour, so there is no hard line. Each day's poster
+   has its own painting's colour. */
+.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 36px + 10px); z-index: 0; pointer-events: none;
+  background: linear-gradient(var(--ptop1, var(--ptop, #2B1B54)) var(--sat), var(--ptop, #2B1B54) calc(var(--sat) * 1.48)); }
 html.painted-on body::before { background: transparent; }
 .ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3; overflow: hidden; display: block;
   background: linear-gradient(#3D2A70, #3D2A70) top / 100% calc(100% - 1.5px) no-repeat;   /* (stops 1.5 px short, under the wave, whose lowest dip is 2.8 px up: no faint line at the edge) */
-  -webkit-mask: linear-gradient(transparent, #000 26px); mask: linear-gradient(transparent, #000 26px); }   /* whole, never cut; its top 26 px melt into the soft copy above */
+  -webkit-mask: linear-gradient(transparent, #000 10px); mask: linear-gradient(transparent, #000 10px); }   /* whole, never cut; its top 10 px melt into the colour above */
 .ph-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 0 1.5px 0); }   /* (its last 1.5 px lie under the wave's fill anyway) */
 .ph-pic svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: calc(var(--u) * 26); }
 /* The poster's parts sit a little closer together (Top edge B), so the picture's 24 px lower start still leaves

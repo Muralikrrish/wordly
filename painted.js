@@ -76,12 +76,26 @@ const Painted = (() => {
     const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16));
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6 ? "#2B1B54" : "#FFFFFF";
   }
+  // The strip under the clock (owner, 15 Dec 2026: no blur on top): the painting's own top colour (p[3]), and
+  // behind the clock that colour deepened, or lightened by day, just enough for the clock to read clearly.
+  // The clock is white unless the page asked iOS for a dark one (index.html: "default" by day).
+  function strip(p) {
+    const c = /^#[\da-f]{6}$/i.test(p[3] || "") ? p[3] : /^#[\da-f]{6}$/i.test(p[2] || "") ? p[2] : "#2B1B54";
+    if (typeof Sky === "undefined" || !Sky.con) return [c, c];
+    const m = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    const ink = m && m.getAttribute("content") === "default" ? "#000000" : "#FFFFFF", to = ink === "#000000" ? "#FFFFFF" : "#0E1030";
+    // (a dark clock asks a little more: an older day's poster lies under the shadow of the day before it)
+    let x = c;
+    const need = ink === "#000000" ? 5.2 : 4.5;
+    for (let k = 1; k <= 20 && Sky.con(x, ink) < need; k++) x = Sky.mixc(c, to, k / 20);
+    return [c, x];
+  }
   function poster(entry, seed, p, ex, back, idx, more) {
     const word = entry.word, story = ex && ex.stories && ex.stories[entry.id];
-    const href = `#/word/${entry.id}?c=${seed}${back ? "" : "&w=1"}`;
-    // (.ph-glow: Top edge B, a soft blurred copy of the picture under the clock, with a shade at night)
-    return `<section class="ph" style="z-index:${500 - idx};--pc:${p[2]}" data-id="${entry.id}" data-back="${back}" data-href="${href}">
-      <div class="ph-glow" aria-hidden="true"><i style="background-image:url(data/pics/${p[0]}.webp)"></i><b></b></div>
+    const href = `#/word/${entry.id}?c=${seed}${back ? "" : "&w=1"}`, top = strip(p);
+    // (.ph-glow: the strip under the clock, in the painting's own top colour)
+    return `<section class="ph" style="z-index:${500 - idx};--pc:${p[2]};--ptop:${top[0]};--ptop1:${top[1]}" data-id="${entry.id}" data-back="${back}" data-href="${href}">
+      <div class="ph-glow" aria-hidden="true"></div>
       <a class="ph-pic" href="${href}"><img src="data/pics/${p[0]}.webp" alt=""${idx > 1 ? ' loading="lazy"' : ""}>${WAVE}</a>
       <div class="ph-cap"><span>${p[1]}</span></div>
       <i class="ph-sp"></i><div class="ph-wrow"><a class="ph-word" href="${href}">${esc(word)}</a>${leaf(back)}</div>
@@ -174,7 +188,7 @@ const Painted = (() => {
         "--pmg1": lt ? "rgba(255,255,255,.84)" : "rgba(24,26,66,.62)", "--pmg2": lt ? "rgba(255,255,255,.64)" : "rgba(24,26,66,.46)" };
       for (const k in V) view.style.setProperty(k, V[k]);
       document.documentElement.style.setProperty("--pwhome", P.g[1]);
-      view.classList.toggle("phn", !!P.dark);   // night: the shade behind the white clock (Top edge B)
+      view.classList.toggle("phn", !!P.dark);   // (night)
     }
     const feed = view.querySelector(".pw-feed");
     let shown = 0;
