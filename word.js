@@ -1577,7 +1577,17 @@ const Word = (() => {
         still = y === last ? still + 1 : 0; last = y;
         if (t - t0 < ms + 60 || still < 6) { requestAnimationFrame(step); return; }
         removeEventListener("touchstart", touch); removeEventListener("wheel", touch);
-        if (TL) { for (const f of F) { if (f.ty != null) f.el.style.transform = ""; if (f.op) f.el.style.opacity = ""; } view.classList.add("wpf-on"); }
+        // Hand back to the scroll timeline without a blank frame: the timeline goes on first and the hand-painted
+        // fold stays underneath it (an animation outranks inline styles) until the timeline has surely taken
+        // hold, two frames later. Clearing first let Safari show the unfolded header for one frame while it
+        // attached the timeline: a flash on every section opened (owner, 16 Dec 2026).
+        if (TL) {
+          view.classList.add("wpf-on");
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (run !== glideRun || !view.classList.contains("wpf-on")) return;
+            for (const f of F) { if (f.ty != null) f.el.style.transform = ""; if (f.op) f.el.style.opacity = ""; }
+          }));
+        }
         miniTap(cNow());
         if (!touched && done) done();
       };
