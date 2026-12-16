@@ -20,7 +20,7 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
 .ph { position: relative; width: calc(var(--u) * 402); min-height: 100dvh; margin: 0 auto; scroll-snap-align: start; scroll-snap-stop: always;
   border-radius: 0 0 calc(var(--u) * 40) calc(var(--u) * 40); box-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 40) var(--pshadow, #0006); color: var(--pink, #fff);
   background: linear-gradient(var(--pg0, #2B1B54) calc(var(--sat) * 1.1 + var(--u) * 300), var(--pg1, #2B1B54) 72%, var(--pg2, #2B1B54)); display: flex; flex-direction: column;
-  padding: calc(var(--sat) + 36px) 0 calc(var(--dockb) + var(--u) * 88);   /* the picture starts below the strip iOS blurs under the clock (Top edge B) */ box-sizing: border-box; }
+  padding: calc(var(--sat) + 8px) 0 calc(var(--dockb) + var(--u) * 88);   /* the picture starts 8 px under the clock, as on the word page (owner, 16 Dec 2026: the smaller strip) */ box-sizing: border-box; }
 /* Spare room (a shorter meaning, a taller phone) is shared out evenly between the parts of
    the page, a few pixels each, instead of collecting as one gap under the story button. */
 .ph-sp { flex: 1 1 0; max-height: calc(var(--u) * 14); }
@@ -29,10 +29,10 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
    in a Home Screen web app, but a blur of one colour can't be seen. Where the clock sits, the colour is
    deepened (white clock) or lightened (dark clock) only as much as the clock needs (--ptop1, painted.js), and
    eases back to the painting's colour above the picture. The picture, whole, starts just below the strip, as
-   before (Top edge B); only its top 10 px melt into the colour, so there is no hard line. Each day's poster
+   on the word page (owner, 16 Dec: the word page's smaller strip, sat + 8); only its top 10 px melt into the colour, so there is no hard line. Each day's poster
    has its own painting's colour. */
-.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 36px + 10px); z-index: 0; pointer-events: none;
-  background: linear-gradient(var(--ptop1, var(--ptop, #2B1B54)) var(--sat), var(--ptop, #2B1B54) calc(var(--sat) * 1.48)); }
+.ph-glow { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 8px + 10px); z-index: 0; pointer-events: none;
+  background: linear-gradient(var(--ptop1, var(--ptop, #2B1B54)) var(--sat), var(--ptop, #2B1B54) calc(var(--sat) + 8px)); }
 html.painted-on body::before { background: transparent; }
 .ph-pic { position: relative; z-index: 1; flex: none; aspect-ratio: 4 / 3; overflow: hidden; display: block;
   background: linear-gradient(#3D2A70, #3D2A70) top / 100% calc(100% - 1.5px) no-repeat;   /* (stops 1.5 px short, under the wave, whose lowest dip is 2.8 px up: no faint line at the edge) */
@@ -158,7 +158,7 @@ html.painted-on body::before { background: transparent; }
 .ph-tab b { font-weight: 700; }
 /* The side menu's button (Home menu D, 14 Dec 2026): in the picture's top left corner, 8 px below where the
    picture starts (wholly below the strip the iPhone blurs), the bottom bar's glass made a little thicker. */
-.pwmenu { position: fixed; z-index: 40; top: calc(var(--sat) + 44px); left: max(16px, calc(50% - var(--u) * 201 + 16px));
+.pwmenu { position: fixed; z-index: 40; top: calc(var(--sat) + 16px); left: max(16px, calc(50% - var(--u) * 201 + 16px));
   width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; color: var(--pdockink, #fff);
   background: linear-gradient(165deg, var(--pmg1, rgba(24,26,66,.62)), var(--pmg2, rgba(24,26,66,.46)));
   -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92)); backdrop-filter: blur(14px) saturate(200%) brightness(var(--gbr, .92));
