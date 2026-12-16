@@ -277,7 +277,7 @@
   font: 500 19px Outfit, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
 [data-theme="dark"] .qkey { background: color-mix(in srgb, var(--container) 94%, #fff); box-shadow: none; }
 .qkey.soft { background: var(--surface); box-shadow: none; }
-.qkey:active { background: rgba(var(--accent-rgb), .18); }
+.qkey.tp-down { background: rgba(var(--accent-rgb), .18); }
 .qcheck { margin: 0 2px; height: 46px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: 600 16px Outfit, sans-serif; }
 .qcheck:disabled { background: rgba(var(--ink-rgb), .06); color: rgba(var(--muted-rgb), .6); }
 

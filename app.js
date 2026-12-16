@@ -849,15 +849,20 @@ async function route(ev) {
   const kind = parts[0] === "word" ? "word" : "page";
   if (currentKey) scrolls.set(currentKey, scrollY);
 
-  // The new screen is built in its own layer; the old one stays on top (fixed
-  // where it was) while the two cross over, then leaves.
+  // The new screen is built in its own layer, underneath; the old one is frozen on top (fixed where it
+  // was, with its own backdrop and strip) BEFORE it cleans up or the next page sets any colour, so not a
+  // single frame shows half of each (Motion.freeze, owner 16 Dec 2026). Then it fades out over the new one.
   const old = $view;
+  if (old && !firstRoute) Motion.freeze(old, { hide: swiped });
   if (old) { old.cleanup && old.cleanup(); old.cleanupSearch && old.cleanupSearch(); old.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id")); }
   tracker && tracker.dispose();
   tracker = new Motion.RevealTracker({ firstDelay: firstRoute ? 0 : 250, returning });
   $view = newView();
+  if (!firstRoute) $view.style.isolation = "isolate";     // (Home's posters stand at z 500: they stay in this layer)
   $app.appendChild($view);
 
+  Motion.back = returning;     // (coming back: the page is simply there, its cards do not rise in again)
+  try {
   switch (parts[0]) {
     case "word": await wordPage(Number(parts[1]), params.has("c") ? Number(params.get("c")) : undefined,
       { wotd: params.has("w"), returning }); break;
@@ -883,8 +888,13 @@ async function route(ev) {
       : parts[1] === "words" ? Quiz.wordsPage($view, params.get("tab")) : Quiz.hubPage($view)); break;
     default: await home($view);
   }
+  } finally { Motion.back = false; }
 
   const transitionKind = kind === "word" ? "toWord" : currentKind === "word" ? "fromWord" : "fade";
+  // The new page in its place first (the old one is fixed, so this moves nothing on screen), and every
+  // scroll listener told at once, so its first frame already has its strip, fold and bars right.
+  Motion.restoreScroll(returning ? scrolls.get(key) || 0 : 0);
+  if (!firstRoute) dispatchEvent(new Event("scroll"));
   if (firstRoute) {
     // First screen: the splash lifts away and the cards rise as it goes.
     document.getElementById("splash") && Motion.liftSplash();
@@ -893,10 +903,10 @@ async function route(ev) {
     // Safari's swipe has just slid this page in from its snapshot: show it as
     // it is, without playing the app's own back transition on top.
     old && old.remove();
+    Motion.settle($view);
   } else {
     Motion.transition(old, $view, transitionKind);
   }
-  Motion.restoreScroll(returning ? scrolls.get(key) || 0 : 0);
   Settings.topColor();
   tracker.open(performance.now());
   window.__miniTitle && window.__miniTitle();      // the page's big title, below its sticky bar

@@ -161,7 +161,8 @@ const Settings = (() => {
   const REFRESH = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>`;
   const subBar = (title) => `<div class="subbar"><button class="icon-btn" data-back aria-label="Back">${BACKARROW}</button><h1>${esc(title)}</h1></div>`;
   const wireBack = (view) => view.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => appBack()));   // (Home if nothing is behind)
-  const entrance = (el, delay = 0) => el && el.animate([{ opacity: 0, transform: "translate3d(0,22px,0)" }, { opacity: 1, transform: "none" }],
+  const entrance = (el, delay = 0) => el && !Motion.back && el.animate(   // (not on coming back: Motion.back)
+    [{ opacity: 0, transform: "translate3d(0,22px,0)" }, { opacity: 1, transform: "none" }],
     { duration: 520, delay, easing: "cubic-bezier(.4,0,.2,1)", fill: "backwards" });
   const sectionLabel = (t) => `<div class="slabel">${esc(t)}</div>`;
   const vibrate = () => navigator.vibrate && navigator.vibrate(8);

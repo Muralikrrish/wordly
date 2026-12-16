@@ -181,7 +181,7 @@
 .sgcard { border-radius: 22px; background: var(--container); overflow: hidden; }
 .sgrow { display: flex; align-items: center; gap: 14px; padding: 12px 14px; cursor: pointer; position: relative; }
 .sgrow + .sgrow::before { content: ""; position: absolute; top: 0; left: 84px; right: 0; height: 1px; background: rgba(var(--ink-rgb), .06); }
-.sgrow:active { background: rgba(var(--ink-rgb), .05); }
+.sgrow.tp-down { background: rgba(var(--ink-rgb), .05); }
 .sgchip { min-width: 56px; flex: none; text-align: center; padding: 8px; border-radius: 12px; background: rgba(var(--accent-rgb), .12); color: var(--accent); font: 600 18px Outfit, sans-serif; }
 .sgtx { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sgas { font: 400 15.5px/21px Outfit, sans-serif; color: var(--ink); }

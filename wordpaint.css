@@ -379,7 +379,7 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 .view.pwq .qkeys .kr { gap: 5px; }
 .view.pwq .qkey { height: 50px; border-radius: 9px; background: var(--qkey, #2A2E6E); color: #fff; font: 600 19px Outfit, sans-serif; box-shadow: 0 2px 0 #0006; }
 .view.pwq .qkey.soft { background: var(--qkey, #2A2E6E); box-shadow: 0 2px 0 #0006; }
-.view.pwq .qkey:active { background: #3A3F8C; }
+.view.pwq .qkey.tp-down { background: #3A3F8C; }
 .view.pwq .qkeys .wide { flex: 1.6; }
 .view.pwq .qcheck { margin: 0; height: 50px; border-radius: 9px; background: #7BE0C3; color: var(--qg, #0E1033); font: 600 14px Outfit, sans-serif; box-shadow: 0 2px 0 #0006; }
 .view.pwq .qcheck:disabled { background: #7BE0C3; color: var(--qg, #0E1033); opacity: .45; }
@@ -409,7 +409,7 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 .view.pwq.pwq-day .tpts { color: var(--qmu); }
 .view.pwq.pwq-day .qkey, .view.pwq.pwq-day .qkey.soft { color: var(--qink); box-shadow: 0 1.5px 0 var(--qline); }
 .view.pwq.pwq-day .qkey.soft { background: var(--qkeysoft); }
-.view.pwq.pwq-day .qkey:active { background: var(--qkeyact); }
+.view.pwq.pwq-day .qkey.tp-down { background: var(--qkeyact); }
 .view.pwq.pwq-day .qcheck, .view.pwq.pwq-day .qcheck:disabled { color: var(--qdeep); box-shadow: 0 1.5px 0 #1F7A6855; }
 .view.pwq.pwq-day .qcheck:disabled { opacity: .5; }
 .view.pwq.pwq-day .lres { box-shadow: 0 12px 30px var(--qsh); }
@@ -938,7 +938,7 @@ html.pw-word.pw-short #app { padding-bottom: 0; }
 .pwsh .pfield:focus { border: 2px solid var(--accent); padding: 0 15px; background: transparent; }
 .dmenu.pwsh { border-radius: 20px; padding: 6px; box-shadow: 0 14px 36px var(--pshadow); }
 .dmenu.pwsh button { border-radius: 14px; font-weight: 500; }
-.dmenu.pwsh button:active { background: var(--container); }
+.dmenu.pwsh button.tp-down { background: var(--container); }
 /* At night the right and wrong colours brighten, so they read on the deep sky colours. */
 .view.pwx.pwp-dark { --right: #7BE0A0; --right-rgb: 123,224,160; --wrong: #FF9C8C; --wrong-rgb: 255,156,140; }
 .view.pwx.pwp-light { --right: #2E9F6B; --right-rgb: 46,159,107; --wrong: #D9544A; --wrong-rgb: 217,84,74; }

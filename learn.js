@@ -116,6 +116,7 @@ const Learn = (() => {
 
   // The cards rise in one after another (Modifier.entrance).
   function enter(els, step) {
+    if (Motion.back) return;   // (coming back to the page: it is simply there)
     els.forEach((el, i) => el.animate([{ opacity: 0, transform: "translate3d(0,22px,0)" }, { opacity: 1, transform: "none" }],
       { duration: 520, delay: i * step, easing: "cubic-bezier(.4,0,.2,1)", fill: "backwards" }));
   }

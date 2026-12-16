@@ -77,7 +77,7 @@
 .sayit { display: inline-flex; align-items: center; gap: 10px; margin: -8px 0 8px max(0px, calc(var(--read-margin) - 10px));
   padding: 6px 10px; border-radius: 999px; font: 400 calc(var(--read-size) * 0.9) Outfit, sans-serif; letter-spacing: 0.4px;
   color: rgba(var(--ink-rgb), .7); cursor: pointer; }
-.sayit:active { background: rgba(var(--ink-rgb), .06); }
+.sayit.tp-down { background: rgba(var(--ink-rgb), .06); }
 .sayit .spk { width: calc(var(--read-size) * 1.08); height: calc(var(--read-size) * 1.08); flex: none; color: var(--acc); }
 .sayit b { font-weight: 600; color: var(--ink); }
 .sayit i { font-style: normal; opacity: .5; }
@@ -247,7 +247,7 @@
 .wp-head .hpron { display: flex; justify-content: center; align-items: center; gap: 8px; padding-top: 6px; }
 .wp-head .hpron .sayit { margin: 0; }
 .wp-head .hinfo { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; }
-.wp-head .hinfo:active { background: rgba(255,255,255,.24); }
+.wp-head .hinfo.tp-down { background: rgba(255,255,255,.24); }
 .tray2 .slot { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: var(--tray-ink); cursor: pointer; position: relative; }
 .tray2 .slot svg { display: block; }
 .tray2 .fx { position: absolute; left: -60px; right: -60px; top: -60px; bottom: -60px; pointer-events: none; }

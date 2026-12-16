@@ -314,7 +314,8 @@ const Quiz = (() => {
 
   // ---- shared pieces ----------------------------------------------------------
   // Modifier.entrance: fades in while rising 22 px, 520 ms FastOutSlowIn.
-  const entrance = (el, delay = 0) => el && el.animate([{ opacity: 0, transform: "translate3d(0,22px,0)" }, { opacity: 1, transform: "none" }],
+  const entrance = (el, delay = 0) => el && !Motion.back && el.animate(   // (not on coming back: Motion.back)
+    [{ opacity: 0, transform: "translate3d(0,22px,0)" }, { opacity: 1, transform: "none" }],
     { duration: 520, delay, easing: "cubic-bezier(.4,0,.2,1)", fill: "backwards" });
   const headline = (score, total) => { const r = score / total; return r >= 1 ? "Flawless!" : r >= 0.8 ? "Superb!" : r >= 0.6 ? "Nicely done" : r >= 0.4 ? "Good effort" : "Keep going"; };
   const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -1121,6 +1122,7 @@ const Quiz = (() => {
       const row = (letters) => [...letters].map((c) => `<button class="qkey" data-k="${c}">${c.toUpperCase()}</button>`).join("");
       keysEl = document.createElement("div");
       keysEl.className = "qkeys";
+      keysEl.dataset.pressNow = "";      // (each key dips the moment the finger lands: Motion's press helper, 16 Dec 2026)
       const PWK = !!(playView && playView.classList.contains("pwq"));
       const extraKeys = extra.map((c) => `<button class="qkey soft" style="flex:${1.5 / extra.length}" data-k="${c === "'" ? "&#39;" : c}">${c === "'" ? "&#39;" : c}</button>`).join("");
       keysEl.innerHTML = PWK ? `<div class="kr">${row("qwertyuiop")}</div>
@@ -1132,7 +1134,9 @@ const Quiz = (() => {
         <button class="qcheck" data-check disabled>Check</button>`;
       pg.querySelector(".qin").appendChild(keysEl);
       pg.classList.add("typing");
-      const tap = (b) => { if (navigator.vibrate) navigator.vibrate(5); b.animate([{ transform: "scale(.92)" }, { transform: "scale(1)" }], { duration: 160, easing: "cubic-bezier(.2,.9,.3,1.2)" }); };
+      // (the key's dip and spring come from the shared press helper as the finger lands and lifts; a second
+      // bounce here on the click, after the finger had gone, made each key jolt twice)
+      const tap = () => { if (navigator.vibrate) navigator.vibrate(5); };
       keysEl.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         const b = e.target.closest("button");          // the click sounds as the finger lands, as on the iPhone

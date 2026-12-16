@@ -94,7 +94,7 @@
 .home-head { display: flex; align-items: center; padding: 28px 12px 0 22px; }
 .home-head h2 { flex: 1; margin: 0; font: 600 21px/1.25 Outfit, sans-serif; color: var(--ink); }
 .home-head .see { padding: 6px 10px; border-radius: 999px; font: 600 14.5px Outfit, sans-serif; color: var(--accent); }
-.home-head .see:active { background: rgba(var(--accent-rgb), .1); }
+.home-head .see.tp-down { background: rgba(var(--accent-rgb), .1); }
 
 /* The Word of the Day: the home screen's showpiece (SearchScreen.kt WotdCard). */
 .wotd3 { display: block; margin: 8px 20px 0; border-radius: 26px; padding: 16px 18px 18px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
@@ -115,7 +115,7 @@
 .sayit.onclr { margin: 0; color: rgba(255,255,255,.75); background: rgba(255,255,255,.12); font-size: 16px; }
 .sayit.onclr .spk { color: #fff; width: 18px; height: 18px; }
 .sayit.onclr b { color: #fff; }
-.sayit.onclr:active { background: rgba(255,255,255,.2); }
+.sayit.onclr.tp-down { background: rgba(255,255,255,.2); }
 
 /* The other sections as one row of cards to swipe through. */
 .secrow { display: flex; gap: 12px; overflow-x: auto; padding: 0 20px 6px; scroll-snap-type: x mandatory; scroll-padding: 0 20px;
@@ -197,7 +197,6 @@
 .lcard .wrow .gmore i::before { opacity: .13; }
 .lcs { flex: none; width: 41px; height: 41px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.28); position: relative; -webkit-tap-highlight-color: transparent; transition: transform .18s; }
 .lcs:not(.q)::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }   /* a larger touch area */
-.lcs:not(.q):active { transform: scale(.88); }
 .lcs .spk { width: 20px; height: 20px; }
 .lcs.q { font: 600 25px/1 Outfit, sans-serif; padding-top: 10px; }
 .lcs.talk .w1 { animation: wflow 1s ease-in-out infinite; }

@@ -38,6 +38,8 @@
   --bottom: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Taps answer at once: no wait for a second tap that would zoom (the press helper in motion.js draws the touch). */
+a, button, [role="button"], [data-press], summary, label, input, select, textarea { touch-action: manipulation; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font-family: Inter, system-ui, sans-serif; overflow-wrap: break-word; font-size: 16px; line-height: 1.45; overflow-x: hidden;
   /* Compose's Text inherits MaterialTheme's bodyLarge, whose letter spacing is
@@ -49,6 +51,9 @@ button, input, textarea { letter-spacing: inherit; }
    below it; iOS would otherwise blur whatever passes underneath). */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--top); z-index: 50;
   background: var(--strip, var(--bg)); pointer-events: none; }
+/* While one page gives way to the next (Motion.freeze): the strip takes the next page's look at once,
+   but under the old page, which carries its own copy of the old strip as it fades out over the new one. */
+html.vswap body::before { z-index: 29 !important; transition: none !important; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 #app { max-width: 640px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(32px + var(--bottom)); }
@@ -58,7 +63,7 @@ a { color: inherit; text-decoration: none; }
   padding: calc(10px + var(--top)) var(--gutter) 10px; background: var(--bg); }
 .bar h1 { font: 600 24px/1.2 Outfit, sans-serif; margin: 0; flex: 1; }
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; }
-.icon-btn:active { background: var(--faint); }
+.icon-btn.tp-down { background: var(--faint); }
 .icon-btn svg { width: 24px; height: 24px; }
 
 /* ---- home ---- */
@@ -96,7 +101,6 @@ a { color: inherit; text-decoration: none; }
 .card.quiet { background: var(--container); border: 1px solid rgba(var(--accent-rgb),.22); color: var(--ink); }
 .card.quiet p { color: var(--muted); opacity: 1; }
 .card.quiet .badge { background: rgba(var(--accent-rgb),.14); color: var(--accent); }
-.card:active, .wotd:active { transform: scale(.98); }
 
 /* ---- lists of words ---- */
 .rows { padding: 0 var(--gutter); }

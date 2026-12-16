@@ -81,10 +81,27 @@ const Menu = (() => {
     scrim.style.pointerEvents = shown ? "auto" : "none";
     drawer.classList.toggle("flowing", shown);
   }
+  // The slide runs on the browser's animation engine (16 Dec 2026): tapping a menu item closes the menu
+  // while the next page is being built, and a frame-by-frame slide stood still for that moment, then jumped.
   function animateTo(target) {
     anim && anim.cancel();
     const from = openness;
-    anim = tween({ duration: 256, easing: ease.fastOutSlowIn, update: (e) => paint(from + (target - from) * e) });
+    if (Math.abs(target - from) < 0.001) { paint(target); return; }
+    const tf = (v) => `translate3d(${((v - 1) * 100).toFixed(3)}%,0,0)`, o = { duration: 256, easing: "cubic-bezier(0.4, 0, 0.2, 1)" };
+    paint(target);                                        // the end, drawn underneath the slide
+    drawer.style.visibility = "visible"; drawer.classList.add("flowing");
+    const a1 = drawer.animate([{ transform: tf(from) }, { transform: tf(target) }], o);
+    const a2 = scrim.animate([{ opacity: from }, { opacity: target }], o);
+    const me = anim = {
+      cancel() {   // (a finger caught it mid-way: it stays where it was)
+        if (anim !== me) return;
+        anim = null;
+        const t = Math.min(1, (a1.currentTime || 0) / o.duration);
+        a1.cancel(); a2.cancel();
+        paint(from + (target - from) * ease.fastOutSlowIn(t));
+      },
+    };
+    a1.onfinish = () => { if (anim !== me) return; anim = null; paint(target); a1.cancel(); a2.cancel(); };
   }
   function selectedKey() {
     const h = location.hash.replace(/^#/, "");
@@ -165,7 +182,7 @@ const Menu = (() => {
       if (x0 == null) return;
       const dx = e.clientX - x0;
       if (!active && Math.abs(dx) < 8) return;
-      if (!active) { active = true; anim && anim.cancel(); drawer.querySelectorAll(".ditem").forEach((a) => (a.style.pointerEvents = "none")); }
+      if (!active) { active = true; if (anim) { anim.cancel(); start = openness; } drawer.querySelectorAll(".ditem").forEach((a) => (a.style.pointerEvents = "none")); }
       if (e.timeStamp > lastT) vel = (e.clientX - lastX) / (e.timeStamp - lastT);
       lastX = e.clientX; lastT = e.timeStamp;
       paint(Math.min(1, Math.max(0, start + dx / width())));

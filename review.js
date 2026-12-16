@@ -204,7 +204,7 @@ const Review = (() => {
       // The next word slides in from the side (AnimatedContent in ReviewScreen.kt).
       if (c && animate === true) c.animate([{ opacity: 0, transform: "translate3d(30%,0,0)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: ease });
       // Opening the page: it assembles like the quiz page — progress, then the card rising in (Modifier.entrance).
-      if (animate === "enter") {
+      if (animate === "enter" && !Motion.back) {
         const seq = body.querySelector(".rvtop") ? [".rvtop", ".rvk", ".rvt", ".rvcard", ".rvtiles", ".rvth"] : [".rvof", ".rvbar", ".rvcard", ".rvdone"];
         seq.forEach((q, i) => {
           const el = body.querySelector(q);

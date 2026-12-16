@@ -51,9 +51,11 @@
    tp-on, and these draw the rest: a soft tint over cards, rows and big pills (tp-tint, only on elements
    that are positioned and have no ::after of their own), and a glow under a dock button. Only opacity
    changes here, so nothing is laid out again. */
-.tp-tint::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none;
-  transition: opacity .24s ease; }
-.tp-tint.tp-on::after { opacity: .09; transition-duration: .06s; }
+.tp-tint::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; }
+.tp-tint.tp-on::after { opacity: .09; }
+/* (fades only once the layer has been drawn: a brand-new layer faded in from fully opaque on iPhone) */
+.tp-tint.tp-ready::after { transition: opacity .24s ease; }
+.tp-tint.tp-ready.tp-on::after { transition-duration: .06s; }
 .dock5 > a::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--u) * -3) calc(var(--u) * -2); border-radius: calc(var(--u) * 30); pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--gacc, #FFC24B) 42%, transparent), color-mix(in srgb, var(--gacc, #FFC24B) 16%, transparent) 70%, transparent);
   opacity: 0; transition: opacity .32s ease; }

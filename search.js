@@ -600,7 +600,7 @@ const Search = (() => {
 
   const L = document.createElement("div");
   L.id = "srch";
-  L.className = "view pws sxl rest sx-down";
+  L.className = "view pws sxl rest gone sx-down";
   L.setAttribute("aria-hidden", "true");
   L.innerHTML = `<div class="sx-scroll"><div class="sx-band" aria-hidden="true"></div><div class="sx-pad"></div>
       <div class="sx-body"><section class="sx-rec"></section><section class="sx-more"><div class="sx-rid"></div><div class="sx-cur"></div></section><div class="sx-res"></div></div>
@@ -933,7 +933,7 @@ const Search = (() => {
     if (!was) {
       S.open = true;
       if (o.fresh) input.value = "";
-      L.classList.remove("rest");
+      L.classList.remove("rest", "gone");
       L.setAttribute("aria-hidden", "false");
       L.querySelectorAll(".sx-top [tabindex]").forEach((el) => el.removeAttribute("tabindex"));
       document.documentElement.classList.add("sx-on");
@@ -963,6 +963,7 @@ const Search = (() => {
     document.documentElement.classList.remove("sx-on");
     setTimeout(() => {          // once it has faded: let go of what it drew (the typed words stay)
       if (S.open) return;
+      L.classList.add("gone");  // (the bar keeps its frosted glass until then: dropping it as the fade began made the bar pop clear)
       for (const el of [bandEl, rec, rid, cur, res, dockEl]) el.innerHTML = "";
       S.drawnQ = null;
       S.scenes.forEach((u) => u && URL.revokeObjectURL(u)); S.scenes = [];

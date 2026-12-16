@@ -40,7 +40,7 @@
 
 .rrow { padding: 0 10px; }
 .rlink { display: block; padding: 0 12px; border-radius: 14px; }
-.rlink:active { background: rgba(var(--ink-rgb),.06); }
+.rlink.tp-down { background: rgba(var(--ink-rgb),.06); }
 .rdiv { height: 1px; margin: 0 12px; background: rgba(var(--ink-rgb),.14); }
 .wrow .dim { color: rgba(var(--ink-rgb),.80); }
 .wrow .dim b { color: var(--ink); font-weight: 600; }
