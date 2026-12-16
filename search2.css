@@ -174,27 +174,28 @@ html.sx-on, html.sx-on body { overflow: hidden; }
 #srch .empty2 .t { color: var(--xfg); }
 #srch .empty2 .m { color: var(--xmut); }
 
-/* ---- the big card (shared with the old search postcards; kept here so the screen stands on its own) ---- */
-#srch .xpk .xdim { position: fixed; inset: 0; z-index: 60; opacity: 0; background: var(--xdim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); touch-action: none; }
-#srch .xpk .xsheet { position: fixed; left: 0; right: 0; bottom: -40px; z-index: 61; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column;
+/* ---- the big card (shared with the old search postcards; kept here so the screen stands on its own; .xpk.solo: opened
+   from another page, the game's answer card, with its own colours: search.js openPeek) ---- */
+:is(#srch .xpk, .xpk.solo) .xdim { position: fixed; inset: 0; z-index: 60; opacity: 0; background: var(--xdim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); touch-action: none; }
+:is(#srch .xpk, .xpk.solo) .xsheet { position: fixed; left: 0; right: 0; bottom: -40px; z-index: 61; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column;
   max-height: calc(100dvh - var(--sat, env(safe-area-inset-top)) - 8px + 40px); background: var(--xcard); border-radius: 34px 34px 0 0; padding: 10px 0 calc(var(--bottom, 0px) + 54px);   /* (at its tallest, its top just under the strip under the clock) */
   box-shadow: 0 -12px 40px #0004; touch-action: none; transform: translateY(110%); will-change: transform; }
-#srch .xpk .xhd { flex: none; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--xhd); }
-#srch .xpk .xart { flex: none; margin: 0 14px; height: 196px; border-radius: 24px; overflow: hidden; }
-#srch .xpk .xart svg { width: 100%; height: 100%; display: block; }
-#srch .xpk .xart.pic { height: auto; aspect-ratio: 4 / 3; }
-#srch .xpk .xart img { width: 100%; height: 100%; display: block; }
-#srch .xpk .xsb { padding: 16px 22px 0; min-height: 0; overflow-y: auto; touch-action: pan-y; }
-#srch .xpk .xsw .w { font: 700 32px/38px Outfit, sans-serif; letter-spacing: -.5px; color: var(--xfg); }
-#srch .xpk .xsw .t { font: italic 400 17px "Outfit SX", Outfit, sans-serif; color: var(--xacc); margin-left: 8px; }
-#srch .xpk .xsay { display: block; }
-#srch .xpk .xsay:empty { display: none; }
-#srch .xpk .xsay .sayit { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px 5px 10px; border-radius: 16px; background: var(--xchip); font: 400 14px Outfit, sans-serif; color: var(--xfg); }
-#srch .xpk .xsay .sayit svg { width: 14px; height: 14px; }
-#srch .xpk .xsay .sayit b { font-weight: 700; color: var(--xfg); }
-#srch .xpk .xsg { margin-top: 12px; font: 400 16.5px/25px Outfit, sans-serif; color: var(--xsg); }
-#srch .xpk .xgo { display: flex; align-items: center; justify-content: center; gap: 7px; height: 54px; margin-top: 18px; border-radius: 999px; background: var(--xacc); color: var(--xcoralink); font: 600 17px/20px Outfit, sans-serif; text-decoration: none; }
-#srch .xpk .xgo svg { width: 19px; height: 19px; }
+:is(#srch .xpk, .xpk.solo) .xhd { flex: none; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--xhd); }
+:is(#srch .xpk, .xpk.solo) .xart { flex: none; margin: 0 14px; height: 196px; border-radius: 24px; overflow: hidden; }
+:is(#srch .xpk, .xpk.solo) .xart svg { width: 100%; height: 100%; display: block; }
+:is(#srch .xpk, .xpk.solo) .xart.pic { height: auto; aspect-ratio: 4 / 3; }
+:is(#srch .xpk, .xpk.solo) .xart img { width: 100%; height: 100%; display: block; }
+:is(#srch .xpk, .xpk.solo) .xsb { padding: 16px 22px 0; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+:is(#srch .xpk, .xpk.solo) .xsw .w { font: 700 32px/38px Outfit, sans-serif; letter-spacing: -.5px; color: var(--xfg); }
+:is(#srch .xpk, .xpk.solo) .xsw .t { font: italic 400 17px "Outfit SX", Outfit, sans-serif; color: var(--xacc); margin-left: 8px; }
+:is(#srch .xpk, .xpk.solo) .xsay { display: block; }
+:is(#srch .xpk, .xpk.solo) .xsay:empty { display: none; }
+:is(#srch .xpk, .xpk.solo) .xsay .sayit { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px 5px 10px; border-radius: 16px; background: var(--xchip); font: 400 14px Outfit, sans-serif; color: var(--xfg); }
+:is(#srch .xpk, .xpk.solo) .xsay .sayit svg { width: 14px; height: 14px; }
+:is(#srch .xpk, .xpk.solo) .xsay .sayit b { font-weight: 700; color: var(--xfg); }
+:is(#srch .xpk, .xpk.solo) .xsg { margin-top: 12px; font: 400 16.5px/25px Outfit, sans-serif; color: var(--xsg); }
+:is(#srch .xpk, .xpk.solo) .xgo { display: flex; align-items: center; justify-content: center; gap: 7px; height: 54px; margin-top: 18px; border-radius: 999px; background: var(--xacc); color: var(--xcoralink); font: 600 17px/20px Outfit, sans-serif; text-decoration: none; }
+:is(#srch .xpk, .xpk.solo) .xgo svg { width: 19px; height: 19px; }
 
 /* shorter phones (iPhone 16e / 384 x 832 and the like): a little less air, so the curious words clear the dock */
 @media (max-height: 860px) {
@@ -215,7 +216,7 @@ html.sx-on, html.sx-on body { overflow: hidden; }
 .xpk .xsw .w { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
 .xpk .xsw .t { flex: none; }
 .xpk .xsw.stack { flex-direction: column; align-items: stretch; }
-.xpk .xsw.stack .t, #srch .xpk .xsw.stack .t { align-self: flex-start; margin: 2px 0 0; }
+.xpk .xsw.stack .t, :is(#srch .xpk, .xpk.solo) .xsw.stack .t { align-self: flex-start; margin: 2px 0 0; }
 /* how to say it (the pill under the big card's word): one line, shrunk to fit like the word */
 .xsay .sayit { max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; }
 .xsay .sayit.sx-wrap { white-space: normal; border-radius: 16px; }

@@ -1388,13 +1388,12 @@ const Word = (() => {
       const rel = (el) => { const r = el.getBoundingClientRect(), h = hr(); return { t: r.top - h, b: r.bottom - h }; };
       const boxes = [fPic, fLabel, fWord, fPos, fPron].filter((b) => b && b.getClientRects().length);
       layout(0); const h0 = head.offsetHeight, r0 = boxes.map(rel);
-      /* iOS 26 blurs a band at the top of the screen, from its edge to about the safe area + 30 px, whatever
-         is drawn there (13 Dec 2026: the folded word sat in it, soft, while its say-it line just below was
-         crisp). The rule (the Android app copies it): nothing crisp in the folded bar above top + EDGE.
-         That band is the bar's own solid page colour; the bar's row (the round picture, the title, its
-         say-it line, the speaker) sits wholly below it. The folded header grows to make that room, so the
-         fold distance, and the first line under the header, stay exact. */
-      const EDGE = 36;
+      /* The folded bar's row (the round picture, the title, its say-it line, the speaker) sits wholly below
+         top + EDGE, on the bar's own solid page colour; the folded header grows to make that room, so the fold
+         distance, and the first line under the header, stay exact. EDGE is 16 since 16 Dec 2026 (owner: the
+         small strip under the clock on every page, the row level with every page's round buttons); it was 36
+         under Top edge B, for the band iOS blurs, which a flat colour under the clock makes invisible. */
+      const EDGE = 16;
       tail1 = 8; layout(1);
       const probe = document.createElement("div"); probe.style.cssText = "position:absolute;visibility:hidden;height:var(--top)";
       view.appendChild(probe); const topPx = probe.offsetHeight; probe.remove();
@@ -1561,6 +1560,29 @@ const Word = (() => {
       sec.classList.remove("open");
       sec.openSpring.snap(0);
     }
+    // While a section glides into place (a scripted smooth scroll) the fold is painted by hand, frame by frame,
+    // and the scroll timeline takes over again once the page is still: on the iPhone a scripted scroll could leave
+    // the timeline's header half folded (owner, 16 Dec 2026). `done` runs then, unless a finger moved the page.
+    let glideRun = 0;
+    function glideFold(ms, done) {
+      const run = ++glideRun, t0 = performance.now();
+      let touched = false, last = null, still = 0;
+      const touch = () => { touched = true; };
+      addEventListener("touchstart", touch, { passive: true }); addEventListener("wheel", touch, { passive: true });
+      if (TL) { paint(cNow()); view.classList.remove("wpf-on"); }
+      const step = (t) => {
+        if (run !== glideRun || !view.isConnected) { removeEventListener("touchstart", touch); removeEventListener("wheel", touch); return; }
+        const y = scrollY;
+        if (TL) paint(cNow());
+        still = y === last ? still + 1 : 0; last = y;
+        if (t - t0 < ms + 60 || still < 6) { requestAnimationFrame(step); return; }
+        removeEventListener("touchstart", touch); removeEventListener("wheel", touch);
+        if (TL) { for (const f of F) { if (f.ty != null) f.el.style.transform = ""; if (f.op) f.el.style.opacity = ""; } view.classList.add("wpf-on"); }
+        miniTap(cNow());
+        if (!touched && done) done();
+      };
+      requestAnimationFrame(step);
+    }
     function toggle(sec, html) {
       const b = sec.querySelector(".body");
       if (sec.classList.contains("open")) {
@@ -1603,16 +1625,21 @@ const Word = (() => {
       }
       const full = b.firstElementChild.offsetHeight;
       // Glide the card to 14 px under the (folded) header on the emphasized
-      // curve: 300 + 0.4·travel ms, between 340 and 580.
-      const collapsedHead = fullH - dist;
-      const targetY = scrollY + sec.getBoundingClientRect().top - collapsedHead - 14;
+      // curve: 300 + 0.4·travel ms, between 340 and 580. The folded header's height is taken as it is now
+      // (measure() keeps it in --fh1), so the section's own header lands just under the slim bar, never under
+      // it; and the page always folds all the way, so the big word is never left half faded (owner, 16 Dec
+      // 2026: "it scrolls up way more so that the toggle header is not visible ... the title word header is
+      // still in blurred state").
+      const collapsedHead = parseFloat(head.style.getPropertyValue("--fh1")) || fullH - dist;
+      const targetY = Math.max(dist, Math.round(scrollY + sec.getBoundingClientRect().top - collapsedHead - 14));
       const foldLeft = Math.max(0, dist - scrollY);
       const travel = Math.abs(targetY - scrollY) + foldLeft;
       const glide = travel < 6 ? 0 : Math.min(580, Math.max(340, 300 + travel * 0.4));
       const unfold = Math.max(glide, 320);
-      document.querySelector(".wp").style.minHeight = `${targetY + innerHeight + full}px`;
-      // Safari's own smooth scroll (on the compositor) rather than a scripted one.
-      if (glide) scrollTo({ top: targetY, behavior: "smooth" });
+      view.querySelector(".wp").style.minHeight = `${targetY + innerHeight + full}px`;
+      // Safari's own smooth scroll (on the compositor) rather than a scripted one; the fold follows it by
+      // hand meanwhile, and the section is put right if anything stopped the glide short or carried it on.
+      if (glide) { glideFold(glide, () => { const t = sec.querySelector(".shd").getBoundingClientRect().top; if (sec.classList.contains("open") && (t < collapsedHead + 4 || t > collapsedHead + 40)) { glideFold(420); scrollTo({ top: Math.max(dist, Math.round(scrollY + t - collapsedHead - 14)), behavior: "smooth" }); } }); scrollTo({ top: targetY, behavior: "smooth" }); }
       // The section takes its full height at once; what's below slides down
       // from where it was and the text is uncovered from the top as it goes.
       b.style.height = "auto"; b.style.overflow = "";

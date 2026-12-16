@@ -175,16 +175,20 @@ const Search = (() => {
     if (data.pron[e.id]) put(data.pron[e.id]); else definition(e.id).then((d) => put(d && d[2])).catch(() => {});
   }
   // The big card: rises from the bottom with the whole preview; swipe it down (or tap outside) to go back.
-  // `host` is the page it opens on (its colours come from P, the page's hour).
+  // `host` is the page it opens on (its colours come from P, the page's hour). Other pages open it too
+  // (Search.peek: the game's answer card, 16 Dec 2026); there it brings its own colours (.xpk.solo), and
+  // `open` (optional) goes to the word instead of the plain link.
   const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
   let pk = null;
   const onPeekKey = (ev) => { if (ev.key === "Escape") closePeek(); };
-  function openPeek(host, P, e) {
+  function openPeek(host, P, e, open) {
     if (!P || pk || !host.isConnected) return;
     const lt = !P.dark, p = typeof Painted !== "undefined" && Painted.pic(e.word);
     const wrap = document.createElement("div");
-    wrap.className = "xpk";
-    wrap.style.cssText = `--xdim:${lt ? Sky.rgba(P.fg, 0.30) : "rgba(6,4,24,.55)"};--xhd:${lt ? Sky.rgba(P.fg, 0.18) : "rgba(255,255,255,.25)"};--xsg:${lt ? Sky.mixc(P.fg, P.g, 0.15) : "#E4DDF7"}`;
+    const solo = !host.closest("#srch, .view.pws");
+    wrap.className = solo ? "xpk solo" : "xpk";
+    wrap.style.cssText = `--xdim:${lt ? Sky.rgba(P.fg, 0.30) : "rgba(6,4,24,.55)"};--xhd:${lt ? Sky.rgba(P.fg, 0.18) : "rgba(255,255,255,.25)"};--xsg:${lt ? Sky.mixc(P.fg, P.g, 0.15) : "#E4DDF7"}`
+      + (solo ? `;--xcard:${lt ? "#FFFFFF" : Sky.mixc(P.gs[1], "#FFFFFF", 0.08)};--xfg:${lt ? P.fg : "#FFFFFF"};--xacc:${lt ? P.acc : "#FFC24B"};--xcoralink:${lt ? "#FFFFFF" : "#2B1B54"};--xchip:${lt ? Sky.rgba(P.fg, 0.06) : "rgba(255,255,255,.10)"}` : "");
     wrap.innerHTML = `<div class="xdim"></div><div class="xsheet" role="dialog" aria-modal="true" aria-label="${esc(e.word)}"><i class="xhd"></i>
       <div class="xart${p ? " pic" : ""}">${p ? `<img src="data/pics/${p[0]}.webp" alt="">` : `<svg viewBox="0 116 384 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${Sky.scene(P)}</svg>`}</div>
       <div class="xsb"><div class="xsw"><span class="w">${esc(e.word)}</span><span class="t">${pos(e.type)}</span></div><span class="xsay"></span>
@@ -206,7 +210,7 @@ const Search = (() => {
     wrap.querySelector(".xgo").addEventListener("click", (ev) => {
       ev.preventDefault();
       Review.addId(e.id);
-      closePeek(false, () => go(`#/word/${e.id}`));
+      closePeek(false, () => (open ? open() : go(`#/word/${e.id}`)));
     });
     // Swipe down: the card follows the finger (a little give upward); let go past 90 px (or with a flick)
     // and it tucks away. The shared swipe of every sheet (Settings.swipeClose): pointer events alone
@@ -1175,5 +1179,5 @@ const Search = (() => {
   // (the type's italic is measured beside the words: have it in before the screen first opens)
   if (document.fonts) document.fonts.load('italic 400 14px "Outfit SX"').catch(() => {});
 
-  return { box, attach, closestWords, spellingForm, page, open: openLayer, look: noteLook, layer: () => L };
+  return { box, attach, closestWords, spellingForm, page, open: openLayer, look: noteLook, layer: () => L, peek: openPeek, unpeek: closePeek };
 })();

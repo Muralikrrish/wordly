@@ -661,6 +661,35 @@ const Quiz = (() => {
 
   // ---- the play screen (QuizPlayScreen) -----------------------------------------
   let playView = null;
+  // The game follows the hour (owner, 16 Dec 2026: "the top image represents the time of the day theme, but the
+  // bottom section is of the same blue color always?"), the same rule as Review: by day (the hour's colours are
+  // light, !P.dark) the hour's own light ground under the sky, white cards and tiles, dark ink, a light keyboard;
+  // at dusk and night the deep ground as before. Sets the page's colours; returns the ground under the sky.
+  function gameHour(view) {
+    if (!view || typeof Sky === "undefined") return null;
+    const P = Sky.full(), day = !P.dark, deep = Sky.deep(P), g = day ? P.g : deep, a = Sky.rgba;
+    view.classList.toggle("pwq-day", day);
+    view.classList.toggle("pwq-light", P.hInk !== "#FFFFFF");   // the heading over the sky: dark ink on a light sky
+    const V = { "--qg": g, "--qfg": P.hInk, "--qdeep": deep };
+    if (day) {
+      // the hour's accent for small words on white, taken toward the ink until it reads (4.5:1)
+      let acc = P.acc; for (let i = 1; i <= 10 && Sky.con(acc, "#FFFFFF") < 4.5; i++) acc = Sky.mixc(P.acc, P.fg, i / 10);
+      const kb = Sky.mixc(P.g, P.fg, 0.1), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",");
+      Object.assign(V, { "--qcard": "#FFFFFF", "--qkb": kb, "--qkey": "#FFFFFF", "--qkeysoft": Sky.mixc(kb, P.fg, 0.12), "--qkeyact": Sky.mixc(kb, P.fg, 0.2),
+        "--qink": P.fg, "--qink-rgb": rgb(P.fg), "--qmu": Sky.mixc(P.fg, P.g, 0.3), "--qacc": acc, "--qacc-rgb": rgb(acc), "--qsh": a(P.fg, 0.12), "--qline": a(P.fg, 0.16), "--qchip": a(P.fg, 0.07),
+        // the letter tiles (quiz.js tileAt): white with a soft edge; the next one ringed in a deeper mint
+        "--qtf": "#FFFFFF", "--qti": P.fg, "--qtr": "#1E8F75", "--qtfr": `inset 0 0 0 1.5px ${a(P.fg, 0.16)}, 0 3px 8px ${a(P.fg, 0.12)}`,
+        "--qte": "rgba(255,255,255,.7)", "--qter": `inset 0 0 0 1.5px ${a(P.fg, 0.14)}`, "--qtar": "inset 0 0 0 2px #1FA387, 0 0 12px #7BE0C3cc",
+        "--qseg": a(P.hInk, 0.26), "--qsegon": P.hInk });
+    } else {
+      for (const k of ["--qmk", "--qink", "--qink-rgb", "--qmu", "--qacc", "--qacc-rgb", "--qsh", "--qline", "--qchip", "--qkeysoft", "--qkeyact", "--qtf", "--qti", "--qtr", "--qtfr", "--qte", "--qter", "--qtar", "--qseg", "--qsegon"]) view.style.removeProperty(k);
+      const card = Sky.mixc(g, "#FFFFFF", 0.08);
+      let mk = "#9AA2F0"; for (let i = 1; i <= 10 && Sky.con(mk, card) < 4.5; i++) mk = Sky.mixc("#9AA2F0", "#FFFFFF", i / 10);   // THE MEANING, readable on the card at sunset too
+      Object.assign(V, { "--qcard": card, "--qkb": Sky.mixc(g, "#000000", 0.28), "--qkey": Sky.mixc(g, "#FFFFFF", 0.15), "--qmk": mk });
+    }
+    for (const k in V) view.style.setProperty(k, V[k]);
+    return g;
+  }
   async function playPage(view, { returning } = {}) {
     await loadBank();
     const s = session();
@@ -668,7 +697,7 @@ const Quiz = (() => {
     playView = view;
     view.classList.add("qview");
     const PWQ = typeof Sky !== "undefined";   // painted world: the game under the sky of the hour
-    if (PWQ) { view.classList.add("pwq"); document.documentElement.classList.add("pw-q"); view.dataset.top = Sky.full().sky[0]; }   // the sky runs up behind the clock (and tints Safari's bar)
+    if (PWQ) { view.classList.add("pwq"); document.documentElement.classList.add("pw-q"); view.dataset.top = Sky.full().sky[0]; gameHour(view); }   // the sky runs up behind the clock (and tints Safari's bar)
     view.innerHTML = `<div class="qplay">${PWQ ? '<div class="qsky" aria-hidden="true"></div>' : ""}</div>`;
     const root = view.querySelector(".qplay");
     // Fill exactly the visible area (it shrinks while the iPhone keyboard is up).
@@ -739,7 +768,7 @@ const Quiz = (() => {
     const segs = [...el.querySelectorAll(".segs i")];
     const paintTop = () => {
       if (PW) {   // "Word 1 of 10", a dot for each word (the current one long), the points so far
-        segs.forEach((g, i) => { const r = isRight(s, i); g.style.width = i === s.index ? "18px" : "7px"; g.style.background = i === s.index ? "var(--qlit2, #7BE0C3)" : r === true ? RIGHT : r === false ? WRONG : "#ffffff40"; });
+        segs.forEach((g, i) => { const r = isRight(s, i); g.style.width = i === s.index ? "18px" : "7px"; g.style.background = i === s.index ? "var(--qsegon, var(--qlit2, #7BE0C3))" : r === true ? RIGHT : r === false ? WRONG : "var(--qseg, #ffffff40)"; });
         el.querySelector(".qcount").textContent = `Word ${s.index + 1} of ${s.questions.length}`;
         el.querySelector(".qpts b").textContent = pointsOf(s);
         return;
@@ -754,7 +783,7 @@ const Quiz = (() => {
       const root = sky.parentElement, y = Math.round(card.getBoundingClientRect().top - root.getBoundingClientRect().top + (page.scrollTop || 0) - 24);
       // the sky of the hour; the game on a deep ground of the hour's own colour, so the white
       // letter tiles and the keyboard always read clearly (12 Dec 2026)
-      const P = Sky.full(), g = Sky.deep(P), light = P.hInk !== "#FFFFFF";
+      const P = Sky.full(), g = gameHour(playView);
       // "Today's game / Guess the secret word" stays in the open sky above the mountains (user,
       // 12 Dec 2026): the peaks are kept 20 px under the heading (lower on a short screen), and the
       // sun (or moon) sets low between the two mountains, clear of the words.
@@ -762,12 +791,10 @@ const Quiz = (() => {
       const tb = title ? title.getBoundingClientRect().bottom - root.getBoundingClientRect().top + (page.scrollTop || 0) : 0;
       const k = Math.max(0.4, Math.min(1, ((y - tb - 20) / s - 2) / 110));
       const key = `${P.sky[0]}|${g}|${y}|${root.clientWidth}|${k.toFixed(3)}|${Math.round(tb)}`;
-      playView.classList.toggle("pwq-light", light); playView.style.setProperty("--qfg", P.hInk);
       // the Next button and the current word's dot are lit by the hour (user's pick, 12 Dec 2026): sunrise
       // peach in the morning, clear sky blue at midday, sunset gold in the evening, soft moonlight at night
       const lit = { M: ["#FFDDB0", "#FCB4A8", "#3A2350"], D: ["#D2EEFB", "#8FCBF4", "#18304F"], S: ["#FFD683", "#FF975A", "#3B1640"], N: ["#E9EBFF", "#B4BCF4", "#171B56"] }[Sky.now()] || ["#9CEBD3", "#7BE0C3", g];
       for (const [n, v] of [["--qlit1", lit[0]], ["--qlit2", lit[1]], ["--qlitink", lit[2]], ["--qlitglow", Sky.rgba(lit[1], 0.38)]]) playView.style.setProperty(n, v);
-      for (const [n, v] of [["--qg", g], ["--qcard", Sky.mixc(g, "#FFFFFF", 0.08)], ["--qkb", Sky.mixc(g, "#000000", 0.28)], ["--qkey", Sky.mixc(g, "#FFFFFF", 0.15)]]) playView.style.setProperty(n, v);
       sky.style.background = P.sky[0];   // a tall phone shows more sky above the scene
       // (and never behind the heading: on a short screen it sets lower still, its outer ring 4 px under the words)
       const sy = Math.max(250 - 54 * k, 252 + (tb - y) / s + 56);
@@ -1140,9 +1167,9 @@ const Quiz = (() => {
         let edge = solved ? "rgba(var(--right-rgb),.7)" : answered ? "rgba(var(--wrong-rgb),.6)" : i === activeAt ? "var(--accent)" : "rgba(var(--ink-rgb),.10)";
         let ink = solved ? RIGHT : answered ? WRONG : rv.has(i) ? "var(--accent)" : "var(--ink)", ring = `inset 0 0 0 ${i === activeAt ? 1.5 : 1}px ${edge}`;
         if (PWT && !answered) {
-          if (letter) { bg = "#fff"; ink = rv.has(i) ? "#1E8F75" : "#0E1033"; ring = "none"; }
-          else if (i === activeAt) { bg = "transparent"; ring = "inset 0 0 0 2px #7BE0C3, 0 0 12px #7BE0C3aa"; }
-          else { bg = "#ffffff12"; ring = "inset 0 0 0 1px #ffffff2e"; }
+          if (letter) { bg = "var(--qtf, #fff)"; ink = rv.has(i) ? "var(--qtr, #1E8F75)" : "var(--qti, #0E1033)"; ring = "var(--qtfr, none)"; }   // (by day, gameHour)
+          else if (i === activeAt) { bg = "transparent"; ring = "var(--qtar, inset 0 0 0 2px #7BE0C3, 0 0 12px #7BE0C3aa)"; }
+          else { bg = "var(--qte, #ffffff12)"; ring = "var(--qter, inset 0 0 0 1px #ffffff2e)"; }
         }
         return `<span class="tile" style="width:${tile}px;height:${tile * tall}px;border-radius:${rad}px;background:${bg};box-shadow:${ring};color:${ink};font-size:${fs}px">${letter ? esc(letter) : ""}</span>`;
       };
@@ -1235,7 +1262,7 @@ const Quiz = (() => {
     el.querySelector(".opill").onclick = () => openWord(q);
     if (playView && playView.classList.contains("pwq")) {
       el.insertAdjacentHTML("beforeend", `<button class="lmore" aria-label="Read all of it"><i>${CHEVD}</i></button>`);
-      el.addEventListener("click", (ev) => { if (el.classList.contains("stay") && !ev.target.closest(".opill")) openResSheet(el, q); });
+      el.addEventListener("click", (ev) => { if ((el.classList.contains("stay") || ev.target.closest(".lmore")) && !ev.target.closest(".opill")) openResSheet(el, q); });
     }
     // A long word gets smaller rather than running past the card (13 Dec 2026).
     const nb = el.querySelector(".lw b");
@@ -1278,56 +1305,17 @@ const Quiz = (() => {
   }
   // The round arrow: the whole explanation rises in a big card (spring 0.9 / 300, as Search's), with
   // Next question still bright on top. Swipe it down, tap outside it or press Esc to put it away.
-  let resSheet = null;
+  // The answer card's round arrow (or a tap on the card) opens the word's big preview (owner, 16 Dec 2026: "i want
+  // it to expand like the dropdown icon which expands to the word preview with image and outfit font"): the same
+  // card the Search page lifts a result into (search.js openPeek): its painting whole, the preview in Outfit, how
+  // to say it, and Open the word (which keeps the round's place, as the Open pill does).
   function openResSheet(card, q) {
-    const round = playView && playView.querySelector(".qround"), bar = round && round.querySelector(".qnext");
-    if (!round || !bar || resSheet) return;
-    const wrap = document.createElement("div");
-    wrap.className = "qsheetw";
-    const copy = card.cloneNode(true);
-    copy.classList.remove("stay"); copy.removeAttribute("style");
-    copy.querySelector(".lmore")?.remove();
-    copy.querySelector(".opill").onclick = () => closeResSheet(false, () => openWord(q));
-    wrap.innerHTML = `<div class="qsdim"></div><div class="qsheet" role="dialog" aria-modal="true" aria-label="${esc(q.word)}"><i class="qshd"></i><div class="qsb"></div></div>`;
-    const sh = wrap.querySelector(".qsheet"), dim = wrap.querySelector(".qsdim"), sb = wrap.querySelector(".qsb");
-    sb.appendChild(copy);
-    const rr = round.getBoundingClientRect(), barTop = bar.getBoundingClientRect().top - rr.top;
-    sh.style.bottom = Math.round(rr.height - barTop - 30) + "px";      // tucked 30 px under the bar
-    sh.style.maxHeight = Math.round(barTop + 30 - 120) + "px";
-    bar.before(wrap);
-    const H = () => sh.offsetHeight;
-    const place = (v) => { wrap._v = v; sh.style.transform = `translateY(${(Math.max(-0.04, v) * (H() + 40)).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, Math.min(1, 1 - v))); };
-    const sp = wrap._sp = new Spring(1, { damping: 0.9, stiffness: 300, onUpdate: place });
-    place(1); sp.to(0);
-    const onKey = (e) => { if (e.key === "Escape") closeResSheet(); };
-    addEventListener("keydown", onKey);
-    resSheet = { wrap, onKey };
-    dim.addEventListener("click", () => closeResSheet());
-    // Swipe down (Settings.swipeClose, the same for every sheet; pointer events alone never worked on
-    // the iPhone): by its top any time, or anywhere once the explanation is scrolled to its top. The
-    // card follows the finger, with a little give upward; let go past 90 px or flick, and it tucks away.
-    let v0 = 0;
-    Settings.swipeClose(sh, () => closeResSheet(), {
-      handle: ".qshd",
-      start: () => { sp.halt(); v0 = wrap._v || 0; },
-      move: (dy) => { let v = v0 + dy / (H() + 40); if (v < 0) v /= 4; place(v); },
-      back: () => { sp.value = wrap._v; sp.velocity = 0; sp.to(0); },
-    });
+    if (typeof Search === "undefined" || !Search.peek || !playView || !playView.isConnected) return;
+    const e = data.byId.get(q.eid) || { id: q.eid, word: q.word, type: q.type, preview: "" };
+    Search.peek(playView, Sky.full(), e, () => openWord(q));
   }
   function closeResSheet(instant, after) {
-    const r = resSheet;
-    if (!r) { if (after) after(); return; }
-    resSheet = null;
-    removeEventListener("keydown", r.onKey);
-    const wrap = r.wrap;
-    wrap._sp && wrap._sp.halt();
-    if (instant || !wrap.isConnected) { wrap.remove(); if (after) after(); return; }
-    wrap.style.pointerEvents = "none";
-    const sh = wrap.querySelector(".qsheet"), dim = wrap.querySelector(".qsdim"), from = wrap._v || 0, h = sh.offsetHeight + 40;
-    tween({ duration: 240, easing: ease.fastOutSlowIn, update: (k) => {
-      const v = from + (1 - from) * k;
-      sh.style.transform = `translateY(${(v * h).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, 1 - v));
-    }, done: () => { wrap.remove(); if (after) after(); } });
+    if (typeof Search !== "undefined" && Search.unpeek) Search.unpeek(instant, after); else if (after) after();
   }
   function openWord(q) {
     const s = session();

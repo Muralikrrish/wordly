@@ -368,7 +368,7 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 .view.pwq .qk { margin-top: 20px;   /* in the sky, above the mountains (quiz.js keeps the peaks under it) */ padding-left: 6px; font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #7BE0C3; text-shadow: 0 1px 8px #0008; white-space: normal; }
 .view.pwq .qtitle { margin-top: 3px; padding-left: 6px; font: 700 27px/33px Outfit, sans-serif; color: #fff; text-shadow: 0 2px 12px #000a; }
 .view.pwq .scard2 { margin-top: 56px;   /* + any spare height (quiz.js fitClue): the mountains' room */ border-radius: 24px; background: var(--qcard, #1D2058); box-shadow: inset 0 0 0 1px #ffffff1a; padding: 16px 20px 20px; position: relative; }
-.view.pwq .qmk { font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: #9AA2F0; margin-bottom: 8px; }
+.view.pwq .qmk { font: 600 12px Outfit, sans-serif; letter-spacing: 1.9px; color: var(--qmk, #9AA2F0); margin-bottom: 8px; }
 .view.pwq .clue { font: 400 21px/29px Literata, Georgia, serif; color: #fff; }
 .view.pwq .rin { margin-top: 12px; }   /* + the 18px spacer = the mock-up's 30 */
 .view.pwq .tile { font-weight: 700; text-transform: uppercase; }
@@ -396,6 +396,29 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 /* by morning and afternoon the sky is light: the heading turns dark to stay readable */
 .view.pwq.pwq-light .qk { color: #1F7A68; text-shadow: 0 1px 8px #fff9; }
 .view.pwq.pwq-light .qtitle { color: var(--qfg); text-shadow: 0 1px 12px #fff9; }
+.view.pwq.pwq-light .qcount { color: var(--qfg); }
+.view.pwq.pwq-light .qtop .icon-btn { background: rgba(255,255,255,.6); color: var(--qfg); box-shadow: 0 2px 8px #0000000f; }
+/* By day the game wears the hour's light ground (owner, 16 Dec 2026; quiz.js gameHour, the same rule as Review): white
+   cards and letter tiles with dark ink, a light keyboard with white keys, and the mint keys keep the deep ink. */
+.view.pwq.pwq-day .qplay { color: var(--qink); --ink: var(--qink); --ink-rgb: var(--qink-rgb); --muted: var(--qmu); --muted-rgb: var(--qink-rgb); --surface: #FFFFFF;
+  --accent: var(--qacc); --accent-rgb: var(--qacc-rgb); --on-accent: #FFFFFF; }
+.view.pwq.pwq-day .scard2 { box-shadow: 0 12px 30px var(--qsh); }
+.view.pwq.pwq-day .qmk { color: var(--qacc); }
+.view.pwq.pwq-day .clue { color: var(--qink); }
+.view.pwq.pwq-day .bpill { background: var(--qchip); color: var(--qink); }
+.view.pwq.pwq-day .tpts { color: var(--qmu); }
+.view.pwq.pwq-day .qkey, .view.pwq.pwq-day .qkey.soft { color: var(--qink); box-shadow: 0 1.5px 0 var(--qline); }
+.view.pwq.pwq-day .qkey.soft { background: var(--qkeysoft); }
+.view.pwq.pwq-day .qkey:active { background: var(--qkeyact); }
+.view.pwq.pwq-day .qcheck, .view.pwq.pwq-day .qcheck:disabled { color: var(--qdeep); box-shadow: 0 1.5px 0 #1F7A6855; }
+.view.pwq.pwq-day .qcheck:disabled { opacity: .5; }
+.view.pwq.pwq-day .lres { box-shadow: 0 12px 30px var(--qsh); }
+.view.pwq.pwq-day .lres .lmore i { background: var(--qchip); box-shadow: none; color: var(--qink); }
+.view.pwq.pwq-day .qnext { background: linear-gradient(165deg, rgba(255,255,255,.82), rgba(255,255,255,.62));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 -0.75px 0 var(--qline), 0 -6px 22px var(--qsh); }
+.view.pwq.pwq-day .qnext .bbtn.quiet.plain { background: var(--qchip); color: var(--qink); }
+.view.pwq.pwq-day .bbtn { box-shadow: 0 6px 16px var(--qsh); }
+.view.pwq.pwq-day .bbtn.plain { box-shadow: none; }
 html.pw-q body::before { background: transparent; }
 /* A word with a picture: its definition starts as close under the say-it pill as Home's preview does
    (about 21 px to the first line; user, 12 Dec 2026). */
@@ -620,8 +643,8 @@ html.pw-q body::before { background: transparent; }
 
 /* The Game, the word stays put (user's pick, 12 Dec 2026): after the reveal nothing on the page moves.
    The answer card fills the room down to the Next bar (quiz.js stayFit), its explanation fading out by
-   the same round arrow as Search; the arrow (or a tap on the card) lifts all of it up in a big card,
-   with Next question still bright on top (openResSheet). */
+   the same round arrow as Search; the arrow (or a tap on the card) opens the word's big preview, the same
+   card Search lifts a result into (owner, 16 Dec 2026: quiz.js openResSheet, search.js openPeek). */
 .view.pwq .qpage.qstay { overflow: hidden; }
 .view.pwq .lres.stay { position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding-bottom: 0; overflow: hidden; cursor: pointer; }
 .view.pwq .lres.stay .lintro { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
@@ -631,14 +654,6 @@ html.pw-q body::before { background: transparent; }
 .view.pwq .lres .lmore i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #ffffff24; box-shadow: 0 2px 8px #0003; }
 .view.pwq .lres .lmore svg { width: 19px; height: 19px; }
 .view.pwq .qnext { z-index: 42; }
-.view.pwq .qsheetw { position: absolute; inset: 0; z-index: 40; touch-action: none; }   /* (nothing behind it scrolls while it is up) */
-.view.pwq .qsdim { position: absolute; inset: 0; background: rgba(8,6,30,.42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.view.pwq .qsheet { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; border-radius: 34px 34px 0 0; background: color-mix(in srgb, var(--qcard, #1D2058) 95%, #fff);
-  box-shadow: 0 -10px 40px #0006, inset 0 1px 0 #ffffff26; padding: 10px 20px 0; box-sizing: border-box; touch-action: none; will-change: transform; }
-.view.pwq .qshd { display: block; flex: none; width: 40px; height: 5px; border-radius: 3px; background: #ffffff40; margin: 0 auto 14px; }
-.view.pwq .qsb { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 46px; }
-.view.pwq .qsb .lres { margin: 0; padding: 0; background: none; box-shadow: none; }
-.view.pwq .qsb .lw b { font-size: 26px; }
 
 /* A word page whose definition already fits on the screen doesn't scroll (word.js fitRoom). */
 html.pw-word.pw-short #app { padding-bottom: 0; }
@@ -876,6 +891,9 @@ html.pw-word.pw-short #app { padding-bottom: 0; }
 .view.pwlook .lkmean { padding: 12px 20px 0; }
 .view.pwlook .lkprev, .view.pwlook .lkprose { color: var(--pfg); }
 .view.pwlook .lkprev { font-family: Outfit, sans-serif; font-size: 16px; line-height: 23.5px; }
+/* Read more keeps the preview's Outfit (owner, 16 Dec 2026: "the popup ... still uses literata font when i click on read
+   more"); only the full page (Open in Wordly) reads in the chosen reading font. */
+.view.pwlook .lkprose { --read-font: Outfit, sans-serif; --read-size: 16px; --read-lh: 23.5px; --read-para: 10px; --read-word: 0px; --read-letter: 0em; }
 .view.pwlook .lkmore, .view.pwlook .lkback { color: var(--accent); }
 .view.pwlook .lkacts { padding: 16px 12px 14px; }
 .view.pwlook .lkbtn { color: var(--accent); font-weight: 700; }

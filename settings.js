@@ -56,11 +56,17 @@ const Settings = (() => {
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   let s = Object.assign({ font: "LITERATA", perFont: {}, word: 0, letter: 0, margin: 16 }, read());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
-  // "Night sky when my iPhone is dark" (s.night) took the old Theme's place: Dark or System (the old
-  // default) turns it on, Light leaves it off. The old colour choice is simply forgotten.
-  if (typeof s.night !== "boolean" || "mode" in s || "theme" in s) {
-    if (typeof s.night !== "boolean") s.night = s.mode !== "LIGHT";
-    delete s.mode; delete s.theme; save();
+  // "Night sky when my iPhone is dark" (s.night) is OFF unless the person turned it on themselves (owner, 16 Dec
+  // 2026): s.nightPick marks a choice made with the switch (or the old Theme set to Dark on purpose); without one,
+  // the switch is off, whatever an earlier version filled in for them (it used to start on).
+  {
+    let dirty = false;
+    if ("mode" in s || "theme" in s) {
+      if (s.mode === "DARK" && !s.nightPick) { s.night = true; s.nightPick = true; }
+      delete s.mode; delete s.theme; dirty = true;
+    }
+    if ((!s.nightPick && s.night !== false) || typeof s.night !== "boolean") { s.night = !!s.nightPick && s.night === true; dirty = true; }
+    if (dirty) save();
   }
   const font = () => fontOf(s.font);
   const perFont = (k) => { const f = font(), v = (s.perFont[f.id] || {})[k]; const steps = f[k + "Steps"]; return v == null ? f[k] : steps[nearestIndex(v, steps)]; };
@@ -617,7 +623,7 @@ const Settings = (() => {
     const sw = view.querySelector(".sknight");
     sw.onclick = () => {
       const before = nightNow();
-      s.night = !s.night; save(); vibrate();
+      s.night = !s.night; s.nightPick = true; save(); vibrate();
       sw.setAttribute("aria-checked", String(s.night)); sw.querySelector("small").textContent = why();
       wasNight = nightNow();
       if (wasNight !== before) setTimeout(() => view.isConnected && redraw(), 280);   // the knob slides over, then the sky changes
