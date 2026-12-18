@@ -31,7 +31,7 @@
   --wm: linear-gradient(90deg, #6CC0B7, #5CC3D0, #72B5E0, #7FA3EA, #8E95E6, #A99BEA, #A08CDC,
     #C28ACF, #D986BF, #E596AE, #E19A8A, #EBB08F, #DDAA73, #D7BE6E, #B9C877, #86C9A0, #5FC0A0, #6CC0B7);
   /* Reading settings (Font page): the reader's typeface, size and spacing. */
-  --read-font: "RF-literata", Literata, Georgia, serif; --read-size: 17.5px; --read-lh: 1.485; --read-para: 7px;
+  --read-font: "RF-literata_it", Literata, Georgia, serif; --read-size: 18px; --read-lh: 1.485; --read-para: 7px;
   --read-word: 0px; --read-letter: 0em; --read-margin: 16px; --read-title: 16.5px;
   --gutter: 20px;
   --top: env(safe-area-inset-top, 0px);

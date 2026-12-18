@@ -10,6 +10,9 @@ const Settings = (() => {
   // line / paragraph, a real italic, and the face's natural line height
   // ((hhea ascent − descent) / units per em, read from the font files). ----
   const FONTS = [
+    // Literata's own italic as an everyday face, and the default since 18 Dec 2026 (owner: "I like the
+    // font in the questions in A little riddle", which is Literata Italic at 18 px).
+    ["LITERATA_ITALIC", "Literata Italic", "literata_it", true, 18, 1.00, 0.4, true, 1.485],
     ["LITERATA", "Literata", "literata", true, 17.5, 1.00, 0.4, true, 1.485],
     ["MERRIWEATHER", "Merriweather", "merriweather", true, 16.5, 1.25, 0.4, true, 1.257],
     ["OUTFIT", "Outfit", "outfit", false, 19, 1.15, 0.5, false, 1.26],
@@ -35,8 +38,13 @@ const Settings = (() => {
 
   // Each face's four weights, loaded only when first used.
   (() => {
-    const css = FONTS.map((f) => [["regular", 400, "normal"], ...(f.italic ? [["italic", 400, "italic"]] : []), ["semibold", 600, "normal"], ["bold", 700, "normal"]]
-      .map(([w, weight, style]) => `@font-face{font-family:"RF-${f.file}";src:url(fonts/${f.file}_${w}.ttf);font-weight:${weight};font-style:${style};font-display:block}`).join("")).join("");
+    // Literata Italic: the italic file is its everyday face, and emphasis turns upright, as in any
+    // italic book. There is no bold italic file, so bold words are the italic drawn heavier.
+    const faces = (f) => f.file === "literata_it" ? [["literata_italic", 400, "normal"], ["literata_regular", 400, "italic"]]
+      : [["regular", 400, "normal"], ...(f.italic ? [["italic", 400, "italic"]] : []), ["semibold", 600, "normal"], ["bold", 700, "normal"]]
+        .map(([w, weight, style]) => [`${f.file}_${w}`, weight, style]);
+    const css = FONTS.map((f) => faces(f)
+      .map(([file, weight, style]) => `@font-face{font-family:"RF-${f.file}";src:url(fonts/${file}.ttf);font-weight:${weight};font-style:${style};font-display:block}`).join("")).join("");
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   })();
 
@@ -54,8 +62,18 @@ const Settings = (() => {
   // ---- the saved settings ------------------------------------------------------
   const KEY = "settings";
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  let s = Object.assign({ font: "LITERATA", perFont: {}, word: 0, letter: 0, margin: 16 }, read());
+  let s = Object.assign({ font: "LITERATA_ITALIC", perFont: {}, word: 0, letter: 0, margin: 16 }, read());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
+  // Literata Italic became the default (18 Dec 2026). Readers still on the old default Literata, who
+  // never picked a typeface themselves (s.fontPick marks a pick), move to it, keeping their size and
+  // spacing steps (Large stays Large).
+  if (!s.fontPick && s.font === "LITERATA") {
+    const old = s.perFont.LITERATA || {}, from = fontOf("LITERATA"), to = fontOf("LITERATA_ITALIC"), keep = {};
+    for (const k of ["size", "line", "para"]) if (old[k] != null) keep[k] = to[k + "Steps"][nearestIndex(old[k], from[k + "Steps"])];
+    s.font = "LITERATA_ITALIC";
+    if (!s.perFont.LITERATA_ITALIC) s.perFont.LITERATA_ITALIC = keep;
+    save();
+  }
   // "Night sky when my iPhone is dark" (s.night) is OFF unless the person turned it on themselves (owner, 16 Dec
   // 2026): s.nightPick marks a choice made with the switch (or the old Theme set to Dark on purpose); without one,
   // the switch is off, whatever an earlier version filled in for them (it used to start on).
@@ -585,7 +603,7 @@ const Settings = (() => {
     const { el, close } = sheet(`<div class="sht2">Reading typeface</div><div class="tflist">
       <div class="tfg">SERIF</div>${FONTS.filter((f) => f.serif).map(row).join("")}
       <div class="tfg">SANS SERIF</div>${FONTS.filter((f) => !f.serif).map(row).join("")}<div style="height:24px"></div></div>`);
-    el.querySelectorAll(".tfrow").forEach((b) => (b.onclick = () => { s.font = b.dataset.f; save(); apply(); vibrate(); close(); after && after(); }));
+    el.querySelectorAll(".tfrow").forEach((b) => (b.onclick = () => { s.font = b.dataset.f; s.fontPick = true; save(); apply(); vibrate(); close(); after && after(); }));
   }
 
   // ---- Layout (LayoutSettingsScreen; the home of the sky since 13 Dec 2026) ---------------------
