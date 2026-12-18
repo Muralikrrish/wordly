@@ -504,7 +504,11 @@ const Notes = (() => {
       const t = [...doc.querySelectorAll("table.ntbl")].find((x) => !had.has(x)), c0 = t && t.querySelector("th, td");
       if (c0) { const r = document.createRange(); r.selectNodeContents(c0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
     } else if (a === "wordlink") return wordPicker();
-    else if (a === "date") document.execCommand("insertText", false, longDay());
+    else if (a === "date") {
+      // a space first when the date would join the word before it
+      const sl = getSelection(), r0 = sl.rangeCount && sl.getRangeAt(0), before = r0 && r0.startContainer.nodeType === 3 ? r0.startContainer.data.slice(0, r0.startOffset) : "";
+      document.execCommand("insertText", false, `${/\S$/.test(before) ? " " : ""}${longDay()}`);
+    }
     else if (a === "hr") document.execCommand("insertHorizontalRule");
     else if (a === "weblink") return linkPicker();
     else if (a === "voice") return recorder();

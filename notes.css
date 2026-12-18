@@ -162,7 +162,7 @@ html[data-theme="dark"] .ned-sh { background: #231F44; }
 html[data-theme="dark"] .ned-sh .sty button, html[data-theme="dark"] .ned-sh .ins button, html[data-theme="dark"] .ned-in { background: rgba(255,255,255,.08); box-shadow: none; }
 .ned-sh .sty .t1 { font: 700 20px/1 var(--nui); } .ned-sh .sty .t2 { font: 700 17px/1 var(--nui); } .ned-sh .sty .t3 { font: 400 16px/1 var(--nfont); }
 .ned-sh .sty .t4 { font: italic 400 16px/1 var(--nfont); } .ned-sh .sty .t5 { font: 400 15px/1 ui-monospace, Menlo, Consolas, monospace; }
-.ned-sh .sty button.on { background: var(--nacc); color: #fff; }
+.ned-sh .sty button.on, html[data-theme="dark"] .ned-sh .sty button.on { background: var(--nacc); color: #fff; }
 .ned-sh .cl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .ned-sh .cl i { width: 34px; height: 34px; border-radius: 50%; display: block; cursor: pointer; }
 .ned-sh .cl i:active { transform: scale(.88); }
