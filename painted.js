@@ -3,10 +3,14 @@
 // an iPhone) and "Read the story" right under it, in the picture's own colour.
 const Painted = (() => {
   let pics = null, daily = null;
+  // A list that fails to arrive (weak signal as the app opens) stays null, so the next screen
+  // asks again. It used to be kept as an empty list, which showed the old Home until the app
+  // was closed (owner's bug, 18 Dec 2026). Both lists are also kept on the phone by sw.js.
+  const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
   const load = async () => {
-    [pics, daily] = await Promise.all([pics ?? fetch("data/pics.json").then((r) => r.json()).catch(() => ({})),
-      daily ?? fetch("data/daily.json").then((r) => r.json()).catch(() => null)]);
-    return pics;
+    [pics, daily] = await Promise.all([pics ?? get("data/pics.json").catch(() => null),
+      daily ?? get("data/daily.json").catch(() => null)]);
+    return pics || {};
   };
   // Daily words (data/daily.json): day 0 is the start date, then one word a day in a fixed
   // order. dayId(1) is yesterday's word; null before the start date.

@@ -3,11 +3,12 @@
    quick-definition file in data/q/) is stored the first time it is read, so
    words already read open offline.
    Bump APP when the page's own files change, so phones pick up the new ones. */
-const APP = "wordly-app-117";
+const APP = "wordly-app-118";
 const DATA = "wordly-data";
 const SHELL = [
   "./", "index.html", "style.css", "home.css", "word.css", "search.css", "lists.css", "quiz.css", "settings.css", "learn.css", "painted.css", "wordpaint.css", "search2.css", "library.css", "nav.css", "veil.js", "icons.js", "motion.js", "app.js", "word.js", "search.js", "lists.js", "quiz.js", "settings.js", "menu.js", "look.js", "quick.js", "learn.js", "review.js", "sky.js", "painted.js", "library.js", "nav.js", "desk.js", "manifest.webmanifest", "icon-512.png",
   "data/index.json", "data/pron.json", "data/collections.json", "data/extras.json",
+  "data/pics.json", "data/daily.json",   // Home's painted word and picture list: without them Home fell back to the old layout
   "fonts/outfit_regular.ttf", "fonts/outfit_semibold.ttf", "fonts/outfit_bold.ttf",
   "fonts/inter_regular.ttf", "fonts/inter_medium.ttf", "fonts/inter_semibold.ttf", "fonts/inter_italic.ttf",
   "fonts/literata_regular.ttf", "fonts/literata_italic.ttf", "fonts/literata_semibold.ttf", "fonts/literata_bold.ttf",
