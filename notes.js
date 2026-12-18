@@ -1,0 +1,633 @@
+/* Wordly web — word notes (owner's picks, 18 Dec 2026: "Notes card with Editor 2").
+   - Highlight any words in a word's meaning (the opening or an open section), in one of five colours,
+     and give the highlight a note; or write journal notes about the word. All of them live in ONE
+     "My notes" card under the meaning (All / Highlights / Journal, newest first). A number after each
+     highlight jumps to its note; tapping a highlight opens it.
+   - Editor 2, "Wordly paper": the note on a white card under the word, the tools always showing above
+     the keyboard; "Body" opens the sheet with text style, text colour, highlight and Add (table,
+     checklist, link a word, today's date, divider, quote, voice note, web link).
+   - Every note is also in My lists, "My notes", with search.
+   Kept on this device (localStorage "notes"; voice notes in IndexedDB), keyed by the word AND its type,
+   since entry numbers shift whenever words are added. Any script works (Tamil too: owner, 18 Dec 2026).
+   Google sign-in sync is still to come (it needs its own Firebase project: the owner's OK first).
+   The Android app has the same feature (ui/notes/). */
+"use strict";
+
+const Notes = (() => {
+  const KEY = "notes";
+  // five highlight colours: the marker, the dot and tag ink, and the marker at night
+  const COLORS = ["y", "g", "p", "b", "v"];
+  const DOT = { y: "#F2A93B", g: "#3FA56B", p: "#E0607E", b: "#3B82D6", v: "#7C5CE0", j: "#C8505E" };
+  const HL = { y: "#FFE07A", g: "#B8EBC9", p: "#FFC4D6", b: "#BFDDFF", v: "#DCCBFF" };
+  const INKS = ["#3A2350", "#C8505E", "#E08A1E", "#2F9E63", "#2F78D8", "#7C5CE0"];
+  const sv = (d, s = 20, w = 2) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    book: '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/>',
+    back: '<path d="m15 18-6-6 6-6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    check: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+    table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M12 3v18"/>',
+    word: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    bul: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/>',
+    num: '<path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+    quote: '<path d="M4 4v16"/><path d="M9 7h11"/><path d="M9 12h11"/><path d="M9 17h7"/>',
+    outd: '<path d="M21 6H11"/><path d="M21 12H11"/><path d="M21 18H11"/><path d="m7 8-4 4 4 4"/>',
+    ind: '<path d="M21 6H11"/><path d="M21 12H11"/><path d="M21 18H11"/><path d="m3 8 4 4-4 4"/>',
+    marker: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    minus: '<path d="M5 12h14"/>',
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+    mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+    play: '<path d="M7 4v16l13-8Z" fill="currentColor"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  };
+  const PEN = sv(I.pen, 19, 1.9);
+  const tick = (ms = 8) => { if (navigator.vibrate) navigator.vibrate(ms); };
+  const escH = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---- the store ------------------------------------------------------------------------------
+  // A note: { id, key ("Word|type"), word, type, kind "h" (highlight) | "j" (journal), color, where
+  // ("intro" or the section's title), quote, pre, post (the words around it, to find it again),
+  // html, created, updated }
+  let cache = null, asked = false;
+  const subs = new Set();
+  const load = () => cache || (cache = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v && v.notes) ? v.notes : []; } catch { return []; } })());
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: cache })); } catch { /* full or private */ }
+    // ask Safari to keep this site's storage (notes are the reader's own writing)
+    if (!asked && navigator.storage && navigator.storage.persist) { asked = true; navigator.storage.persist().catch(() => {}); }
+    subs.forEach((f) => f());
+  }
+  const keyOf = (e) => `${e.word}|${e.type || ""}`;
+  const forKey = (k) => load().filter((n) => n.key === k);
+  const newId = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function add(n) { load().push(n); persist(); return n; }
+  function save(n) { n.updated = Date.now(); if (!load().includes(n)) load().push(n); persist(); }
+  function remove(n) { cache = load().filter((x) => x.id !== n.id); persist(); voiceIds(n.html).forEach((v) => voiceDel(v)); }
+  // highlights of a word, numbered in the order they were made
+  const numbered = (k) => forKey(k).filter((n) => n.kind === "h").sort((a, b) => a.created - b.created).map((n, i) => Object.assign(n, { num: i + 1 }));
+  const entryOf = (n) => {   // the word's entry now (numbers move as words are added)
+    const ws = (typeof data !== "undefined" && data.byNorm && data.byNorm.get(n.word.toLowerCase())) || [];
+    return ws.find((e) => (e.type || "") === (n.type || "")) || ws[0] || null;
+  };
+
+  // ---- dates ------------------------------------------------------------------------------------
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function day(ms) { const d = new Date(ms), now = new Date(); return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ""}`; }
+  const longDay = (d = new Date()) => `${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}`;
+
+  // ---- clean html: only what the editor makes (the notes will sync one day) -----------------------
+  const OK = new Set(["P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL", "H1", "H2", "H3", "BLOCKQUOTE", "PRE", "CODE", "UL", "OL", "LI",
+    "TABLE", "TBODY", "THEAD", "TR", "TD", "TH", "HR", "A", "SPAN", "FONT", "MARK", "SUB", "SUP"]);
+  function clean(html) {
+    const src = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").body.firstChild, out = document.createElement("div");
+    (function walk(from, to) {
+      for (const n of from.childNodes) {
+        if (n.nodeType === 3) { to.appendChild(document.createTextNode(n.data)); continue; }
+        if (n.nodeType !== 1) continue;
+        if (!OK.has(n.tagName)) { if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|VIDEO|AUDIO|SVG|MATH|TEMPLATE)$/.test(n.tagName)) walk(n, to); continue; }
+        const c = document.createElement(n.tagName);
+        const cls = (n.getAttribute("class") || "").split(/\s+/).filter((x) => /^n[a-z0-9-]*$/.test(x)).join(" ");
+        if (cls) c.setAttribute("class", cls);
+        const st = [];
+        const col = n.style && n.style.color, bg = n.style && n.style.backgroundColor;
+        if (col) st.push(`color:${col}`);
+        if (bg) st.push(`background-color:${bg}`);
+        if (st.length) c.setAttribute("style", st.join(";"));
+        if (n.tagName === "FONT" && n.getAttribute("color")) c.setAttribute("color", n.getAttribute("color"));
+        if (n.tagName === "LI" && n.dataset.done) c.dataset.done = n.dataset.done === "1" ? "1" : "0";
+        if (n.tagName === "A") {
+          const h = n.getAttribute("href") || "";
+          if (/^#\/word\/\d+$/.test(h) || /^https?:\/\//i.test(h)) c.setAttribute("href", h);
+          if (n.dataset.w) c.dataset.w = n.dataset.w;
+          if (cls.includes("nwl")) c.setAttribute("contenteditable", "false");
+        }
+        if (n.tagName === "SPAN" && cls.includes("nvo")) { c.dataset.v = (n.dataset.v || "").replace(/[^a-z0-9]/gi, ""); c.dataset.t = (n.dataset.t || "").replace(/[^0-9:]/g, ""); c.setAttribute("contenteditable", "false"); }
+        to.appendChild(c);
+        walk(n, c);
+      }
+    })(src, out);
+    return out.innerHTML.replace(/^(<br>|<p><br><\/p>|<div><br><\/div>|\s)+|(<br>|<p><br><\/p>|<div><br><\/div>|\s)+$/g, "");
+  }
+  function plain(html) {
+    // a title or heading ends with a dot, so "Where I met it" and the line under it don't run together
+    const d = new DOMParser().parseFromString(`<div>${String(html).replace(/<\/h\d[^>]*>/gi, "$& · \u0001").replace(/<(\/p|\/div|br|\/li|\/tr|\/blockquote)[^>]*>/gi, "$& ")}</div>`, "text/html");
+    return d.body.textContent.replace(/\s+/g, " ").replace(/ · \u0001\s*$/, "").replace(/\u0001/g, "").trim();
+  }
+  // a link that is a wordly word, updated to the word's entry number now
+  function relink(root) {
+    root.querySelectorAll("a.nwl[data-w]").forEach((a) => {
+      const [w, t] = a.dataset.w.split("|"); const e = entryOf({ word: w, type: t || "" });
+      if (e) a.setAttribute("href", `#/word/${e.id}`);
+    });
+    root.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+    root.querySelectorAll("span.nvo").forEach((s) => { s.innerHTML = `<i>${sv(I.play, 13)}</i>Voice note${s.dataset.t ? ` · ${s.dataset.t}` : ""}`; });
+  }
+
+  // ---- voice notes (IndexedDB, this device) --------------------------------------------------------
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((ok, no) => { const r = indexedDB.open("wordly-notes", 1); r.onupgradeneeded = () => r.result.createObjectStore("voice"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const voicePut = (id, blob) => db().then((d) => new Promise((ok) => { const t = d.transaction("voice", "readwrite"); t.objectStore("voice").put(blob, id); t.oncomplete = ok; }));
+  const voiceGet = (id) => db().then((d) => new Promise((ok) => { const r = d.transaction("voice").objectStore("voice").get(id); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }));
+  const voiceDel = (id) => db().then((d) => d.transaction("voice", "readwrite").objectStore("voice").delete(id)).catch(() => {});
+  const voiceIds = (html) => [...String(html).matchAll(/data-v="([a-z0-9]+)"/gi)].map((m) => m[1]);
+  let playing = null;
+  async function playVoice(el) {
+    if (playing) { playing.a.pause(); playing.el.classList.remove("on"); const same = playing.el === el; playing = null; if (same) return; }
+    const blob = await voiceGet(el.dataset.v);
+    if (!blob) { el.classList.add("gone"); return; }
+    const a = new Audio(URL.createObjectURL(blob)); playing = { a, el };
+    el.classList.add("on"); a.onended = () => { el.classList.remove("on"); playing = null; };
+    a.play().catch(() => { el.classList.remove("on"); playing = null; });
+  }
+
+  // ---- the word page --------------------------------------------------------------------------------
+  let cur = null;   // { view, body, e, key, sections, tab }
+  function mount(view, body, e, sections) {
+    cur = { view, body, e, key: keyOf(e), sections, tab: "all" };
+    const intro = body.querySelector(".dprose.intro");
+    if (intro) paintIn(intro, "intro");
+    card();
+    pen();
+  }
+  const live = () => cur && cur.view.isConnected;
+  function paintSection(prose, title) { if (live() && cur.view.contains(prose)) paintIn(prose, title); }
+  function repaint() {
+    if (!live()) return;
+    const intro = cur.body.querySelector(".dprose.intro");
+    if (intro) paintIn(intro, "intro");
+    cur.body.querySelectorAll(".sec2.open .body > .dprose").forEach((p) => paintIn(p, cur.sections[Number(p.closest(".sec2").dataset.i)][0]));
+    card(); pen();
+  }
+  // The pen by the "how to say it" button (drawn with the header, so the row fits it): a new journal
+  // note; a dot on it when the word has notes.
+  function pen() {
+    const b = cur.view.querySelector(".hnote");
+    if (!b) return;
+    if (!b.wired) { b.wired = true; b.addEventListener("click", () => { tick(); edit(null); }); }
+    b.classList.toggle("has", forKey(cur.key).length > 0);
+  }
+  // highlights: found again by their words (and the words around them), drawn as marks with a number
+  function textNodes(root) {
+    const nodes = []; let s = 0;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(".nbadge") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = w.nextNode(); n; n = w.nextNode()) { nodes.push({ n, s }); s += n.data.length; }
+    return { nodes, text: nodes.map((x) => x.n.data).join("") };
+  }
+  function unpaint(root) {
+    root.querySelectorAll(".nbadge").forEach((b) => b.remove());
+    root.querySelectorAll("mark.nhl").forEach((m) => m.replaceWith(...m.childNodes));
+  }
+  function locate(text, n) {
+    let best = -1, score = -1;
+    for (let i = text.indexOf(n.quote); i >= 0; i = text.indexOf(n.quote, i + 1)) {
+      let sc = 0;
+      for (let k = 1; k <= n.pre.length && i - k >= 0 && text[i - k] === n.pre[n.pre.length - k]; k++) sc++;
+      for (let k = 0; k < n.post.length && text[i + n.quote.length + k] === n.post[k]; k++) sc++;
+      if (sc > score) { score = sc; best = i; }
+    }
+    return best;
+  }
+  const BLOCKY = /^(UL|OL|TABLE|TBODY|THEAD|TR)$/;
+  function wrap(nodes, a, b, color, id) {
+    const marks = [];
+    for (const x of nodes) {
+      const s = x.s, e = s + x.n.data.length;
+      if (e <= a || s >= b || BLOCKY.test(x.n.parentNode.nodeName)) continue;
+      let mid = x.n; const from = Math.max(a, s) - s, to = Math.min(b, e) - s;
+      if (from > 0) mid = mid.splitText(from);
+      if (to - from < mid.data.length) mid.splitText(to - from);
+      const m = document.createElement("mark"); m.className = `nhl c-${color}`; m.dataset.n = id;
+      mid.replaceWith(m); m.appendChild(mid); marks.push(m);
+    }
+    return marks;
+  }
+  function paintIn(root, where) {
+    unpaint(root);
+    for (const n of numbered(cur.key).filter((x) => x.where === where)) {
+      const { nodes, text } = textNodes(root);
+      const i = locate(text, n);
+      if (i < 0) continue;
+      const ms = wrap(nodes, i, i + n.quote.length, n.color, n.id);
+      if (!ms.length) continue;
+      const b = document.createElement("span"); b.className = `nbadge c-${n.color}`; b.dataset.n = n.id; b.textContent = n.num;
+      b.setAttribute("role", "button"); b.setAttribute("aria-label", `Highlight ${n.num}: see its note`);
+      ms[ms.length - 1].after(b);
+    }
+  }
+  // tapping a highlight opens its note; its number shows the note in the card
+  document.addEventListener("click", (ev) => {
+    if (!live()) return;
+    const b = ev.target.closest(".nbadge");
+    if (b && cur.view.contains(b)) { ev.preventDefault(); tick(); return jumpTo(b.dataset.n); }
+    const m = ev.target.closest("mark.nhl");
+    if (m && cur.view.contains(m) && getSelection().isCollapsed) { const n = load().find((x) => x.id === m.dataset.n); if (n) { tick(); edit(n); } }
+  });
+  function jumpTo(id) {
+    const card = cur.view.querySelector(".ncard"); if (!card) return;
+    if (cur.tab !== "all" && cur.tab !== "h") { cur.tab = "all"; drawCard(card); }
+    const en = card.querySelector(`.nen[data-n="${id}"]`); if (!en) return;
+    const y = scrollY + en.getBoundingClientRect().top - innerHeight * 0.32;
+    scrollTo({ top: y, behavior: "smooth" });
+    en.classList.remove("flash"); void en.offsetWidth; en.classList.add("flash");
+  }
+
+  // selecting words in the meaning: five colours, or Add note
+  let bar = null, pending = null, selT = 0, hold = false, selBox = null;
+  function containerOf(node) {
+    const el = node.nodeType === 1 ? node : node.parentElement; if (!el || !cur.view.contains(el)) return null;
+    const intro = el.closest(".dprose.intro"); if (intro) return { el: intro, where: "intro" };
+    const p = el.closest(".sec2.open .body > .dprose"); if (p) return { el: p, where: cur.sections[Number(p.closest(".sec2").dataset.i)][0] };
+    return null;
+  }
+  function idx(nodes, node, off) {
+    if (node.nodeType === 3) { const x = nodes.find((y) => y.n === node); if (x) return x.s + off; }
+    const r = document.createRange(); r.setStart(node, off);
+    let i = 0;
+    for (const x of nodes) { if (r.comparePoint(x.n, x.n.data.length) <= 0) i = x.s + x.n.data.length; else break; }
+    return i;
+  }
+  document.addEventListener("selectionchange", () => {
+    clearTimeout(selT);
+    selT = setTimeout(() => {
+      if (hold) return;
+      const s = getSelection();
+      if (!live() || !s.rangeCount || s.isCollapsed || document.querySelector(".ned")) return hideBar();
+      const r = s.getRangeAt(0), box = containerOf(r.commonAncestorContainer);
+      if (!box) return hideBar();
+      const { nodes, text } = textNodes(box.el);
+      let a = idx(nodes, r.startContainer, r.startOffset), b = idx(nodes, r.endContainer, r.endOffset);
+      while (a < b && /\s/.test(text[a])) a++;
+      while (b > a && /\s/.test(text[b - 1])) b--;
+      if (b - a < 2) return hideBar();
+      pending = { where: box.where, quote: text.slice(a, b), pre: text.slice(Math.max(0, a - 32), a), post: text.slice(b, b + 32) };
+      selBox = box.el;
+      showBar(r);
+    }, 140);
+  });
+  function showBar(r) {
+    if (!bar) {
+      bar = document.createElement("div"); bar.className = "nbar";
+      bar.innerHTML = COLORS.map((c, i) => `<button class="c c-${c}${i ? "" : " on"}" data-c="${c}" aria-label="Highlight"></button>`).join("") + `<i class="sep"></i><button class="an">${sv(I.pen, 16)}Add note</button>`;
+      document.body.appendChild(bar);
+      bar.addEventListener("pointerdown", (ev) => { hold = true; ev.preventDefault(); });
+      bar.addEventListener("click", (ev) => {
+        const c = ev.target.closest("button"); hold = false;
+        if (!c || !pending || !live()) return hideBar();
+        tick(10);
+        const n = add({ id: newId(), key: cur.key, word: cur.e.word, type: cur.e.type || "", kind: "h", color: c.dataset.c || "y", ...pending, html: "", created: Date.now(), updated: Date.now() });
+        pending = null; getSelection().removeAllRanges(); hideBar(); repaint();
+        // Safari keeps painting the old blue selection on the word boxes until the paragraph is laid out
+        // afresh: hide it and show it again in the same moment (nothing shows), and keep the scroll where it was.
+        if (selBox && selBox.isConnected) { const y = scrollY; selBox.style.display = "none"; void selBox.offsetHeight; selBox.style.display = ""; if (scrollY !== y) scrollTo(0, y); }
+        if (c.classList.contains("an")) edit(n);
+      });
+      addEventListener("scroll", () => { if (bar && bar.classList.contains("show")) place(); }, { passive: true });
+    }
+    place(r); bar.classList.add("show");
+  }
+  function place(r) {
+    const s = getSelection(); r = r || (s.rangeCount ? s.getRangeAt(0) : null); if (!r) return hideBar();
+    const rs = [...r.getClientRects()].filter((x) => x.width > 0); if (!rs.length) return;
+    const f = rs[0], l = rs[rs.length - 1], w = bar.offsetWidth || 300, h = bar.offsetHeight || 48;
+    let top = l.bottom + 16, up = false;
+    if (top + h > innerHeight - 96) { top = f.top - h - 16; up = true; }
+    const cx = (Math.min(f.left, l.left) + Math.max(f.right, l.right)) / 2, left = Math.max(10, Math.min(innerWidth - w - 10, cx - w / 2));
+    bar.style.left = `${left}px`; bar.style.top = `${top}px`;
+    bar.classList.toggle("up", up); bar.style.setProperty("--ax", `${Math.max(18, Math.min(w - 18, cx - left))}px`);
+  }
+  function hideBar() { if (bar) bar.classList.remove("show"); }
+
+  // ---- the card -------------------------------------------------------------------------------------
+  function card() {
+    let el = cur.body.querySelector(".ncard");
+    if (!el) {
+      el = document.createElement("div"); el.className = "ncard";
+      const slot = cur.body.querySelector(".nslot");
+      if (slot) slot.appendChild(el); else cur.body.prepend(el);
+      el.addEventListener("click", onCard);
+    }
+    drawCard(el);
+  }
+  function entryHtml(n) {
+    const tag = n.kind === "h" ? `<i class="tag c-${n.color}">Highlight ${n.num}</i>` : `<i class="tag c-j">Journal</i>`;
+    const body = n.html ? `<div class="tx nrich">${n.html}</div>` : n.kind === "h" ? "" : `<div class="tx empty">Empty note</div>`;
+    return `<div class="nen" data-n="${n.id}" data-press="0.985"><span class="dot" style="background:${DOT[n.kind === "h" ? n.color : "j"]}"></span>
+      <div class="dd">${day(n.created)} ${tag}</div>${n.kind === "h" ? `<div class="qq c-${n.color}">“${escH(n.quote)}”</div>` : ""}${body}</div>`;
+  }
+  function drawCard(el) {
+    numbered(cur.key);
+    const all = forKey(cur.key).sort((a, b) => b.created - a.created);
+    const h = all.filter((n) => n.kind === "h").length, j = all.length - h;
+    if (!all.length) {
+      el.className = "ncard nempty";
+      el.innerHTML = `<div class="top"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>Highlight words above, or write your own</small></span><button class="add">+ Add</button></div>`;
+      return;
+    }
+    el.className = "ncard";
+    const show = cur.tab === "h" ? all.filter((n) => n.kind === "h") : cur.tab === "j" ? all.filter((n) => n.kind === "j") : all;
+    const sub = [h ? `${h} highlight${h > 1 ? "s" : ""}` : "", j ? `${j} journal note${j > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+    el.innerHTML = `<div class="top"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span><button class="add">+ Add</button></div>
+      ${h && j ? `<div class="seg"><button data-t="all" class="${cur.tab === "all" ? "on" : ""}">All</button><button data-t="h" class="${cur.tab === "h" ? "on" : ""}">Highlights</button><button data-t="j" class="${cur.tab === "j" ? "on" : ""}">Journal</button></div>` : ""}
+      <div class="list">${show.map(entryHtml).join("")}</div>`;
+    relink(el);
+  }
+  function onCard(ev) {
+    const el = ev.currentTarget;
+    if (ev.target.closest(".add")) { tick(); return edit(null); }
+    const t = ev.target.closest(".seg button");
+    if (t) { cur.tab = t.dataset.t; tick(6); return drawCard(el); }
+    if (ev.target.closest("a")) return;                      // a linked word or a web link: follow it
+    const v = ev.target.closest(".nvo"); if (v) { ev.preventDefault(); return playVoice(v); }
+    const en = ev.target.closest(".nen"); if (!en) return;
+    const n = load().find((x) => x.id === en.dataset.n); if (!n) return;
+    const li = ev.target.closest(".nchk > li");
+    if (li && ev.clientX - li.getBoundingClientRect().left < 30) {   // a checklist's circle: tick it here
+      li.dataset.done = li.dataset.done === "1" ? "0" : "1"; tick(6);
+      n.html = clean(en.querySelector(".tx").innerHTML); save(n); return;
+    }
+    tick(); edit(n);
+  }
+
+  // ---- Editor 2, "Wordly paper" ---------------------------------------------------------------------
+  let ed = null;
+  function edit(n) {
+    if (ed || !live()) return;
+    hideBar();
+    const e = cur.e, isNew = !n;
+    if (!n) n = { id: newId(), key: cur.key, word: e.word, type: e.type || "", kind: "j", html: "", created: Date.now(), updated: Date.now() };
+    const num = n.kind === "h" ? (numbered(cur.key).find((x) => x.id === n.id) || {}).num : 0;
+    const pic = typeof Painted !== "undefined" && Painted.pic ? Painted.pic(e.word) : null;
+    const sub = n.kind === "h" ? `Highlight ${num} · ${day(n.created)}` : `${isNew ? "New note" : "Journal note"} · ${day(n.created)}`;
+    const el = document.createElement("div");
+    el.className = "ned"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Note on ${e.word}`);
+    el.innerHTML = `<div class="ned-top"><button class="ned-bk" aria-label="Done">${sv(I.back, 22, 2.4)}</button>
+        <span class="ned-th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}>${pic ? "" : escH(e.word.slice(0, 1))}</span>
+        <span class="ned-w"><b>${escH(e.word)}</b><small>${sub}</small></span><button class="ned-done">Done</button></div>
+      <div class="ned-sc"><div class="ned-paper">
+        ${n.kind === "h" ? `<div class="ned-q c-${n.color}"><span class="qbar"></span><div><div class="k">Highlight ${num}</div><div class="s">“${escH(n.quote)}”</div></div></div>` : ""}
+        <div class="ned-doc nrich" contenteditable="true" spellcheck="true" data-ph="${n.kind === "h" ? "Add a note to this highlight" : `Write anything about ${escH(e.word)}`}">${n.html}</div></div>
+        <button class="ned-del">${sv(I.trash, 16)}<span>${n.kind === "h" ? "Remove highlight" : "Delete note"}</span></button><div class="ned-pad"></div></div>
+      <div class="ned-fb"><div class="r"><button class="b sel" data-a="sheet"><span class="sl">Body</span>${sv(I.down, 16)}</button><i class="sp"></i>
+          <button class="b" data-x="bold" style="font-weight:700">B</button><button class="b" data-x="italic" style="font-style:italic">I</button>
+          <button class="b" data-x="underline" style="text-decoration:underline">U</button><button class="b" data-x="strikeThrough" style="text-decoration:line-through">S</button><i class="sp"></i>
+          <button class="b" data-a="sheet" aria-label="Colors"><span class="cdot"></span></button><button class="b" data-a="mark" aria-label="Highlight">${sv(I.marker, 20)}</button></div>
+        <div class="r"><button class="b" data-x="insertUnorderedList" aria-label="Bullets">${sv(I.bul, 21)}</button><button class="b" data-x="insertOrderedList" aria-label="Numbers">${sv(I.num, 21)}</button>
+          <button class="b" data-a="check" aria-label="Checklist">${sv(I.check, 21)}</button><button class="b" data-a="quote" aria-label="Quote">${sv(I.quote, 21)}</button>
+          <button class="b" data-a="table" aria-label="Table">${sv(I.table, 20)}</button><button class="b" data-a="wordlink" aria-label="Link a word">${sv(I.word, 20)}</button>
+          <button class="b" data-x="outdent" aria-label="Outdent">${sv(I.outd, 20)}</button><button class="b" data-x="indent" aria-label="Indent">${sv(I.ind, 20)}</button>
+          <button class="b" data-x="undo" aria-label="Undo">${sv(I.undo, 20)}</button></div></div>`;
+    document.body.appendChild(el);
+    document.documentElement.classList.add("ned-open");
+    const doc = el.querySelector(".ned-doc"), fb = el.querySelector(".ned-fb"), sc = el.querySelector(".ned-sc");
+    relink(doc);
+    ed = { el, n, doc, isNew, saved: null, sheet: null };
+    el.animate([{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2, 0, 0, 1)" });
+    try { history.pushState({ ned: 1 }, ""); ed.pushed = true; } catch { /* fine */ }
+    if (isNew || (n.kind === "h" && !n.html)) doc.focus();
+
+    let t = 0;
+    const store = () => {
+      const html = clean(doc.innerHTML);
+      if (html === n.html) return;
+      n.html = html;
+      if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { if (load().includes(n)) { cache = load().filter((x) => x !== n); persist(); } return; }
+      save(n);
+    };
+    doc.addEventListener("input", () => { clearTimeout(t); t = setTimeout(store, 350); fit(); });
+    doc.addEventListener("paste", (ev) => { ev.preventDefault(); document.execCommand("insertText", false, (ev.clipboardData || window.clipboardData).getData("text/plain")); });
+    doc.addEventListener("click", (ev) => {
+      const li = ev.target.closest(".nchk > li");
+      if (li && ev.clientX - li.getBoundingClientRect().left < 30) { ev.preventDefault(); li.dataset.done = li.dataset.done === "1" ? "0" : "1"; tick(6); store(); return; }
+      const v = ev.target.closest(".nvo"); if (v) { ev.preventDefault(); return playVoice(v); }
+      const a = ev.target.closest("a.nwl"); if (a) { ev.preventDefault(); close(() => { location.hash = a.getAttribute("href"); }); }
+    });
+    // the tools: a press keeps the writing's place (and the keyboard up)
+    fb.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button")) ev.preventDefault(); keep(); });
+    fb.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      tick(6);
+      if (b.dataset.x) { restore(); document.execCommand(b.dataset.x, false, null); }
+      else act(b.dataset.a);
+      after();
+    });
+    const after = () => { store(); state(); };
+    function state() {
+      for (const b of fb.querySelectorAll("[data-x]")) if (/bold|italic|underline|strikeThrough/.test(b.dataset.x)) b.classList.toggle("on", document.queryCommandState(b.dataset.x));
+      const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
+      fb.querySelector(".sl").textContent = { h1: "Title", h2: "Heading", blockquote: "Quote", pre: "Mono" }[blk] || "Body";
+    }
+    document.addEventListener("selectionchange", ed.onsel = () => { if (ed && document.activeElement === doc) state(); });
+    // the tools sit just above the keyboard (Safari's visual viewport)
+    const vv = window.visualViewport;
+    function fit() {
+      const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+      el.style.setProperty("--kb", `${kb}px`);
+      el.classList.toggle("typing", document.activeElement === doc || !!ed?.sheet);
+      if (ed && ed.sheet) ed.sheet.style.transform = `translateY(${-kb}px)`;
+    }
+    ed.fit = fit;
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+    doc.addEventListener("focus", () => { fit(); setTimeout(fit, 350); });
+    doc.addEventListener("blur", () => setTimeout(fit, 60));
+    fit();
+    // keep the caret in sight above the tools
+    doc.addEventListener("keyup", () => {
+      const s = getSelection(); if (!s.rangeCount) return;
+      const r = s.getRangeAt(0).getClientRects()[0]; if (!r) return;
+      const limit = (vv ? vv.height + vv.offsetTop : innerHeight) - fb.offsetHeight - 24;
+      if (r.bottom > limit) sc.scrollBy({ top: r.bottom - limit, behavior: "smooth" });
+    });
+
+    let armed = 0;
+    el.querySelector(".ned-del").onclick = (ev) => {
+      const b = ev.currentTarget, sp = b.querySelector("span");
+      if (!armed) { armed = setTimeout(() => { armed = 0; b.classList.remove("arm"); sp.textContent = n.kind === "h" ? "Remove highlight" : "Delete note"; }, 3000); b.classList.add("arm"); sp.textContent = "Tap again to delete"; tick(10); return; }
+      clearTimeout(armed); tick(14); remove(n); n.gone = true; close();
+    };
+    el.querySelector(".ned-done").onclick = () => close();
+    el.querySelector(".ned-bk").onclick = () => close();
+    ed.store = store;
+  }
+  function keep() { const s = getSelection(); if (ed && s.rangeCount && ed.doc.contains(s.anchorNode)) ed.saved = s.getRangeAt(0).cloneRange(); }
+  function restore() {
+    if (!ed) return; const s = getSelection();
+    if (document.activeElement !== ed.doc) ed.doc.focus({ preventScroll: true });
+    if (ed.saved && ed.doc.contains(ed.saved.startContainer)) { s.removeAllRanges(); s.addRange(ed.saved); }
+    else if (!s.rangeCount || !ed.doc.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ed.doc); r.collapse(false); s.removeAllRanges(); s.addRange(r); }
+  }
+  function close(then) {
+    if (!ed) return;
+    const { el, n } = ed;
+    if (!n.gone) ed.store();
+    if (ed.sheet) ed.sheet.remove();
+    document.removeEventListener("selectionchange", ed.onsel);
+    if (window.visualViewport) { visualViewport.removeEventListener("resize", ed.fit); visualViewport.removeEventListener("scroll", ed.fit); }
+    const pushed = ed.pushed; ed = null;
+    document.activeElement && document.activeElement.blur && document.activeElement.blur();
+    document.documentElement.classList.remove("ned-open");
+    el.animate([{ transform: "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 320, easing: "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
+    if (pushed) { closing = true; history.back(); }
+    repaint();
+    if (then) setTimeout(then, pushed ? 60 : 0);
+  }
+  let closing = false;
+  addEventListener("popstate", () => { if (closing) { closing = false; return; } if (ed) { ed.pushed = false; close(); } });
+
+  // the tools' own actions
+  function act(a) {
+    const doc = ed.doc;
+    if (a === "sheet") return openFormat();
+    restore();
+    if (a === "mark") {
+      const on = (document.queryCommandValue("backColor") || "").replace(/\s/g, "");
+      document.execCommand("styleWithCSS", false, true);
+      document.execCommand("hiliteColor", false, /255,224,122|rgb\(255,224,122\)/.test(on) ? "transparent" : HL.y);
+      document.execCommand("styleWithCSS", false, false);
+    } else if (a === "check") {
+      const ul0 = listAt();
+      if (ul0 && ul0.classList.contains("nchk")) { document.execCommand("insertUnorderedList"); return; }
+      if (!ul0 || ul0.tagName !== "UL") document.execCommand("insertUnorderedList");
+      const ul = listAt(); if (ul) { ul.classList.add("nchk"); ul.querySelectorAll(":scope > li").forEach((li) => { if (!li.dataset.done) li.dataset.done = "0"; }); }
+    } else if (a === "quote") {
+      const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
+      document.execCommand("formatBlock", false, blk === "blockquote" ? "p" : "blockquote");
+    } else if (a === "table") {
+      const had = new Set(doc.querySelectorAll("table.ntbl"));
+      document.execCommand("insertHTML", false, `<table class="ntbl"><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>`);
+      // the writing goes on in the table's first box, like Notes
+      const t = [...doc.querySelectorAll("table.ntbl")].find((x) => !had.has(x)), c0 = t && t.querySelector("th, td");
+      if (c0) { const r = document.createRange(); r.selectNodeContents(c0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    } else if (a === "wordlink") return wordPicker();
+    else if (a === "date") document.execCommand("insertText", false, longDay());
+    else if (a === "hr") document.execCommand("insertHorizontalRule");
+    else if (a === "weblink") return linkPicker();
+    else if (a === "voice") return recorder();
+    void doc;
+  }
+  function listAt() {
+    const s = getSelection(); if (!s.rangeCount) return null;
+    let n = s.anchorNode; n = n && (n.nodeType === 1 ? n : n.parentElement);
+    const l = n && n.closest("ul, ol"); return l && ed.doc.contains(l) ? l : null;
+  }
+
+  // a sheet over the editor (and over the keyboard's top edge)
+  function sheet(html, cls = "") {
+    if (ed.sheet) ed.sheet.remove();
+    const s = document.createElement("div"); s.className = `ned-sh ${cls}`;
+    s.innerHTML = `<div class="hb"></div>${html}`;
+    ed.el.appendChild(s); ed.sheet = s; ed.fit();
+    s.animate([{ transform: `translateY(100%)` }, { transform: s.style.transform || "none" }], { duration: 340, easing: "cubic-bezier(.2,0,0,1)" });
+    const dim = document.createElement("div"); dim.className = "ned-dim"; ed.el.appendChild(dim);
+    const shut = () => { if (!ed || ed.sheet !== s) return; ed.sheet = null; dim.remove(); s.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(40px)" }], { duration: 200, fill: "forwards" }).onfinish = () => s.remove(); ed.fit(); };
+    dim.addEventListener("click", shut);
+    s.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button, i[data-c], i[data-h]")) ev.preventDefault(); });
+    return { s, shut };
+  }
+  function openFormat() {
+    const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
+    const cur0 = { h1: "h1", h2: "h2", blockquote: "blockquote", pre: "pre" }[blk] || "p";
+    const { s, shut } = sheet(`<div class="lb">Text style</div><div class="sty">
+        <button data-b="h1" class="t1${cur0 === "h1" ? " on" : ""}">Title</button><button data-b="h2" class="t2${cur0 === "h2" ? " on" : ""}">Heading</button>
+        <button data-b="p" class="t3${cur0 === "p" ? " on" : ""}">Body</button><button data-b="blockquote" class="t4${cur0 === "blockquote" ? " on" : ""}">Quote</button><button data-b="pre" class="t5${cur0 === "pre" ? " on" : ""}">Mono</button></div>
+      <div class="lb">Text color</div><div class="cl">${INKS.map((c) => `<i data-c="${c}" style="background:${c}" role="button" aria-label="Text color"></i>`).join("")}</div>
+      <div class="lb">Highlight</div><div class="cl"><i data-h="none" class="none" role="button" aria-label="No highlight"></i>${COLORS.map((c) => `<i data-h="${HL[c]}" style="background:${HL[c]}" role="button" aria-label="Highlight color"></i>`).join("")}</div>
+      <div class="lb">Add</div><div class="ins">
+        <button data-a="table">${sv(I.table, 22)}Table</button><button data-a="check">${sv(I.check, 22)}Checklist</button><button data-a="wordlink">${sv(I.word, 22)}Link a word</button><button data-a="date">${sv(I.cal, 22)}Today's date</button>
+        <button data-a="hr">${sv(I.minus, 22)}Divider</button><button data-a="quote">${sv(I.quote, 22)}Quote</button><button data-a="voice">${sv(I.mic, 22)}Voice note</button><button data-a="weblink">${sv(I.link, 22)}Web link</button></div>`, "fmt");
+    s.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-b], [data-c], [data-h], [data-a]"); if (!b) return;
+      tick(6); shut(); restore();
+      if (b.dataset.b) document.execCommand("formatBlock", false, b.dataset.b);
+      else if (b.dataset.c) document.execCommand("foreColor", false, b.dataset.c);
+      else if (b.dataset.h) { document.execCommand("styleWithCSS", false, true); document.execCommand("hiliteColor", false, b.dataset.h === "none" ? "transparent" : b.dataset.h); document.execCommand("styleWithCSS", false, false); }
+      else if (b.dataset.a) { act(b.dataset.a); }
+      if (ed) { ed.store(); }
+    });
+  }
+  function wordPicker() {
+    const { s, shut } = sheet(`<div class="lb">Link a word</div><label class="ned-in">${sv(I.search, 18)}<input type="search" placeholder="Find a word" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="res"></div>`, "pick");
+    const inp = s.querySelector("input"), res = s.querySelector(".res");
+    s.addEventListener("pointerdown", (ev) => { if (ev.target === inp) ev.stopPropagation(); }, true);
+    inp.focus();
+    inp.addEventListener("input", () => {
+      const rows = inp.value.trim() && typeof search === "function" ? search(inp.value, 7) : [];
+      res.innerHTML = rows.map((e) => `<button data-id="${e.id}"><b>${escH(e.word)}</b><i>${escH(typeof pos === "function" ? pos(e.type) : e.type || "")}</i></button>`).join("");
+    });
+    res.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      const e = data.byId.get(Number(b.dataset.id)); if (!e) return;
+      tick(8); shut(); restore();
+      const sl = getSelection(), before = sl.rangeCount && sl.getRangeAt(0).startContainer.nodeType === 3 ? sl.getRangeAt(0).startContainer.data.slice(0, sl.getRangeAt(0).startOffset) : "";
+      document.execCommand("insertHTML", false, `${/\S$/.test(before) ? "&nbsp;" : ""}<a class="nwl" href="#/word/${e.id}" data-w="${escH(`${e.word}|${e.type || ""}`)}" contenteditable="false">${escH(e.word)}</a>&nbsp;`);
+      ed.store();
+    });
+  }
+  function linkPicker() {
+    const { s, shut } = sheet(`<div class="lb">Web link</div><label class="ned-in">${sv(I.link, 18)}<input type="url" placeholder="https://" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="ned-go">Add link</button>`, "pick");
+    const inp = s.querySelector("input"); inp.focus();
+    s.addEventListener("pointerdown", (ev) => { if (ev.target === inp) ev.stopPropagation(); }, true);
+    const go = () => {
+      let u = inp.value.trim(); if (!u) return shut();
+      if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
+      tick(8); shut(); restore();
+      const sel = getSelection();
+      if (sel.rangeCount && !sel.isCollapsed) document.execCommand("createLink", false, u);
+      else document.execCommand("insertHTML", false, `<a href="${escH(u)}">${escH(u.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a>&nbsp;`);
+      ed.store();
+    };
+    s.querySelector(".ned-go").onclick = go;
+    inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
+  }
+  async function recorder() {
+    const { s, shut } = sheet(`<div class="lb">Voice note</div><div class="rec"><span class="tm">0:00</span><button class="rbtn" aria-label="Record">${sv(I.mic, 28)}</button><span class="hint">Tap to start</span></div>`, "voice");
+    const btn = s.querySelector(".rbtn"), tm = s.querySelector(".tm"), hint = s.querySelector(".hint");
+    let rec = null, stream = null, t0 = 0, iv = 0;
+    const fmt = (ms) => { const x = Math.round(ms / 1000); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; };
+    btn.onclick = async () => {
+      tick(10);
+      if (rec) { rec.stop(); return; }
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { hint.textContent = "Wordly needs the microphone for voice notes"; return; }
+      const chunks = []; rec = new MediaRecorder(stream);
+      rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      rec.onstop = async () => {
+        clearInterval(iv); stream.getTracks().forEach((x) => x.stop());
+        const id = "v" + Date.now().toString(36), took = fmt(Date.now() - t0);
+        await voicePut(id, new Blob(chunks, { type: rec.mimeType || "audio/mp4" }));
+        shut(); restore();
+        document.execCommand("insertHTML", false, `<span class="nvo" data-v="${id}" data-t="${took}" contenteditable="false"></span>&nbsp;`);
+        relink(ed.doc); ed.store();
+      };
+      rec.start(); t0 = Date.now(); btn.classList.add("on"); btn.innerHTML = sv(I.stop, 26); hint.textContent = "Tap to stop";
+      iv = setInterval(() => { tm.textContent = fmt(Date.now() - t0); }, 250);
+    };
+    void shut;
+  }
+
+  // ---- My lists: every note -----------------------------------------------------------------------
+  function drawList(page) {
+    const all = load().slice().sort((a, b) => b.updated - a.updated);
+    if (!all.length) { page.innerHTML = `<div class="nlist"><p class="nnone">No notes yet. Open any word to highlight it or write about it.</p></div>`; return; }
+    page.innerHTML = `<div class="nlist"><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search your notes" autocomplete="off"></label><div class="rows"></div><div style="height:96px"></div></div>`;
+    const rows = page.querySelector(".rows"), inp = page.querySelector("input");
+    const draw = () => {
+      const q = inp.value.trim().toLowerCase();
+      const show = q ? all.filter((n) => `${n.word} ${n.quote || ""} ${plain(n.html)}`.toLowerCase().includes(q)) : all;
+      rows.innerHTML = show.map((n) => {
+        const txt = plain(n.html), col = DOT[n.kind === "h" ? n.color : "j"];
+        return `<a class="nrow" data-press="0.98" href="#/word/${(entryOf(n) || {}).id || ""}"><span class="nb" style="background:${col}"></span><span class="nin">
+          <span class="nw"><b>${escH(n.word)}</b><small>${day(n.updated)}</small></span>
+          ${n.kind === "h" ? `<span class="nq">“${escH(n.quote)}”</span>` : ""}${txt ? `<span class="np">${escH(txt)}</span>` : ""}</span></a>`;
+      }).join("") || `<p class="nnone">No notes match “${escH(inp.value.trim())}”.</p>`;
+    };
+    inp.addEventListener("input", draw); draw();
+  }
+
+  return { mount, paintSection, drawList, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain };
+})();

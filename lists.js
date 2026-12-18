@@ -59,8 +59,9 @@ const Lists = (() => {
   }
   // A list's colour (WordLists.kt listColor): Saved words = the accent; a list
   // = its palette hue's soft stop; the Wishlist a fixed hue.
-  const SAVED = 0, WISH = -2;
-  const listColor = (id) => (id === SAVED ? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#93C2D8" : PALETTE[((id === WISH ? 5 : id * 3) % 10 + 10) % 10][0]);
+  const SAVED = 0, WISH = -2, NOTES = -3;   // NOTES: every word note (notes.js, 18 Dec 2026)
+  const noteCount = () => (typeof Notes !== "undefined" ? Notes.count() : 0);
+  const listColor = (id) => (id === SAVED ? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#93C2D8" : PALETTE[((id === WISH ? 5 : id === NOTES ? 6 : id * 3) % 10 + 10) % 10][0]);
   const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const onFill = (hex) => (lum(hex) > 0.45 ? "#14171C" : "#fff");
   const wordCount = (n) => (n === 1 ? "1 word" : `${n} words`);
@@ -469,6 +470,7 @@ const Lists = (() => {
   function listsPage(view, tab) {
     if (tab === "recent") return recentPage(view);
     if (tab === "wishlist") listId = WISH;
+    else if (tab === "notes") listId = NOTES;
     else if (tab && /^\d+$/.test(tab)) listId = Number(tab);
     else if (tab === "saved") listId = SAVED;
     const own = L.lists().find((l) => l.id === listId);
@@ -482,7 +484,7 @@ const Lists = (() => {
     }
     wireBack(view);
     const chips = view.querySelector(".lchips"), page = view.querySelector(".lpage");
-    const order = () => [SAVED, ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];
+    const order = () => [SAVED, ...(noteCount() ? [NOTES] : []), ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];
     function chip(id, label, count, icon) {
       const col = listColor(id), sel = id === listId;
       return `<button class="lchip ${sel ? "on" : ""}" data-l="${id}" data-press="0.93" style="--c:${col};--on:${onFill(col)}">
@@ -490,6 +492,7 @@ const Lists = (() => {
     }
     function drawChips() {
       chips.innerHTML = chip(SAVED, "Saved words", saved().length, ICONS.ic_bookmark_outline) +
+        (noteCount() || listId === NOTES ? chip(NOTES, "My notes", noteCount(), '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>') : "") +
         (wishlist().length ? chip(WISH, "Wishlist", wishlist().length) : "") +
         L.lists().map((l) => chip(l.id, l.name, L.count(l.id))).join("") +
         `<button class="lnew" data-press="0.93"><span class="ci">${ADD}</span>New list</button>`;
@@ -501,6 +504,7 @@ const Lists = (() => {
     function drawPage() {
       if (newestFirst === null) newestFirst = store.get("savedNewestFirst", true);
       if (listId === WISH) return drawWish();
+      if (listId === NOTES) return Notes.drawList(page);
       const rows = rowsOf(listId);
       const name = listId === SAVED ? "Saved words" : (own ? own.name : "");
       if (!rows.length) {
@@ -550,7 +554,7 @@ const Lists = (() => {
       if (id === listId) return;
       const ord = order(); const forward = ord.indexOf(id) >= ord.indexOf(listId);
       listId = id;
-      history.replaceState(history.state, "", `#/lists/${id === WISH ? "wishlist" : id === SAVED ? "saved" : id}`);
+      history.replaceState(history.state, "", `#/lists/${id === WISH ? "wishlist" : id === NOTES ? "notes" : id === SAVED ? "saved" : id}`);
       const w = page.offsetWidth / 5 * (forward ? 1 : -1);
       const old = page.cloneNode(true);
       old.className = "lpage lold";

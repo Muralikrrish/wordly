@@ -1048,7 +1048,7 @@ const Word = (() => {
         <div class="fold f-label" style="height:${labelH}px"><div class="label"><span>${esc(label)}</span></div></div>
         <div class="f-word"><span class="word" role="button" aria-label="Hear the word">${esc(e.word)}</span></div>
         <div class="fold f-pos" style="height:30px"><div class="pos">${pos(e.type)}</div></div>
-        ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button></div></div>` : ""}
+        ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>${typeof Notes !== "undefined" ? `<button class="hnote${Notes.has(e) ? " has" : ""}" aria-label="Write a note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ""}</div></div>` : ""}
         <div class="tail"></div></div>
         <div class="pw-mini" data-press data-press-el=".msp"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
       <div class="wp-body"><div class="top-space"></div><div class="body-in">${defNow ? "" : loadingBody(e)}</div></div></div>${picEdge ? '<div class="pw-tveil" aria-hidden="true"></div>' : ""}`;
@@ -1161,8 +1161,9 @@ const Word = (() => {
     const fitPron = () => {
       if (!hp) return;
       const over = () => hp.scrollWidth > hp.clientWidth + 1;
-      hp.classList.remove("t1", "t2", "t3"); hpSay.style.fontSize = "";
-      for (const k of ["t1", "t2", "t3"]) { if (!over()) return; hp.classList.add(k); }
+      hp.classList.remove("t0", "t1", "t2", "t3"); hpSay.style.fontSize = "";
+      // t0: the notes pen steps aside first (the notes card's + Add is the other way in), so a long row keeps what it always had
+      for (const k of ["t0", "t1", "t2", "t3"]) { if (!over()) return; hp.classList.add(k); }
       if (!over()) return;
       // Still too long with only the say-it pill left: its letters shrink just enough, never cut off.
       let lo = 14, hi = 30;                  // in half pixels: the largest size from 7 to 15 px that fits
@@ -1501,7 +1502,7 @@ const Word = (() => {
     const mixes = ex.mixups.filter((m) => m.items.some(([eid]) => eid === id));
     const fams = ex.families.filter((f) => f.items.includes(id));
     const hasAfter = story || mixes.length || fams.length || inside;
-    bodyIn.innerHTML = `${pron && !headPron ? `<div class="sayit" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(pron)}</span></div>` : ""}${intro ? `<div class="dprose intro">${intro}</div><div style="height:${(Settings.paraGap() + 18).toFixed(1)}px"></div>` : ""}
+    bodyIn.innerHTML = `${pron && !headPron ? `<div class="sayit" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(pron)}</span></div>` : ""}${intro ? `<div class="dprose intro">${intro}</div><div style="height:${(Settings.paraGap() + 18).toFixed(1)}px"></div>` : ""}<div class="nslot"></div>
       ${hasAfter ? `<div class="after">${story ? storyCard(story) : ""}${mixCard(mixes, id)}${inside ? insideCard(inside, e, seed, !animate) : familyCards(fams, id)}</div><div style="height:22px"></div>` : ""}
       <div class="secs">${sections.map(([h], i) => `<div class="sec2" data-i="${i}"><div class="shd" data-press="0.975"><span class="sico">${icon(sectionIcon(h))}</span>
         <span class="title">${esc(h).replace(/\b[A-Za-z]+(?:-[A-Za-z]+)+\b/g, (m) => (m.length <= 24 ? `<span style="white-space:nowrap">${m}</span>` : m))}</span><span class="chev">${CHEV}</span></div><div class="body"></div></div>`).join("")}</div>
@@ -1532,6 +1533,9 @@ const Word = (() => {
       if (after) riseAt(after, last);
       bodyIn.querySelectorAll(".sec2").forEach((s, i) => riseAt(s, last + (i + 1) * LINE.stagger));
     }
+    // My notes: highlights in the meaning and the notes card under it (notes.js, 18 Dec 2026). After the
+    // reveal has put each word in its box, so the marks sit inside the boxes and nothing is copied.
+    if (typeof Notes !== "undefined") Notes.mount(view, bodyIn, e, sections);
 
     // Sections: tap to open (gliding up under the header) or close.
     bodyIn.querySelectorAll(".sec2").forEach((sec) => {
@@ -1657,6 +1661,7 @@ const Word = (() => {
       b.firstElementChild.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: unfold, easing: EMPH });
       b.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: unfold * 0.6 });
       revealLines(b.firstElementChild, Math.round(glide * 0.7));
+      if (typeof Notes !== "undefined") Notes.paintSection(b.firstElementChild, sections[Number(sec.dataset.i)][0]);   // its highlights
     }
 
     // "Surprise me" (the painted pages' warm button with a die, 13 Dec 2026): shows after the text
