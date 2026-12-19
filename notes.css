@@ -195,6 +195,8 @@ html[data-theme="dark"] .nsearch { background: rgba(255,255,255,.08); border-col
 html[data-theme="dark"] .nrow { color: #EEE8F8; --muted: #B7AACB; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.08); box-shadow: none; }
 .nrow .nb { width: 5px; flex: none; align-self: stretch; border-radius: 3px; }
 .nrow .nin { min-width: 0; flex: 1; display: block; }
+/* (quiz.css has its own .nrow, whose spans are white: these keep the row's ink) */
+.nrow .nin, .nrow .nw, .nrow .np { color: inherit; }
 .nrow .nw { display: flex; align-items: baseline; gap: 8px; }
 .nrow .nw b { font: 700 20px/1.15 var(--nui); }
 .nrow .nw small { margin-left: auto; flex: none; font: 500 13px/1 var(--nui); color: var(--muted); }
@@ -202,3 +204,53 @@ html[data-theme="dark"] .nrow { color: #EEE8F8; --muted: #B7AACB; background: rg
 .nrow .np { margin-top: 6px; font: 400 16px/1.45 var(--nfont); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .nnone { margin: 20px 8px; font: 400 16px/1.5 var(--nui); color: #8B6E86; text-align: center; }
 html[data-theme="dark"] .nnone { color: #B7AACB; }
+
+/* ---- Keeping notes safe with Google (notesync.js, 19 Dec 2026) ---- */
+/* My notes: the card on top */
+.nsc { display: flex; align-items: center; gap: 14px; width: calc(100% - 2 * var(--gutter, 20px)); margin: 0 var(--gutter, 20px) 14px; padding: 14px 14px 14px 16px; border-radius: 22px;
+  text-align: left; color: #3A2350; --muted: #8B6E86; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 8px 24px rgba(58,35,80,.06); font: inherit; }
+html[data-theme="dark"] .nsc { color: #EEE8F8; --muted: #B7AACB; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.08); box-shadow: none; }
+.nsc-ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #3A2350; background: linear-gradient(145deg, #FFD36E, #F29A4A); }
+.nsc-t { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.nsc-t b { font: 700 16.5px/1.2 var(--nui); }
+.nsc-t small { font: 500 13.5px/1.3 var(--nui); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nsc-go { flex: none; padding: 9px 15px; border-radius: 18px; font: 600 14px/1 var(--nui); color: #fff; background: #3A2350; }
+html[data-theme="dark"] .nsc-go { color: #1B1836; background: #EEE8F8; }
+.nsc-chev { flex: none; color: var(--muted); display: grid; }
+.nsc.on.offline small, .nsc.on.error small { color: #C8505E; }
+html[data-theme="dark"] .nsc.on.offline small, html[data-theme="dark"] .nsc.on.error small { color: #FF9AA6; }
+.nsa-face { flex: none; border-radius: 50%; object-fit: cover; }
+.nsa-in { display: grid; place-items: center; font: 700 18px/1 var(--nui); color: #fff; background: linear-gradient(145deg, #7C5CE0, #C8505E); }
+
+/* the sheets: "Keep your notes safe" and the signed in account */
+.nss-sheet { max-height: none; }
+.nss, .nsa { display: flex; flex-direction: column; align-items: center; padding: 4px 26px 6px; text-align: center; color: var(--ink); }
+.nss-ic { width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; color: #3A2350; background: linear-gradient(145deg, #FFD36E, #F29A4A); box-shadow: 0 10px 26px rgba(242,154,74,.35); margin: 4px 0 18px; }
+.nss h3, .nsa h3 { margin: 0 0 10px; font: 700 26px/1.15 var(--nui); letter-spacing: -.3px; }
+.nss p { margin: 0 0 22px; max-width: 340px; font: 400 16.5px/1.5 var(--nui); color: var(--muted); }
+.nss-g { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 360px; height: 56px; border-radius: 28px;
+  font: 600 17px/1 var(--nui); color: #1F1F1F; background: #fff; border: 1px solid rgba(58,35,80,.16); box-shadow: 0 4px 14px rgba(58,35,80,.08); }
+html[data-theme="dark"] .nss-g { color: #E3E3E3; background: #131314; border-color: #8E918F; box-shadow: none; }
+.nss-no { margin: 12px 0 4px; padding: 10px 20px; border: 0; background: transparent; font: 600 16px/1 var(--nui); color: var(--muted); }
+.nss-lk { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 10px 0 2px; font: 500 13.5px/1 var(--nui); letter-spacing: .4px; color: var(--muted); opacity: .85; }
+.nsa .nsa-face { margin: 2px 0 14px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.nsa h3 { margin-bottom: 4px; font-size: 22px; }
+.nsa-em { font: 500 15px/1.3 var(--nui); color: var(--muted); overflow-wrap: anywhere; }
+.nsa-st { display: flex; align-items: center; gap: 8px; margin: 12px 0 16px; padding: 7px 14px; border-radius: 16px; font: 600 13.5px/1 var(--nui); color: #2F7D55; background: rgba(63,165,107,.12); }
+.nsa-st .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.nsa-st.syncing { color: #8B6E86; background: rgba(var(--ink-rgb, 58,35,80), .07); }
+.nsa-st.syncing .dot { animation: npulse 1s ease infinite; }
+.nsa-st.offline, .nsa-st.error { color: #C8505E; background: rgba(200,80,94,.12); }
+html[data-theme="dark"] .nsa-st { color: #8FE3B0; background: rgba(100,215,145,.14); }
+html[data-theme="dark"] .nsa-st.syncing { color: #B7AACB; background: rgba(255,255,255,.08); }
+html[data-theme="dark"] .nsa-st.offline, html[data-theme="dark"] .nsa-st.error { color: #FF9AA6; background: rgba(255,154,166,.13); }
+.nsa-rows { width: 100%; max-width: 420px; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: rgba(var(--ink-rgb, 58,35,80), .05); }
+.nsa-r { display: flex; align-items: center; gap: 14px; padding: 15px 18px; border: 0; border-bottom: 1px solid rgba(var(--ink-rgb, 58,35,80), .07); background: transparent; color: var(--ink); text-align: left; font: inherit; }
+.nsa-r:last-child { border-bottom: 0; }
+.nsa-r > svg { flex: none; color: var(--muted); }
+.nsa-r span { display: flex; flex-direction: column; gap: 3px; }
+.nsa-r b { font: 600 16px/1.2 var(--nui); }
+.nsa-r small { font: 400 13px/1.35 var(--nui); color: var(--muted); }
+.nsa-r.del b, .nsa-r.del > svg { color: #C8505E; }
+html[data-theme="dark"] .nsa-r.del b, html[data-theme="dark"] .nsa-r.del > svg { color: #FF9AA6; }
+.nsa-r.del.arm { background: rgba(200,80,94,.1); }

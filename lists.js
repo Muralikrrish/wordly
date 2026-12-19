@@ -484,7 +484,7 @@ const Lists = (() => {
     }
     wireBack(view);
     const chips = view.querySelector(".lchips"), page = view.querySelector(".lpage");
-    const order = () => [SAVED, ...(noteCount() ? [NOTES] : []), ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];
+    const order = () => [SAVED, NOTES, ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];
     function chip(id, label, count, icon) {
       const col = listColor(id), sel = id === listId;
       return `<button class="lchip ${sel ? "on" : ""}" data-l="${id}" data-press="0.93" style="--c:${col};--on:${onFill(col)}">
@@ -492,7 +492,7 @@ const Lists = (() => {
     }
     function drawChips() {
       chips.innerHTML = chip(SAVED, "Saved words", saved().length, ICONS.ic_bookmark_outline) +
-        (noteCount() || listId === NOTES ? chip(NOTES, "My notes", noteCount(), '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>') : "") +
+        chip(NOTES, "My notes", noteCount(), '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>') +
         (wishlist().length ? chip(WISH, "Wishlist", wishlist().length) : "") +
         L.lists().map((l) => chip(l.id, l.name, L.count(l.id))).join("") +
         `<button class="lnew" data-press="0.93"><span class="ci">${ADD}</span>New list</button>`;

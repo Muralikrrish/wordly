@@ -252,19 +252,21 @@ const Menu = (() => {
   }
   // The policy, written for the web version (what it stores and where it comes from).
   const PRIVACY = [
-    ["", "Wordly (\"the app\") is an English dictionary developed by Muralidharan. This page covers the web version of Wordly, the one you add to your home screen from the browser. In short: Wordly does not collect, store, or share any personal information."],
-    ["Information we collect", "None. Wordly does not ask for your name, email address, location, contacts, or any account."],
+    ["", "Wordly (\"the app\") is an English dictionary developed by Muralidharan. This page covers the web version of Wordly, the one you add to your home screen from the browser. In short: Wordly does not collect, store, or share any personal information, unless you choose to sign in with Google to keep your word notes safe."],
+    ["Information we collect", "None, unless you choose to sign in. Wordly works fully without an account. If you choose \"Continue with Google\" to keep your notes safe, Google shares your name, email address, profile picture and a private account number with Wordly, only so your notes can be kept for you."],
+    ["Your word notes", "Notes and highlights you write are kept on your device. If you sign in with Google, a copy of your written notes is also kept in Google Firebase (Cloud Firestore, a Google service), so they come back after you reinstall and show up in Wordly on your other phones. Your notes are locked to your own account: no other person using Wordly can read them, and the developer does not look at them, sell them or share them. Voice notes stay on the device you recorded them on and are never uploaded. Recording a voice note asks for your microphone, and the recording is kept only on your device."],
+    ["Signing out and deleting your notes", "You can sign out at any time from My notes; your notes stay on this device. \"Delete my notes from the cloud\" removes every note kept with Google and your Wordly sign in, at once. Clearing this website's data in your browser removes the notes kept on this device."],
     ["Where the words come from", "The web version downloads its words from the website it lives on (GitHub Pages), and keeps each part on your device the first time it is needed, so words you have opened work offline afterwards. Like any website, the host may record basic technical details of each download (such as your IP address and browser type) in its own logs; Wordly itself never sees or uses them."],
-    ["Data stored on your device", "Your activity within the app (such as your saved words and lists, recent searches, Word Challenge progress and your settings) is stored only in your browser on this device. It is never sent to the developer or to anyone else. Clearing this website's data in your browser settings removes it."],
+    ["Data stored on your device", "Your activity within the app (such as your saved words and lists, your notes, recent searches, Word Challenge progress and your settings) is stored in your browser on this device. Apart from the copy of your notes described above, which is kept only if you sign in, it is never sent to the developer or to anyone else. Clearing this website's data in your browser settings removes it."],
     ["Feedback", "If you choose the \"Feedback\" option, your own email app opens a pre-filled message addressed to the developer, with basic technical details (the app version, your device type and system version). Nothing is sent unless you personally choose to send the email."],
-    ["Third-party services", "Wordly does not use any third-party analytics, advertising, or tracking services."],
-    ["Children's privacy", "Because Wordly collects no data at all, it is suitable for users of all ages."],
+    ["Third-party services", "Wordly does not use any third-party analytics, advertising, or tracking services. If you choose to sign in, Google Sign-In and Google Firebase are used only to sign you in and keep your notes; Google's own privacy policy applies to them (policies.google.com/privacy)."],
+    ["Children's privacy", "Wordly collects nothing unless you choose to sign in, and then only what is needed to keep your notes. It is suitable for users of all ages."],
     ["Changes to this policy", "If this policy changes in the future, this page will be updated with a new \"last updated\" date."],
     ["Contact", `For any questions about this policy, contact: ${FEEDBACK_EMAIL}`],
   ];
   function privacyPage(view) {
     // Painted world (13 Dec 2026): each part of the policy on its own card under the sky.
-    view.innerHTML = Settings.subBar("Privacy policy") + `<div class="priv"><div class="pupd">Last updated: 5 November 2026</div>
+    view.innerHTML = Settings.subBar("Privacy policy") + `<div class="priv"><div class="pupd">Last updated: 19 December 2026</div>
       ${PRIVACY.map(([h, b]) => `<div class="pvcard pwc${h ? "" : " first"}">${h ? `<h3>${esc(h)}</h3>` : ""}<p>${esc(b)}</p></div>`).join("")}<div style="height:36px"></div></div>`;
     Settings.painted(view, 150, "pwpriv");
     Settings.wireBack(view);

@@ -9,7 +9,7 @@
    - Every note is also in My lists, "My notes", with search.
    Kept on this device (localStorage "notes"; voice notes in IndexedDB), keyed by the word AND its type,
    since entry numbers shift whenever words are added. Any script works (Tamil too: owner, 18 Dec 2026).
-   Google sign-in sync is still to come (it needs its own Firebase project: the owner's OK first).
+   Signing in with Google keeps a private copy in the cloud and on every phone (notesync.js, 19 Dec 2026).
    The Android app has the same feature (ui/notes/). */
 "use strict";
 
@@ -65,9 +65,11 @@ const Notes = (() => {
   const keyOf = (e) => `${e.word}|${e.type || ""}`;
   const forKey = (k) => load().filter((n) => n.key === k);
   const newId = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  function add(n) { load().push(n); persist(); return n; }
-  function save(n) { n.updated = Date.now(); if (!load().includes(n)) load().push(n); persist(); }
-  function remove(n) { cache = load().filter((x) => x.id !== n.id); persist(); voiceIds(n.html).forEach((v) => voiceDel(v)); }
+  // every change is also handed to the cloud copy (notesync.js), which sends it on when signed in
+  const synced = (n, gone) => { if (typeof NoteSync !== "undefined") NoteSync.touch(n, gone); };
+  function add(n) { load().push(n); persist(); synced(n); return n; }
+  function save(n) { n.updated = Date.now(); if (!load().includes(n)) load().push(n); persist(); synced(n); }
+  function remove(n) { cache = load().filter((x) => x.id !== n.id); persist(); synced(n, true); voiceIds(n.html).forEach((v) => voiceDel(v)); }
   // highlights of a word, numbered in the order they were made
   const numbered = (k) => forKey(k).filter((n) => n.kind === "h").sort((a, b) => a.created - b.created).map((n, i) => Object.assign(n, { num: i + 1 }));
   const entryOf = (n) => {   // the word's entry now (numbers move as words are added)
@@ -396,7 +398,7 @@ const Notes = (() => {
       const html = clean(doc.innerHTML);
       if (html === n.html) return;
       n.html = html;
-      if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { if (load().includes(n)) { cache = load().filter((x) => x !== n); persist(); } return; }
+      if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { if (load().includes(n)) { cache = load().filter((x) => x !== n); persist(); synced(n, true); } return; }
       save(n);
     };
     doc.addEventListener("input", () => { clearTimeout(t); t = setTimeout(store, 350); fit(); });
@@ -475,6 +477,7 @@ const Notes = (() => {
     if (pushed) { closing = true; history.back(); }
     repaint();
     if (then) setTimeout(then, pushed ? 60 : 0);
+    else if (!n.gone && load().includes(n) && typeof NoteSync !== "undefined") setTimeout(() => NoteSync.firstNote(), 480);
   }
   let closing = false;
   addEventListener("popstate", () => { if (closing) { closing = false; return; } if (ed) { ed.pushed = false; close(); } });
@@ -616,9 +619,12 @@ const Notes = (() => {
 
   // ---- My lists: every note -----------------------------------------------------------------------
   function drawList(page) {
+    // notes coming down from another phone redraw the list (unless the search box is being typed in)
+    if (!page.__nsub) { page.__nsub = () => { if (!page.isConnected) { subs.delete(page.__nsub); return; } if (!page.contains(document.activeElement)) drawList(page); }; subs.add(page.__nsub); }
     const all = load().slice().sort((a, b) => b.updated - a.updated);
-    if (!all.length) { page.innerHTML = `<div class="nlist"><p class="nnone">No notes yet. Open any word to highlight it or write about it.</p></div>`; return; }
-    page.innerHTML = `<div class="nlist"><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search your notes" autocomplete="off"></label><div class="rows"></div><div style="height:96px"></div></div>`;
+    const slot = () => { const el = page.querySelector(".nsyncslot"); if (el && typeof NoteSync !== "undefined") NoteSync.card(el); };
+    if (!all.length) { page.innerHTML = `<div class="nlist"><div class="nsyncslot"></div><p class="nnone">No notes yet. Open any word to highlight it or write about it.</p></div>`; slot(); return; }
+    page.innerHTML = `<div class="nlist"><div class="nsyncslot"></div><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search your notes" autocomplete="off"></label><div class="rows"></div><div style="height:96px"></div></div>`;
     const rows = page.querySelector(".rows"), inp = page.querySelector("input");
     const draw = () => {
       const q = inp.value.trim().toLowerCase();
@@ -630,8 +636,10 @@ const Notes = (() => {
           ${n.kind === "h" ? `<span class="nq">“${escH(n.quote)}”</span>` : ""}${txt ? `<span class="np">${escH(txt)}</span>` : ""}</span></a>`;
       }).join("") || `<p class="nnone">No notes match “${escH(inp.value.trim())}”.</p>`;
     };
-    inp.addEventListener("input", draw); draw();
+    inp.addEventListener("input", draw); draw(); slot();
   }
 
-  return { mount, paintSection, drawList, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain };
+  return { mount, paintSection, drawList, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,
+    // for notesync.js: the notes as kept, and a whole new set from the cloud (no echo back to it)
+    _raw: () => load(), _put: (arr) => { cache = arr; persist(); if (!ed) repaint(); } };
 })();
