@@ -3,7 +3,7 @@
    quick-definition file in data/q/) is stored the first time it is read, so
    words already read open offline.
    Bump APP when the page's own files change, so phones pick up the new ones. */
-const APP = "wordly-app-124";
+const APP = "wordly-app-125";
 const DATA = "wordly-data";
 const SHELL = [
   "./", "index.html", "style.css", "home.css", "word.css", "search.css", "lists.css", "quiz.css", "settings.css", "learn.css", "painted.css", "wordpaint.css", "search2.css", "library.css", "nav.css", "notes.css", "veil.js", "icons.js", "motion.js", "app.js", "word.js", "search.js", "lists.js", "quiz.js", "settings.js", "menu.js", "look.js", "quick.js", "learn.js", "review.js", "sky.js", "painted.js", "library.js", "nav.js", "desk.js", "notes.js", "notesync.js", "manifest.webmanifest", "icon-512.png",

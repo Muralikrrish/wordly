@@ -290,6 +290,8 @@ const Settings = (() => {
   //   dim(k)      thins the scrim (1 open, 0 gone) while the plain sheet is dragged
   //   handle      a selector that always drags too (default: the grab bar)
   //   start(), move(dy), back()   for a sheet that places itself (dy may be below 0)
+  //   only        a selector: a drag starts only inside it (the notes editor: its top bar)
+  //   vertical    a drag must set off downwards (a row inside that scrolls sideways keeps its swipe)
   const NOSWIPE = "input, textarea, select, [contenteditable], [data-noswipe]";
   function swipeClose(sh, close, opts = {}) {
     const H = () => sh.offsetHeight || 1;
@@ -320,6 +322,7 @@ const Settings = (() => {
     const stamp = (e) => (e.timeStamp > 0 ? e.timeStamp : performance.now());   // when the finger moved, not when we heard
     const begin = (x, y, target, ts) => {
       if (gone || !sh.isConnected || !target.closest || target.closest(NOSWIPE)) return null;
+      if (opts.only && !target.closest(opts.only)) return null;
       const head = y - sh.getBoundingClientRect().top < 44 || !!target.closest(opts.handle || ".grab");
       const sc = head ? null : scroller(target);
       if (sc && sc.scrollTop > 0) return null;          // a list part-way down: it scrolls
@@ -328,7 +331,7 @@ const Settings = (() => {
     // Is the gesture the sheet's? Over a list at its top, only a move down is; anywhere else, any move.
     const decide = (dx, dy) => {
       if (g.drag) return true;
-      if (g.sc && !(dy > 0 && dy >= Math.abs(dx))) { g = null; return false; }
+      if ((g.sc || opts.vertical) && !(dy > 0 && dy >= Math.abs(dx))) { g = null; return false; }
       g.drag = true; startDrag();
       return true;
     };

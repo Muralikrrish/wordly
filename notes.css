@@ -64,38 +64,51 @@ html[data-theme="dark"] .nph { background: #B9A4FF; }
 .wp-head .hnote:active { transform: scale(.92); }
 .wp-head .hpron.t0 .hnote { display: none; }
 
-/* ---- the My notes card under the meaning ---- */
-.ncard { margin: 0 var(--read-margin, 16px) 22px; padding: 15px 16px 6px; border-radius: 24px; text-align: left; color: var(--ink);
+/* ---- the My notes card under the meaning: it folds like the word's sections (owner, 20 Dec 2026), closed
+   at first; the header row is a section's (34 px round icon, 15.5 px title), the notes sit at a section's margins ---- */
+.ncard { margin: 0 var(--read-margin, 16px) 22px; border-radius: 20px; text-align: left; color: var(--ink);
   background: var(--pcard, var(--surface)); border: 1px solid var(--pcardb, transparent); box-shadow: var(--pcardsh, none); }
-.ncard.nempty { padding-bottom: 15px; }
-.ncard .top { display: flex; align-items: center; gap: 11px; }
-.ncard .ic { width: 36px; height: 36px; border-radius: 50%; background: #FFD36B; color: #2B1B54; display: grid; place-items: center; flex: none; }
-.ncard .tt { font: 600 17px/1.1 var(--nui); min-width: 0; }
-.ncard .tt small { display: block; margin-top: 4px; font: 500 12.5px/1.2 var(--nui); color: var(--muted); opacity: .9; }
-.ncard .add { margin-left: auto; flex: none; padding: 8px 13px; border: 0; border-radius: 18px; background: rgba(255,255,255,.9); color: var(--nacc); font: 600 14.5px/1 Outfit, sans-serif; box-shadow: 0 2px 8px rgba(58,35,80,.08); }
+.ncard .nhd { display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.ncard .ic { width: 34px; height: 34px; border-radius: 50%; background: #FFD36B; color: #2B1B54; display: grid; place-items: center; flex: none; }
+.ncard .tt { flex: 1; min-width: 0; font: 600 15.5px/20px var(--nui); }
+.ncard .tt small { display: block; margin-top: 1px; font: 500 12.5px/1.25 var(--nui); color: var(--muted); opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ncard.nempty .tt small { white-space: normal; }
+.ncard .add { flex: none; padding: 8px 12px; border: 0; border-radius: 18px; background: rgba(255,255,255,.9); color: var(--nacc); font: 600 14px/1 Outfit, sans-serif; box-shadow: 0 2px 8px rgba(58,35,80,.08); }
 html[data-theme="dark"] .ncard .add { background: rgba(255,255,255,.12); color: #FF9AA6; box-shadow: none; }
 .ncard .add:active { transform: scale(.94); }
-.ncard .seg { display: flex; gap: 6px; margin: 13px 0 2px; }
+.ncard .chev { width: 26px; height: 32px; margin-left: -4px; flex: none; display: grid; place-items: center; color: var(--ink); opacity: .7; }
+.ncard .chev svg { transition: transform .32s cubic-bezier(.2,0,0,1); }
+.ncard.open .chev svg { transform: rotate(180deg); }
+.ncard .nbd { height: 0; overflow: hidden; }
+.ncard.open .nbd { height: auto; }
+.ncard .nbi { padding: 0 15px 6px; }
+.ncard .seg { display: flex; gap: 6px; margin: 2px 0 4px; }
 .ncard .seg button { padding: 7px 12px; border: 0; border-radius: 15px; font: 600 13.5px/1 Outfit, sans-serif; color: var(--muted); background: rgba(var(--ink-rgb, 58,35,80), .07); }
 .ncard .seg button.on { background: #3A2350; color: #fff; }
 html[data-theme="dark"] .ncard .seg button.on { background: #EEE8F8; color: #1B1836; }
-.nen { position: relative; padding: 13px 2px 11px 28px; border-top: 1px solid rgba(var(--ink-rgb, 58,35,80), .09); border-radius: 12px; cursor: pointer; }
+.nen { position: relative; margin: 0 -8px; padding: 13px 8px 12px; border-top: 1px solid rgba(var(--ink-rgb, 58,35,80), .09); border-radius: 12px; cursor: pointer; }
 .nen:first-child { border-top: 0; }
 .nen.flash { animation: nflash 1.4s ease; }
 @keyframes nflash { 0%, 30% { background: rgba(255,211,107,.35); } 100% { background: transparent; } }
-.nen .dot { position: absolute; left: 4px; top: 16px; width: 12px; height: 12px; border-radius: 50%; }
+.nen .dot { width: 9px; height: 9px; flex: none; border-radius: 50%; }
 .nen .dd { display: flex; align-items: center; gap: 8px; font: 600 12px/1 Outfit, sans-serif; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
 .nen .tag { font-style: normal; letter-spacing: .2px; text-transform: none; padding: 3px 8px; border-radius: 9px; color: var(--tg); background: var(--tgb); }
 .nen .qq { margin-top: 7px; padding-left: 10px; border-left: 3px solid var(--dot); font: italic 400 14.5px/20px var(--nfont); color: var(--muted); }
 .nen .tx { margin-top: 6px; }
 .nen .tx.empty { font: italic 400 14px/1.4 var(--nui); color: var(--muted); }
 
-/* ---- a note's own writing (in the card and in the editor) ---- */
-.nrich { font: 400 16.5px/1.55 var(--nfont); color: inherit; overflow-wrap: anywhere; }
+/* ---- a note's own writing (in the card and in the editor): the reader's own typeface, size, line height and
+   paragraph gap, as the meaning has them (Settings; owner, 20 Dec 2026). Tamil falls back to the phone's faces.
+   Inside it no font is given as a CSS variable (the editor sets the reader's as plain values): Safari copies a
+   variable font onto the words of a line made into a list. ---- */
+.nrich { font-family: var(--read-font, var(--nfont)); font-size: var(--read-size, 17px); line-height: var(--read-lh, 1.5); font-weight: 400; color: inherit; overflow-wrap: anywhere; }
+.nen .nrich { word-spacing: var(--read-word, 0); letter-spacing: var(--read-letter, 0); }
 .nrich > :first-child { margin-top: 0; }
-.nrich p, .nrich div { margin: 0 0 6px; }
-.nrich h1 { font: 700 23px/1.25 var(--nui); margin: 4px 0 8px; letter-spacing: -.2px; }
-.nrich h2 { font: 600 18.5px/1.3 var(--nui); margin: 12px 0 6px; color: var(--nacc); }
+.nrich > :last-child { margin-bottom: 0; }
+.nrich p, .nrich div { margin: 0 0 var(--read-para, 7px); }
+.nrich font[face="RF-default" i] { font-family: inherit; }
+.nrich h1 { font: 700 1.3em/1.25 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 4px 0 calc(var(--read-para, 7px) + 2px); letter-spacing: -.2px; }
+.nrich h2 { font: 600 1.05em/1.3 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 12px 0 var(--read-para, 7px); color: var(--nacc); }
 html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 .nrich blockquote { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 3px solid rgba(var(--ink-rgb, 58,35,80), .25); font-style: italic; opacity: .9; }
 .nrich pre { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(var(--ink-rgb, 58,35,80), .06); font: 400 14px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
@@ -106,7 +119,7 @@ html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 .nrich ul.nchk > li::before { content: ""; position: absolute; left: 0; top: .2em; width: 18px; height: 18px; border-radius: 50%; border: 1.8px solid rgba(var(--ink-rgb, 58,35,80), .38); box-sizing: border-box; cursor: pointer; }
 .nrich ul.nchk > li[data-done="1"] { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(var(--ink-rgb, 58,35,80), .35); }
 .nrich ul.nchk > li[data-done="1"]::before { border: 0; background: var(--nacc) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>') center / 11px no-repeat; }
-.nrich table.ntbl { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 10px 0 6px; border: 1px solid rgba(var(--ink-rgb, 58,35,80), .14); border-radius: 12px; overflow: hidden; font: 400 15px/1.4 var(--nui); }
+.nrich table.ntbl { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 10px 0 6px; border: 1px solid rgba(var(--ink-rgb, 58,35,80), .14); border-radius: 12px; overflow: hidden; font: 400 .86em/1.4 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; }
 .nrich table.ntbl td, .nrich table.ntbl th { padding: 8px 10px; border-top: 1px solid rgba(var(--ink-rgb, 58,35,80), .12); text-align: left; vertical-align: top; min-width: 40px; }
 .nrich table.ntbl tr:first-child td, .nrich table.ntbl tr:first-child th { border-top: 0; }
 .nrich table.ntbl th { background: rgba(200,80,94,.07); font-weight: 600; }
@@ -114,8 +127,8 @@ html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 .nrich hr { border: 0; height: 1px; margin: 14px 0; background: rgba(var(--ink-rgb, 58,35,80), .18); }
 .nrich a { color: var(--nacc); }
 html[data-theme="dark"] .nrich a { color: #FF9AA6; }
-.nrich a.nwl { display: inline-block; padding: 0 9px 1px; border-radius: 8px; background: rgba(200,80,94,.12); font: 600 .92em/1.5 var(--nui); text-decoration: none; }
-.nrich .nvo { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 16px; background: rgba(200,80,94,.11); color: var(--nacc); font: 600 14px/1.4 var(--nui); cursor: pointer; vertical-align: 1px; }
+.nrich a.nwl { display: inline-block; padding: 0 9px 1px; border-radius: 8px; background: rgba(200,80,94,.12); font: 600 .92em/1.5 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; text-decoration: none; }
+.nrich .nvo { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 16px; background: rgba(200,80,94,.11); color: var(--nacc); font: 600 14px/1.4 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; cursor: pointer; vertical-align: 1px; }
 .nrich .nvo i { width: 24px; height: 24px; border-radius: 50%; background: var(--nacc); color: #fff; display: grid; place-items: center; }
 .nrich .nvo.on i { animation: npulse 1s ease infinite; }
 .nrich .nvo.gone { opacity: .45; }
@@ -147,15 +160,15 @@ html[data-theme="dark"] .ned-th { box-shadow: 0 0 0 2.5px rgba(255,255,255,.25);
 .ned-w small { display: block; margin-top: 3px; font: 500 13px/1.2 var(--nui); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ned-done { flex: none; padding: 11px 18px; border: 0; border-radius: 22px; background: var(--nacc); color: #fff; font: 600 15.5px/1 Outfit, sans-serif; box-shadow: 0 6px 16px rgba(200,80,94,.3); }
 .ned-done:active, .ned-bk:active { transform: scale(.94); }
-.ned-sc { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 14px 0; }
-.ned-paper { padding: 18px 18px 12px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(58,35,80,.08); min-height: 320px; display: flex; flex-direction: column; }
+.ned-sc { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 16px 0; }
+.ned-paper { padding: 18px 16px 12px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(58,35,80,.08); min-height: 320px; display: flex; flex-direction: column; }
 html[data-theme="dark"] .ned-paper { background: #26224A; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .ned-q { display: flex; gap: 10px; padding: 11px 14px; margin-bottom: 16px; border-radius: 14px; background: color-mix(in srgb, var(--hl) 38%, transparent); }
 .ned-q .qbar { width: 4px; flex: none; border-radius: 2px; background: var(--dot); }
 .ned-q .k { font: 600 11.5px/1 Outfit, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--tg); }
 .ned-q .s { margin-top: 5px; font: italic 400 16px/22px var(--nfont); color: inherit; opacity: .85; }
-.ned-doc { flex: 1; min-height: 220px; outline: none; font-size: 17.5px; line-height: 1.6; caret-color: var(--nacc); -webkit-user-select: text; user-select: text; }
-.ned-doc:empty::before { content: attr(data-ph); color: var(--muted); opacity: .7; pointer-events: none; }
+.ned-doc { position: relative; flex: 1; min-height: 220px; outline: none; caret-color: var(--nacc); -webkit-user-select: text; user-select: text; }
+.ned-doc.blank::before { content: attr(data-ph); position: absolute; left: 0; top: 0; right: 0; color: var(--muted); opacity: .7; pointer-events: none; }
 .ned-doc table.ntbl td, .ned-doc table.ntbl th { min-height: 1.4em; }
 .ned-del { display: flex; align-items: center; gap: 7px; margin: 18px auto 0; padding: 10px 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font: 500 14.5px/1 Outfit, sans-serif; }
 .ned-del.arm { color: #fff; background: #D9485A; }
@@ -171,7 +184,9 @@ html[data-theme="dark"] .ned-fb { background: #302B5A; box-shadow: 0 6px 24px rg
 .ned-fb .b { height: 38px; min-width: 34px; padding: 0 3px; border: 0; border-radius: 11px; background: transparent; display: flex; align-items: center; justify-content: center; color: inherit; font: 18px/1 Georgia, serif; flex: none; }
 .ned-fb .b.on { background: rgba(200,80,94,.13); color: var(--nacc); }
 .ned-fb .b:active { background: rgba(var(--ink-rgb), .08); }
-.ned-fb .sel { gap: 5px; padding: 0 10px; font: 600 15px/1 Outfit, sans-serif; background: rgba(var(--ink-rgb), .06); }
+.ned-fb .sel { gap: 4px; padding: 0 9px; font: 600 14.5px/1 Outfit, sans-serif; background: rgba(var(--ink-rgb), .06); flex: 0 1 auto; min-width: 0; }
+.ned-fb .sel .sl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ned-fb .sel svg { flex: none; }
 .ned-fb .sp { width: 1px; height: 22px; background: rgba(var(--ink-rgb), .12); flex: none; }
 .ned-fb .cdot { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#FFE07A, #B8EBC9, #BFDDFF, #DCCBFF, #FFC4D6, #FFE07A); box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(var(--ink-rgb), .15); }
 .ned-fb .b.open { background: rgba(var(--ink-rgb), .1); }
@@ -201,11 +216,18 @@ html[data-theme="dark"] .ned-pop { background: #3B3570; box-shadow: 0 14px 38px 
 .ned-pop .lb { margin: 0 5px 10px; font: 600 11.5px/1 Outfit, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
 .ned-pop button { border: 0; padding: 0; color: inherit; background: transparent; -webkit-tap-highlight-color: transparent; }
 .ned-pop button:active { transform: scale(.93); }
-.ned-pop .sty { display: flex; flex-wrap: wrap; gap: 5px; }
-.ned-pop .sty button { height: 40px; padding: 0 9px; border-radius: 13px; background: rgba(var(--ink-rgb), .06); white-space: nowrap; }
-.ned-pop .sty .t1 { font: 700 17px/1 var(--nui); } .ned-pop .sty .t2 { font: 700 15.5px/1 var(--nui); } .ned-pop .sty .t3 { font: 400 16px/1 var(--nfont); }
-.ned-pop .sty .t4 { font: italic 400 16px/1 var(--nfont); } .ned-pop .sty .t5 { font: 400 14px/1 ui-monospace, Menlo, Consolas, monospace; }
-.ned-pop .sty button.on { background: var(--nacc); color: #fff; }
+.ned-pop.p-style { width: 100%; }
+.ned-pop .sty { display: flex; gap: 5px; }
+.ned-pop .sty button { flex: 1 1 auto; height: 40px; padding: 0 6px; border-radius: 13px; background: rgba(var(--ink-rgb), .06); white-space: nowrap; }
+.ned-pop .sty .t1 { font: 700 16.5px/1 var(--nui); } .ned-pop .sty .t2 { font: 600 14.5px/1 var(--nui); } .ned-pop .sty .t3 { font: 400 15.5px/1 var(--read-font, var(--nfont)); }
+.ned-pop .sty .t4 { font: italic 400 15.5px/1 var(--nfont); }
+.ned-pop .sty button.on, .ned-pop .fnt button.on { background: var(--nacc); color: #fff; }
+.ned-pop .lb.lf { margin-top: 14px; }
+/* the typefaces in Settings, each in its own face; the row swipes sideways (and fades at its ends) */
+.ned-pop .fnt { display: flex; gap: 6px; margin: 0 -10px; padding: 0 10px 2px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 22px), transparent); }
+.ned-pop .fnt::-webkit-scrollbar { display: none; }
+.ned-pop .fnt button { flex: none; height: 40px; padding: 0 13px; border-radius: 13px; background: rgba(var(--ink-rgb), .06); white-space: nowrap; font-size: 16px; line-height: 1; font-weight: 400; }
 .ned-pop .cl { display: flex; gap: 11px; padding: 2px 3px 3px; }
 .ned-pop .cl button { width: 34px; height: 34px; border-radius: 50%; background: var(--c); }
 .ned-pop .cl button.on { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--nacc); }

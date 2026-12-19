@@ -13,6 +13,10 @@
    iPhone fixes (owner, 19 Dec 2026): the editor follows the keyboard (it fills just the screen above it),
    the style sheet sends the keyboard away, and on touch screens a long press picks words with our own
    handles and bar (iPhone's Copy / Look Up menu covered the bar).
+   Owner, 20 Dec 2026: the card folds like the word's sections (closed at first), notes are written in
+   the reader's own typeface, size and spacing (Settings), pasted text comes in as plain paragraphs, a
+   style is set paragraph by paragraph, Mono gave way to the Settings typefaces, and every card and sheet
+   swipes down to close.
    The Android app has the same feature (ui/notes/). */
 "use strict";
 
@@ -90,6 +94,13 @@ const Notes = (() => {
   // ---- clean html: only what the editor makes (the notes will sync one day) -----------------------
   const OK = new Set(["P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL", "H1", "H2", "H3", "BLOCKQUOTE", "PRE", "CODE", "UL", "OL", "LI",
     "TABLE", "TBODY", "THEAD", "TR", "TD", "TH", "HR", "A", "SPAN", "FONT", "MARK", "SUB", "SUP"]);
+  // the typefaces a note may use: the Settings ones (as "RF-<file>") and "RF-default", the reader's own
+  const faceOf = (v) => {
+    const f = String(v || "").split(",")[0].replace(/['"]/g, "").trim();
+    if (f === "RF-default") return f;
+    return typeof Settings !== "undefined" && Settings.FONTS.some((x) => `RF-${x.file}` === f) ? f : "";
+  };
+  const BLOCK = /^(P|DIV|H1|H2|H3|BLOCKQUOTE|PRE|UL|OL|TABLE|HR)$/;
   function clean(html) {
     const src = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").body.firstChild, out = document.createElement("div");
     (function walk(from, to) {
@@ -97,8 +108,11 @@ const Notes = (() => {
         if (n.nodeType === 3) { to.appendChild(document.createTextNode(n.data)); continue; }
         if (n.nodeType !== 1) continue;
         if (!OK.has(n.tagName)) { if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|VIDEO|AUDIO|SVG|MATH|TEMPLATE)$/.test(n.tagName)) walk(n, to); continue; }
-        const c = document.createElement(n.tagName);
         const cls = (n.getAttribute("class") || "").split(/\s+/).filter((x) => /^n[a-z0-9-]*$/.test(x)).join(" ");
+        // a typeface set as a style (Safari does that at times) is kept the one way, <font face>
+        const face = n.tagName === "FONT" ? faceOf(n.getAttribute("face")) : n.tagName === "SPAN" && !cls ? faceOf(n.style && n.style.fontFamily) : "";
+        const c = document.createElement(face ? "FONT" : n.tagName);
+        if (face) c.setAttribute("face", face);
         if (cls) c.setAttribute("class", cls);
         const st = [];
         const col = n.style && n.style.color, bg = n.style && n.style.backgroundColor;
@@ -114,10 +128,22 @@ const Notes = (() => {
           if (cls.includes("nwl")) c.setAttribute("contenteditable", "false");
         }
         if (n.tagName === "SPAN" && cls.includes("nvo")) { c.dataset.v = (n.dataset.v || "").replace(/[^a-z0-9]/gi, ""); c.dataset.t = (n.dataset.t || "").replace(/[^0-9:]/g, ""); c.setAttribute("contenteditable", "false"); }
+        if (/^(SPAN|FONT)$/.test(c.tagName) && !c.attributes.length) { walk(n, to); continue; }   // (nothing left to say)
         to.appendChild(c);
         walk(n, c);
       }
     })(src, out);
+    // Every line is a paragraph, so each has the same gap under it: loose words at the top level (the first
+    // line typed into an empty note) go into one, and blank paragraphs between them go (the gap is enough;
+    // pasted text came with a blank line after every paragraph, owner 20 Dec 2026).
+    let run = null;
+    for (const x of [...out.childNodes]) {
+      if (x.nodeType === 1 && BLOCK.test(x.tagName)) { run = null; continue; }
+      if (x.nodeType === 3 && !x.data.trim() && !run) { x.remove(); continue; }
+      if (!run) { run = document.createElement("p"); out.insertBefore(run, x); }
+      run.appendChild(x);
+    }
+    for (const x of [...out.children]) if (/^(P|DIV)$/.test(x.tagName) && !x.textContent.trim() && !x.querySelector("a, .nvo, hr, table, li")) x.remove();
     return out.innerHTML.replace(/^(<br>|<p><br><\/p>|<div><br><\/div>|\s)+|(<br>|<p><br><\/p>|<div><br><\/div>|\s)+$/g, "");
   }
   function plain(html) {
@@ -156,7 +182,7 @@ const Notes = (() => {
   let cur = null;   // { view, body, e, key, sections, tab }
   function mount(view, body, e, sections) {
     clearPick();
-    cur = { view, body, e, key: keyOf(e), sections, tab: "all" };
+    cur = { view, body, e, key: keyOf(e), sections, tab: "all", open: false };
     const intro = body.querySelector(".dprose.intro");
     if (intro) paintIn(intro, "intro");
     card();
@@ -241,7 +267,8 @@ const Notes = (() => {
   });
   function jumpTo(id) {
     const card = cur.view.querySelector(".ncard"); if (!card) return;
-    if (cur.tab !== "all" && cur.tab !== "h") { cur.tab = "all"; drawCard(card); }
+    if (cur.tab !== "all" && cur.tab !== "h") { cur.tab = "all"; if (cur.open) drawCard(card); }
+    if (!cur.open) fold(card, true);
     const en = card.querySelector(`.nen[data-n="${id}"]`); if (!en) return;
     const y = scrollY + en.getBoundingClientRect().top - innerHeight * 0.32;
     scrollTo({ top: y, behavior: "smooth" });
@@ -498,29 +525,73 @@ const Notes = (() => {
   function entryHtml(n) {
     const tag = n.kind === "h" ? `<i class="tag c-${n.color}">Highlight ${n.num}</i>` : `<i class="tag c-j">Journal</i>`;
     const body = n.html ? `<div class="tx nrich">${n.html}</div>` : n.kind === "h" ? "" : `<div class="tx empty">Empty note</div>`;
-    return `<div class="nen" data-n="${n.id}" data-press="0.985"><span class="dot" style="background:${DOT[n.kind === "h" ? n.color : "j"]}"></span>
-      <div class="dd">${day(n.created)} ${tag}</div>${n.kind === "h" ? `<div class="qq c-${n.color}">“${escH(n.quote)}”</div>` : ""}${body}</div>`;
+    return `<div class="nen" data-n="${n.id}" data-press="0.985"><div class="dd"><span class="dot" style="background:${DOT[n.kind === "h" ? n.color : "j"]}"></span>${day(n.created)} ${tag}</div>
+      ${n.kind === "h" ? `<div class="qq c-${n.color}">“${escH(n.quote)}”</div>` : ""}${body}</div>`;
+  }
+  // The card folds like the word's sections (owner, 20 Dec 2026: long notes made it too big): closed, it is
+  // one row (My notes, what's in it, + Add, the chevron); a tap opens it under the row.
+  const notesOf = () => forKey(cur.key).sort((a, b) => b.created - a.created);
+  function bodyHtml(all) {
+    const h = all.filter((n) => n.kind === "h").length, j = all.length - h;
+    const show = cur.tab === "h" ? all.filter((n) => n.kind === "h") : cur.tab === "j" ? all.filter((n) => n.kind === "j") : all;
+    return `<div class="nbi">${h && j ? `<div class="seg"><button data-t="all" class="${cur.tab === "all" ? "on" : ""}">All</button><button data-t="h" class="${cur.tab === "h" ? "on" : ""}">Highlights</button><button data-t="j" class="${cur.tab === "j" ? "on" : ""}">Journal</button></div>` : ""}
+      <div class="list">${show.map(entryHtml).join("")}</div></div>`;
   }
   function drawCard(el) {
     numbered(cur.key);
-    const all = forKey(cur.key).sort((a, b) => b.created - a.created);
+    const all = notesOf();
     const h = all.filter((n) => n.kind === "h").length, j = all.length - h;
     if (!all.length) {
       el.className = "ncard nempty";
-      el.innerHTML = `<div class="top"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>Highlight words above, or write your own</small></span><button class="add">+ Add</button></div>`;
+      el.innerHTML = `<div class="nhd"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>Highlight words above, or write your own</small></span><button class="add">+ Add</button></div>`;
       return;
     }
-    el.className = "ncard";
-    const show = cur.tab === "h" ? all.filter((n) => n.kind === "h") : cur.tab === "j" ? all.filter((n) => n.kind === "j") : all;
+    if (cur.tab === "h" && !h || cur.tab === "j" && !j) cur.tab = "all";
+    el.className = `ncard${cur.open ? " open" : ""}`;
     const sub = [h ? `${h} highlight${h > 1 ? "s" : ""}` : "", j ? `${j} journal note${j > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
-    el.innerHTML = `<div class="top"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span><button class="add">+ Add</button></div>
-      ${h && j ? `<div class="seg"><button data-t="all" class="${cur.tab === "all" ? "on" : ""}">All</button><button data-t="h" class="${cur.tab === "h" ? "on" : ""}">Highlights</button><button data-t="j" class="${cur.tab === "j" ? "on" : ""}">Journal</button></div>` : ""}
-      <div class="list">${show.map(entryHtml).join("")}</div>`;
+    el.innerHTML = `<div class="nhd" role="button" aria-expanded="${!!cur.open}" data-press="0.975"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span>
+      <button class="add" aria-label="Write a note">+ Add</button><span class="chev">${sv(I.down, 22, 2.2)}</span></div><div class="nbd">${cur.open ? bodyHtml(all) : ""}</div>`;
     relink(el);
+  }
+  const EMPH = "cubic-bezier(0.2, 0, 0, 1)";
+  // what's laid out after the card (the cards and sections below it) glides from `from` px back into place
+  function slideAfter(el, from, duration) {
+    for (let n = el; n && n !== cur.body; n = n.parentElement) {
+      for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
+        if (/absolute|fixed/.test(getComputedStyle(s).position)) continue;
+        s.animate([{ transform: `translate3d(0, ${from}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], { duration, easing: EMPH });
+      }
+    }
+  }
+  function fold(el, open) {
+    const bd = el.querySelector(".nbd"), hd = el.querySelector(".nhd"); if (!bd) return;
+    if (!!cur.open === open) return;
+    cur.open = open;
+    el.classList.toggle("open", open); hd.setAttribute("aria-expanded", String(open));
+    bd.getAnimations().forEach((a) => a.cancel());
+    if (!open) {
+      // close: the page takes its closed layout at once, what's below slides up, the notes wipe away
+      const h = bd.offsetHeight, inner = bd.firstElementChild;
+      bd.style.height = "0px"; bd.style.overflow = "visible";
+      slideAfter(el, h, 300);
+      if (!inner) { bd.innerHTML = ""; return; }
+      inner.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+      inner.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], { duration: 300, easing: EMPH, fill: "forwards" })
+        .onfinish = () => { if (!cur.open && inner.parentNode === bd) { bd.innerHTML = ""; bd.style.overflow = ""; } };
+      return;
+    }
+    // open: full height at once, what's below slides down from where it was, the notes uncovered from the top
+    bd.innerHTML = bodyHtml(notesOf()); relink(bd);
+    bd.style.height = "auto"; bd.style.overflow = "";
+    const inner = bd.firstElementChild, full = bd.offsetHeight, ms = Math.min(520, Math.max(340, 300 + full * 0.25));
+    slideAfter(el, -full, ms);
+    inner.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: ms, easing: EMPH });
+    inner.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * 0.6 });
   }
   function onCard(ev) {
     const el = ev.currentTarget;
     if (ev.target.closest(".add")) { tick(); return edit(null); }
+    if (ev.target.closest(".nhd")) { tick(6); return el.classList.contains("nempty") ? edit(null) : fold(el, !cur.open); }
     const t = ev.target.closest(".seg button");
     if (t) { cur.tab = t.dataset.t; tick(6); return drawCard(el); }
     if (ev.target.closest("a")) return;                      // a linked word or a web link: follow it
@@ -585,6 +656,8 @@ const Notes = (() => {
       px.remove(); fit();
     };
     try { history.pushState({ ned: 1 }, ""); ed.pushed = true; } catch { /* fine */ }
+    // like every sheet, it goes when pulled down by its top bar
+    if (typeof Settings !== "undefined" && Settings.swipeClose) Settings.swipeClose(el, () => close(), { only: ".ned-top", vertical: true });
 
     let t = 0;
     const store = () => {
@@ -594,8 +667,39 @@ const Notes = (() => {
       if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { if (load().includes(n)) { cache = load().filter((x) => x !== n); persist(); synced(n, true); } return; }
       save(n);
     };
-    doc.addEventListener("input", () => { clearTimeout(t); t = setTimeout(store, 350); fit(); reveal(); });
-    doc.addEventListener("paste", (ev) => { ev.preventDefault(); document.execCommand("insertText", false, (ev.clipboardData || window.clipboardData).getData("text/plain")); });
+    // Each new line is a paragraph (<p>), and the first line typed into an empty note becomes one too, so
+    // every line has the same gap under it, the one the meaning uses.
+    document.execCommand("defaultParagraphSeparator", false, "p");
+    // The reader's typeface, as plain values: given as CSS variables, Safari copied them onto the words of
+    // every line made into a list (spans with font-family: var(...)).
+    if (typeof Settings !== "undefined" && Settings.reading) {
+      const rd = Settings.reading();
+      Object.assign(doc.style, { fontFamily: rd.font.family, fontSize: `${rd.size}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
+      if (rd.letter) doc.style.letterSpacing = `${rd.letter}em`;
+      if (rd.word) doc.style.wordSpacing = `${rd.word}px`;
+    }
+    const blank = () => doc.classList.toggle("blank", !doc.textContent.trim() && !doc.querySelector("li, table, hr, .nvo, .nwl"));
+    const para = () => {
+      const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return;
+      let x = s.anchorNode; if (!x || x === doc || !doc.contains(x)) return;
+      while (x.parentNode !== doc) x = x.parentNode;
+      if (x.nodeType === 3 ? x.data.trim() : x.nodeType === 1 && !BLOCK.test(x.nodeName)) document.execCommand("formatBlock", false, "p");
+    };
+    doc.addEventListener("input", (ev) => { if (!ev.isComposing) para(); blank(); clearTimeout(t); t = setTimeout(store, 350); fit(); reveal(); });
+    doc.addEventListener("compositionend", () => setTimeout(para, 0));
+    blank();
+    // Pasted text comes in plain, a paragraph for each line, with no blank lines between (they made big
+    // gaps, owner 20 Dec 2026); its own fonts and colours are left behind.
+    doc.addEventListener("paste", (ev) => {
+      ev.preventDefault();
+      const t0 = ((ev.clipboardData || window.clipboardData).getData("text/plain") || "").replace(/\r\n?/g, "\n");
+      const lines = t0.split("\n").map((x) => x.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean);
+      if (!lines.length) return;
+      // into an empty note, or loose words at the top: a paragraph first, so the first line gets one too
+      if (!doc.firstChild) { doc.innerHTML = "<p><br></p>"; const r = document.createRange(); r.setStart(doc.firstChild, 0); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+      else para();
+      document.execCommand("insertText", false, lines.join("\n"));
+    });
     doc.addEventListener("click", (ev) => {
       const li = ev.target.closest(".nchk > li");
       if (li && ev.clientX - li.getBoundingClientRect().left < 30) { ev.preventDefault(); li.dataset.done = li.dataset.done === "1" ? "0" : "1"; tick(6); store(); return; }
@@ -605,7 +709,7 @@ const Notes = (() => {
     // the tools: a press keeps the writing's place (and the keyboard up)
     fb.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button")) ev.preventDefault(); keep(); });
     fb.addEventListener("click", (ev) => {
-      if (ev.target.closest(".ned-pop")) { const k = ev.target.closest("[data-b], [data-c], [data-h], [data-go]"); if (k) popPick(k); return; }
+      if (ev.target.closest(".ned-pop")) { const k = ev.target.closest("[data-b], [data-f], [data-c], [data-h], [data-go]"); if (k) popPick(k); return; }
       const b = ev.target.closest("button"); if (!b) return;
       tick(6);
       if (b.dataset.p) return openPop(b, b.dataset.p);
@@ -619,8 +723,8 @@ const Notes = (() => {
     const after = () => { store(); state(); };
     function state() {
       for (const b of fb.querySelectorAll("[data-x]")) if (/bold|italic|underline|strikeThrough/.test(b.dataset.x)) b.classList.toggle("on", document.queryCommandState(b.dataset.x));
-      const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
-      fb.querySelector(".sl").textContent = { h1: "Title", h2: "Heading", blockquote: "Quote", pre: "Mono" }[blk] || "Body";
+      const blk = blockTag();
+      fb.querySelector(".sl").textContent = { h1: "Heading", h2: "Subheading", blockquote: "Quote" }[blk] || "Body";
     }
     document.addEventListener("selectionchange", ed.onsel = () => { if (ed && document.activeElement === doc) state(); });
     // The editor always fills just the part of the screen above the keyboard (Safari's visual viewport),
@@ -708,8 +812,9 @@ const Notes = (() => {
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     document.documentElement.classList.remove("ned-open");
     if (Math.abs(scrollY - sy) > 1) scrollTo(0, sy);       // iPhone may have moved the page under the editor
-    el.animate([{ transform: "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 320, easing: "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
+    el.animate([{ transform: el.style.transform || "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 320, easing: "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
     if (pushed) { closing = true; history.back(); }
+    if (!n.gone && load().includes(n) && cur) cur.open = true;     // the card shows the note just written
     repaint();
     if (then) setTimeout(then, pushed ? 60 : 0);
     else if (!n.gone && load().includes(n) && typeof NoteSync !== "undefined") setTimeout(() => NoteSync.firstNote(), 480);
@@ -745,6 +850,42 @@ const Notes = (() => {
     else if (a === "hr") document.execCommand("insertHorizontalRule");
     void doc;
   }
+  // A style for every paragraph the selection touches, one by one: Safari's own formatBlock ran them all
+  // into one paragraph, so the gaps between them went (owner, 20 Dec 2026).
+  function formatBlocks(tag) {
+    const s = getSelection(); if (!s.rangeCount) return;
+    const r = s.getRangeAt(0), doc = ed.doc;
+    if (r.collapsed) { document.execCommand("formatBlock", false, tag); return; }
+    // the paragraphs: each block, and each run of loose words between blocks
+    const groups = []; let g = null;
+    for (const x of [...doc.childNodes]) {
+      if (x.nodeType === 1 && BLOCK.test(x.nodeName)) { g = null; groups.push([x]); continue; }
+      if (!g) groups.push(g = []);
+      g.push(x);
+    }
+    const parts = groups.filter((q) => !/^(UL|OL|TABLE|HR)$/.test(q[0].nodeName) && !(q[0].nodeType === 1 && q[0].querySelector(":scope > ul, :scope > ol, :scope > table")) && q.some((x) => r.intersectsNode(x)) && q.some((x) => x.nodeType !== 3 || x.data.trim()))
+      .map((q) => q.find((x) => x.nodeType !== 3 || x.data.trim()));
+    if (parts.length < 2) { document.execCommand("formatBlock", false, tag); return; }
+    const got = [];
+    for (const x of parts) {
+      if (!x.isConnected) continue;
+      const c = document.createRange(); c.setStart(x, 0); c.collapse(true);
+      s.removeAllRanges(); s.addRange(c);
+      document.execCommand("formatBlock", false, tag);
+      let y = s.anchorNode; while (y && y.parentNode !== doc) y = y.parentNode;
+      if (y) got.push(y);
+    }
+    if (got.length) { const z = got[got.length - 1], a = document.createRange(); a.setStart(got[0], 0); a.setEnd(z, z.childNodes.length); s.removeAllRanges(); s.addRange(a); }
+  }
+  // the style of the paragraph the selection starts in (Safari answers "" for a selection over several)
+  function blockTag() {
+    const s = getSelection(); let x = s.rangeCount ? s.getRangeAt(0).startContainer : null;
+    if (x && x.nodeType === 1 && x !== ed.doc && x.childNodes[s.getRangeAt(0).startOffset]) x = x.childNodes[s.getRangeAt(0).startOffset];
+    if (x && x === ed.doc) x = ed.doc.childNodes[s.getRangeAt(0).startOffset] || null;
+    x = x && (x.nodeType === 1 ? x : x.parentElement);
+    const b = x && ed.doc.contains(x) ? x.closest("h1, h2, h3, blockquote, pre, p, div, li") : null;
+    return b && ed.doc.contains(b) && b !== ed.doc ? b.tagName.toLowerCase() : (document.queryCommandValue("formatBlock") || "").toLowerCase();
+  }
   function listAt() {
     const s = getSelection(); if (!s.rangeCount) return null;
     let n = s.anchorNode; n = n && (n.nodeType === 1 ? n : n.parentElement);
@@ -760,9 +901,15 @@ const Notes = (() => {
     const dim = document.createElement("div"); dim.className = "ned-dim";
     ed.el.appendChild(dim); ed.el.appendChild(s); ed.sheet = s; ed.fit();
     s.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.2,0,0,1)" });
-    const shut = () => { if (!ed || ed.sheet !== s) return; ed.sheet = null; dim.remove(); s.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(40px)" }], { duration: 200, fill: "forwards" }).onfinish = () => s.remove(); ed.fit(); };
-    // a tap beside the sheet closes it and goes back to writing, keyboard and all
+    const shut = () => {
+      if (!ed || ed.sheet !== s) return; ed.sheet = null; dim.remove();
+      const y = s.style.transform;            // pulled down part of the way: it goes on down from there
+      s.animate(y ? [{ transform: y }, { transform: "translateY(100%)" }] : [{ opacity: 1 }, { opacity: 0, transform: "translateY(40px)" }], { duration: y ? 230 : 200, easing: y ? "cubic-bezier(.4,0,1,1)" : "ease", fill: "forwards" }).onfinish = () => s.remove();
+      ed.fit();
+    };
+    // a tap beside the sheet, or a swipe down on it, closes it and goes back to writing, keyboard and all
     dim.addEventListener("click", () => { if (!ed || ed.sheet !== s) return; shut(); restore(); ed.fit(); });
+    if (typeof Settings !== "undefined" && Settings.swipeClose) Settings.swipeClose(s, () => { if (!ed || ed.sheet !== s) return; shut(); restore(); ed.fit(); }, { dim: (k) => (dim.style.opacity = k.toFixed(3)) });
     s.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button")) ev.preventDefault(); });
     return { s, shut };
   }
@@ -774,10 +921,15 @@ const Notes = (() => {
   const sameColor = (a, b) => (a || "").replace(/\s/g, "").toLowerCase() === (b || "").replace(/\s/g, "").toLowerCase();
   function popHtml(kind) {
     if (kind === "style") {
-      const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
-      const c = { h1: "h1", h2: "h2", blockquote: "blockquote", pre: "pre" }[blk] || "p";
-      return `<div class="lb">Text style</div><div class="sty">${[["h1", "t1", "Title"], ["h2", "t2", "Heading"], ["p", "t3", "Body"], ["blockquote", "t4", "Quote"], ["pre", "t5", "Mono"]]
-        .map(([b, t, l]) => `<button data-b="${b}" class="${t}${c === b ? " on" : ""}">${l}</button>`).join("")}</div>`;
+      const blk = blockTag();
+      const c = { h1: "h1", h2: "h2", blockquote: "blockquote" }[blk] || "p";
+      // the typeface where the caret is: its own, or the reader's ("Default", the one the meaning uses)
+      const s = getSelection(); let at = s.rangeCount ? s.anchorNode : null; at = at && (at.nodeType === 1 ? at : at.parentElement);
+      const ff = at && ed.doc.contains(at) ? at.closest("font[face]") : null, f = ff && ed.doc.contains(ff) ? ff.getAttribute("face") : "RF-default";
+      const fonts = [["RF-default", "Default", "var(--read-font)"], ...(typeof Settings !== "undefined" ? Settings.FONTS : []).map((x) => [`RF-${x.file}`, x.name, x.family])];
+      return `<div class="lb">Text style</div><div class="sty">${[["h1", "t1", "Heading"], ["h2", "t2", "Subheading"], ["p", "t3", "Body"], ["blockquote", "t4", "Quote"]]
+        .map(([b, t, l]) => `<button data-b="${b}" class="${t}${c === b ? " on" : ""}">${l}</button>`).join("")}</div>
+        <div class="lb lf">Font</div><div class="fnt">${fonts.map(([v, l, fam]) => `<button data-f="${v}" style="font-family:${fam}"${f === v ? ' class="on"' : ""}>${escH(l)}</button>`).join("")}</div>`;
     }
     if (kind === "ink") {
       const v = document.queryCommandValue("foreColor");
@@ -804,13 +956,21 @@ const Notes = (() => {
     p.style.left = `${left}px`; p.style.setProperty("--ox", `${cx - left}px`);
     p.animate([{ opacity: 0, transform: "translateY(8px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,0,0,1)" });
     if (kind === "voice") recorder(p);
+    if (kind === "style") { const row = p.querySelector(".fnt"), on = row && row.querySelector(".on"); if (on && on.offsetLeft + on.offsetWidth > row.clientWidth - 20) row.scrollLeft = on.offsetLeft - 44; }
+    // swiped down, it goes (as every sheet does; the font row still swipes sideways)
+    if (typeof Settings !== "undefined" && Settings.swipeClose) Settings.swipeClose(p, () => closePop(false, true), { vertical: true });
     ed.reveal();                       // the line being styled stays in sight above the card
   }
-  function closePop(now) {
+  function closePop(now, pulled) {
     const p = ed && ed.pop; if (!p) return;
     if (p.rec) p.rec.cancel();
     ed.pop = null; p.btn.classList.remove("open");
     if (now) { p.remove(); return; }
+    if (pulled) {          // on down from where the finger let it go
+      const y = parseFloat((p.style.transform.match(/translateY\(([-\d.]+)px\)/) || [])[1]) || 0;
+      p.animate([{ opacity: 1, transform: `translateY(${y}px)` }, { opacity: 0, transform: `translateY(${y + 36}px)` }], { duration: 170, easing: "ease-in", fill: "forwards" }).onfinish = () => p.remove();
+      return;
+    }
     p.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(6px) scale(.96)" }], { duration: 140, easing: "ease-in", fill: "forwards" }).onfinish = () => p.remove();
   }
   function popPick(b) {
@@ -818,7 +978,8 @@ const Notes = (() => {
     if (k.go === "voice") { const btn = ed.pop.btn; closePop(true); return openPop(btn, "voice"); }
     if (k.go === "wordlink" || k.go === "weblink") { closePop(true); return act(k.go); }
     closePop(); restore();
-    if (k.b) document.execCommand("formatBlock", false, k.b);
+    if (k.b) formatBlocks(k.b);
+    else if (k.f) document.execCommand("fontName", false, k.f);
     else if (k.c) document.execCommand("foreColor", false, k.c);
     else if (k.h) { document.execCommand("styleWithCSS", false, true); document.execCommand("hiliteColor", false, k.h === "none" ? "transparent" : k.h); document.execCommand("styleWithCSS", false, false); }
     else if (k.go) act(k.go);
