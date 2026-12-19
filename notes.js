@@ -41,6 +41,7 @@ const Notes = (() => {
     ind: '<path d="M21 6H11"/><path d="M21 12H11"/><path d="M21 18H11"/><path d="m3 8 4 4-4 4"/>',
     marker: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
     minus: '<path d="M5 12h14"/>',
+    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
     cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
     mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
     play: '<path d="M7 4v16l13-8Z" fill="currentColor"/>',
@@ -553,13 +554,13 @@ const Notes = (() => {
         ${n.kind === "h" ? `<div class="ned-q c-${n.color}"><span class="qbar"></span><div><div class="k">Highlight ${num}</div><div class="s">“${escH(n.quote)}”</div></div></div>` : ""}
         <div class="ned-doc nrich" contenteditable="true" spellcheck="true" data-ph="${n.kind === "h" ? "Add a note to this highlight" : `Write anything about ${escH(e.word)}`}">${n.html}</div></div>
         <button class="ned-del">${sv(I.trash, 16)}<span>${n.kind === "h" ? "Remove highlight" : "Delete note"}</span></button><div class="ned-pad"></div></div>
-      <div class="ned-fb"><div class="r"><button class="b sel" data-a="sheet"><span class="sl">Body</span>${sv(I.down, 16)}</button><i class="sp"></i>
+      <div class="ned-fb"><div class="r"><button class="b sel" data-p="style" aria-label="Text style"><span class="sl">Body</span>${sv(I.down, 16)}</button><i class="sp"></i>
           <button class="b" data-x="bold" style="font-weight:700">B</button><button class="b" data-x="italic" style="font-style:italic">I</button>
           <button class="b" data-x="underline" style="text-decoration:underline">U</button><button class="b" data-x="strikeThrough" style="text-decoration:line-through">S</button><i class="sp"></i>
-          <button class="b" data-a="sheet" aria-label="Colors"><span class="cdot"></span></button><button class="b" data-a="mark" aria-label="Highlight">${sv(I.marker, 20)}</button></div>
+          <button class="b" data-p="ink" aria-label="Text color"><span class="cdot"></span></button><button class="b" data-p="hl" aria-label="Highlight">${sv(I.marker, 20)}</button></div>
         <div class="r"><button class="b" data-x="insertUnorderedList" aria-label="Bullets">${sv(I.bul, 21)}</button><button class="b" data-x="insertOrderedList" aria-label="Numbers">${sv(I.num, 21)}</button>
           <button class="b" data-a="check" aria-label="Checklist">${sv(I.check, 21)}</button><button class="b" data-a="quote" aria-label="Quote">${sv(I.quote, 21)}</button>
-          <button class="b" data-a="table" aria-label="Table">${sv(I.table, 20)}</button><button class="b" data-a="wordlink" aria-label="Link a word">${sv(I.word, 20)}</button>
+          <button class="b" data-p="add" aria-label="Add">${sv(I.plus, 22, 2.2)}</button><button class="b" data-a="wordlink" aria-label="Link a word">${sv(I.word, 20)}</button>
           <button class="b" data-x="outdent" aria-label="Outdent">${sv(I.outd, 20)}</button><button class="b" data-x="indent" aria-label="Indent">${sv(I.ind, 20)}</button>
           <button class="b" data-x="undo" aria-label="Undo">${sv(I.undo, 20)}</button></div></div>`;
     document.body.appendChild(el);
@@ -604,12 +605,17 @@ const Notes = (() => {
     // the tools: a press keeps the writing's place (and the keyboard up)
     fb.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button")) ev.preventDefault(); keep(); });
     fb.addEventListener("click", (ev) => {
+      if (ev.target.closest(".ned-pop")) { const k = ev.target.closest("[data-b], [data-c], [data-h], [data-go]"); if (k) popPick(k); return; }
       const b = ev.target.closest("button"); if (!b) return;
       tick(6);
+      if (b.dataset.p) return openPop(b, b.dataset.p);
+      closePop();
       if (b.dataset.x) { restore(); document.execCommand(b.dataset.x, false, null); }
       else act(b.dataset.a);
       after();
     });
+    // a tap anywhere else closes the card (and goes on writing); not while a voice note is recording
+    el.addEventListener("pointerdown", (ev) => { if (ed && ed.pop && !ev.target.closest(".ned-pop, .ned-fb") && !(ed.pop.rec && ed.pop.rec.on)) closePop(); }, true);
     const after = () => { store(); state(); };
     function state() {
       for (const b of fb.querySelectorAll("[data-x]")) if (/bold|italic|underline|strikeThrough/.test(b.dataset.x)) b.classList.toggle("on", document.queryCommandState(b.dataset.x));
@@ -634,21 +640,16 @@ const Notes = (() => {
     ed.fit = refit;
     if (vv) { vv.addEventListener("resize", refit); vv.addEventListener("scroll", refit); }
     doc.addEventListener("focus", () => { fit(); setTimeout(refit, 350); });
-    doc.addEventListener("blur", () => setTimeout(fit, 60));
+    // the keyboard put away (iPhone's tick): the tools go, and their card with them
+    doc.addEventListener("blur", () => setTimeout(() => { fit(); if (ed && ed.el === el && document.activeElement !== doc && ed.pop && !(ed.pop.rec && ed.pop.rec.on)) closePop(true); }, 60));
     fit();
     // keep the caret in sight: under the top bar and above the tools
     function reveal() {
       if (!ed || ed.el !== el || document.activeElement !== doc) return;
       const s = getSelection(); if (!s.rangeCount || !doc.contains(s.focusNode)) return;
-      const rg = document.createRange(); rg.setStart(s.focusNode, s.focusOffset);
-      let r = rg.getClientRects()[0];
-      if (!r || !r.height) {      // an empty line has no caret box: use the line's own box
-        let nd = s.focusNode; if (nd.nodeType === 1 && nd.childNodes[s.focusOffset]) nd = nd.childNodes[s.focusOffset];
-        nd = nd.nodeType === 1 ? nd : nd.parentElement; if (!nd) return;
-        r = nd.getBoundingClientRect();
-      }
+      const r = caretBox(s); if (!r) return;
       const L = el.getBoundingClientRect(), y0 = r.top - L.top, y1 = r.bottom - L.top;
-      const lo = sc.offsetTop + 10, hi = (el.classList.contains("typing") ? fb.offsetTop : el.clientHeight) - 14;
+      const lo = sc.offsetTop + 10, hi = (el.classList.contains("typing") ? fb.offsetTop + (ed.pop ? ed.pop.offsetTop : 0) : el.clientHeight) - 14;
       const by = y1 > hi ? y1 - hi : y0 < lo ? y0 - lo : 0;
       if (by) sc.scrollTop += by;          // at once (a smooth scroll started on every key fell behind the typing)
     }
@@ -661,14 +662,36 @@ const Notes = (() => {
     };
     el.querySelector(".ned-done").onclick = () => close();
     el.querySelector(".ned-bk").onclick = () => close();
-    ed.store = store;
+    ed.store = store; ed.fb = fb; ed.after = after; ed.reveal = reveal;
+  }
+  // Where the caret is. An empty line has no caret box of its own, so take one line at the top of the
+  // box it's in (or at the foot, when the caret sits after the box's last child).
+  function caretBox(s) {
+    const rg = document.createRange(); rg.setStart(s.focusNode, s.focusOffset);
+    const r = rg.getClientRects()[0]; if (r && r.height) return r;
+    let nd = s.focusNode, end = false;
+    if (nd.nodeType === 1) {
+      if (nd.childNodes[s.focusOffset]) nd = nd.childNodes[s.focusOffset];
+      else if (s.focusOffset && nd.childNodes[s.focusOffset - 1]) { nd = nd.childNodes[s.focusOffset - 1]; end = true; }
+    }
+    if (nd.nodeType === 3) {
+      const t = document.createRange(); t.selectNodeContents(nd); const rs = t.getClientRects(), q = rs[end ? rs.length - 1 : 0];
+      if (q && q.height) return q;
+      nd = nd.parentElement;
+    }
+    if (nd && nd.nodeName === "BR") nd = nd.parentElement;
+    if (!nd || nd.nodeType !== 1) return null;
+    const b = nd.getBoundingClientRect(), cs = getComputedStyle(nd), lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 17) * 1.6;
+    if (end) { const bot = b.bottom - (parseFloat(cs.paddingBottom) || 0); return { top: bot - lh, bottom: bot }; }
+    const top = b.top + (parseFloat(cs.paddingTop) || 0); return { top, bottom: top + lh };
   }
   function caretEnd(doc) { const r = document.createRange(); r.selectNodeContents(doc); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   function keep() { const s = getSelection(); if (ed && s.rangeCount && ed.doc.contains(s.anchorNode)) ed.saved = s.getRangeAt(0).cloneRange(); }
-  // the keyboard steps aside for a sheet that doesn't type (like Notes); the place in the writing is kept
-  function rest() { if (!ed) return; keep(); if (document.activeElement === ed.doc) ed.doc.blur(); }
   function restore() {
     if (!ed) return; const s = getSelection();
+    // still in place: leave it, or a style just switched on for the next letters is forgotten (pressing
+    // B a second time turned bold on again instead of off, owner 19 Dec 2026)
+    if (document.activeElement === ed.doc && s.rangeCount && ed.doc.contains(s.anchorNode)) return;
     if (document.activeElement !== ed.doc) ed.doc.focus({ preventScroll: true });
     if (ed.saved && ed.doc.contains(ed.saved.startContainer)) { s.removeAllRanges(); s.addRange(ed.saved); }
     else if (!s.rangeCount || !ed.doc.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ed.doc); r.collapse(false); s.removeAllRanges(); s.addRange(r); }
@@ -677,6 +700,7 @@ const Notes = (() => {
     if (!ed) return;
     const { el, n } = ed;
     if (!n.gone) ed.store();
+    closePop(true);
     if (ed.sheet) ed.sheet.remove();
     document.removeEventListener("selectionchange", ed.onsel);
     if (window.visualViewport) { visualViewport.removeEventListener("resize", ed.fit); visualViewport.removeEventListener("scroll", ed.fit); }
@@ -696,17 +720,10 @@ const Notes = (() => {
   // the tools' own actions
   function act(a) {
     const doc = ed.doc;
-    if (a === "sheet") return openFormat();
     if (a === "wordlink") return wordPicker();     // these open their own sheet (and find the place later)
     if (a === "weblink") return linkPicker();
-    if (a === "voice") return recorder();
     restore();
-    if (a === "mark") {
-      const on = (document.queryCommandValue("backColor") || "").replace(/\s/g, "");
-      document.execCommand("styleWithCSS", false, true);
-      document.execCommand("hiliteColor", false, /255,224,122|rgb\(255,224,122\)/.test(on) ? "transparent" : HL.y);
-      document.execCommand("styleWithCSS", false, false);
-    } else if (a === "check") {
+    if (a === "check") {
       const ul0 = listAt();
       if (ul0 && ul0.classList.contains("nchk")) { document.execCommand("insertUnorderedList"); return; }
       if (!ul0 || ul0.tagName !== "UL") document.execCommand("insertUnorderedList");
@@ -734,13 +751,11 @@ const Notes = (() => {
     const l = n && n.closest("ul, ol"); return l && ed.doc.contains(l) ? l : null;
   }
 
-  // A sheet over the editor. One that types (link a word, web link) sits on the keyboard; the others
-  // ("low": the style sheet, voice note) send the keyboard away first and sit at the foot of the screen,
-  // so they always fit and iPhone's bar with the tick doesn't stay over them (owner, 19 Dec 2026).
-  function sheet(html, cls = "", low = false) {
+  // A sheet over the editor, for the pickers that type (link a word, web link): it sits on the keyboard.
+  function sheet(html, cls = "") {
+    closePop(true);
     if (ed.sheet) { ed.sheet.remove(); ed.el.querySelectorAll(".ned-dim").forEach((d) => d.remove()); }
-    if (low) rest();
-    const s = document.createElement("div"); s.className = `ned-sh ${cls}${low ? " low" : ""}`;
+    const s = document.createElement("div"); s.className = `ned-sh ${cls}`;
     s.innerHTML = `<div class="hb"></div>${html}`;
     const dim = document.createElement("div"); dim.className = "ned-dim";
     ed.el.appendChild(dim); ed.el.appendChild(s); ed.sheet = s; ed.fit();
@@ -748,31 +763,66 @@ const Notes = (() => {
     const shut = () => { if (!ed || ed.sheet !== s) return; ed.sheet = null; dim.remove(); s.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(40px)" }], { duration: 200, fill: "forwards" }).onfinish = () => s.remove(); ed.fit(); };
     // a tap beside the sheet closes it and goes back to writing, keyboard and all
     dim.addEventListener("click", () => { if (!ed || ed.sheet !== s) return; shut(); restore(); ed.fit(); });
-    s.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button, i[data-c], i[data-h]")) ev.preventDefault(); });
+    s.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button")) ev.preventDefault(); });
     return { s, shut };
   }
-  function openFormat() {
-    const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
-    const cur0 = { h1: "h1", h2: "h2", blockquote: "blockquote", pre: "pre" }[blk] || "p";
-    const { s, shut } = sheet(`<div class="lb">Text style</div><div class="sty">
-        <button data-b="h1" class="t1${cur0 === "h1" ? " on" : ""}">Title</button><button data-b="h2" class="t2${cur0 === "h2" ? " on" : ""}">Heading</button>
-        <button data-b="p" class="t3${cur0 === "p" ? " on" : ""}">Body</button><button data-b="blockquote" class="t4${cur0 === "blockquote" ? " on" : ""}">Quote</button><button data-b="pre" class="t5${cur0 === "pre" ? " on" : ""}">Mono</button></div>
-      <div class="lb">Text color</div><div class="cl">${INKS.map((c) => `<i data-c="${c}" style="background:${c}" role="button" aria-label="Text color"></i>`).join("")}</div>
-      <div class="lb">Highlight</div><div class="cl"><i data-h="none" class="none" role="button" aria-label="No highlight"></i>${COLORS.map((c) => `<i data-h="${HL[c]}" style="background:${HL[c]}" role="button" aria-label="Highlight color"></i>`).join("")}</div>
-      <div class="lb">Add</div><div class="ins">
-        <button data-a="table">${sv(I.table, 22)}Table</button><button data-a="check">${sv(I.check, 22)}Checklist</button><button data-a="wordlink">${sv(I.word, 22)}Link a word</button><button data-a="date">${sv(I.cal, 22)}Today's date</button>
-        <button data-a="hr">${sv(I.minus, 22)}Divider</button><button data-a="quote">${sv(I.quote, 22)}Quote</button><button data-a="voice">${sv(I.mic, 22)}Voice note</button><button data-a="weblink">${sv(I.link, 22)}Web link</button></div>`, "fmt", true);
-    s.addEventListener("click", (ev) => {
-      const b = ev.target.closest("[data-b], [data-c], [data-h], [data-a]"); if (!b) return;
-      tick(6);
-      if (/^(wordlink|weblink|voice)$/.test(b.dataset.a || "")) { shut(); act(b.dataset.a); return; }   // the next sheet
-      shut(); restore();          // back to the writing (inside the tap, so iPhone brings the keyboard back)
-      if (b.dataset.b) document.execCommand("formatBlock", false, b.dataset.b);
-      else if (b.dataset.c) document.execCommand("foreColor", false, b.dataset.c);
-      else if (b.dataset.h) { document.execCommand("styleWithCSS", false, true); document.execCommand("hiliteColor", false, b.dataset.h === "none" ? "transparent" : b.dataset.h); document.execCommand("styleWithCSS", false, false); }
-      else if (b.dataset.a) { act(b.dataset.a); }
-      if (ed) { ed.store(); }
-    });
+
+  // The tools' cards. Each button with choices opens its own small card just above it (owner, 19 Dec
+  // 2026: one big sheet for every button felt odd, and iPhone's bar with the tick sat over it). The
+  // keyboard stays up the whole time, so a pick goes straight back to the writing.
+  const rgbOf = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+  const sameColor = (a, b) => (a || "").replace(/\s/g, "").toLowerCase() === (b || "").replace(/\s/g, "").toLowerCase();
+  function popHtml(kind) {
+    if (kind === "style") {
+      const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
+      const c = { h1: "h1", h2: "h2", blockquote: "blockquote", pre: "pre" }[blk] || "p";
+      return `<div class="lb">Text style</div><div class="sty">${[["h1", "t1", "Title"], ["h2", "t2", "Heading"], ["p", "t3", "Body"], ["blockquote", "t4", "Quote"], ["pre", "t5", "Mono"]]
+        .map(([b, t, l]) => `<button data-b="${b}" class="${t}${c === b ? " on" : ""}">${l}</button>`).join("")}</div>`;
+    }
+    if (kind === "ink") {
+      const v = document.queryCommandValue("foreColor");
+      return `<div class="lb">Text color</div><div class="cl">${INKS.map((c, i) => `<button data-c="${c}" style="--c:${c}" class="${sameColor(v, rgbOf(c)) || (!i && sameColor(v, "rgb(238,232,248)")) ? "on" : ""}" aria-label="Text color ${i + 1}"></button>`).join("")}</div>`;
+    }
+    if (kind === "hl") {
+      const v = document.queryCommandValue("backColor"), hit = COLORS.find((c) => sameColor(v, rgbOf(HL[c])));
+      return `<div class="lb">Highlight</div><div class="cl"><button data-h="none" class="none${hit ? "" : " on"}" aria-label="No highlight"></button>${COLORS.map((c) => `<button data-h="${HL[c]}" style="--c:${HL[c]}" class="${hit === c ? "on" : ""}" aria-label="Highlight color"></button>`).join("")}</div>`;
+    }
+    if (kind === "voice") return `<div class="lb">Voice note</div><div class="rec"><button class="rbtn" aria-label="Record">${sv(I.mic, 24)}</button><div><span class="tm">0:00</span><span class="hint">Tap to start</span></div></div>`;
+    return `<div class="lb">Add</div><div class="ins">${[["wordlink", I.word, "Link a word"], ["weblink", I.link, "Web link"], ["voice", I.mic, "Voice note"], ["table", I.table, "Table"], ["date", I.cal, "Today's date"], ["hr", I.minus, "Divider"]]
+      .map(([a, ic, l]) => `<button data-go="${a}">${sv(ic, 21)}<span>${l}</span></button>`).join("")}</div>`;
+  }
+  function openPop(btn, kind) {
+    if (!ed) return;
+    if (ed.pop && ed.pop.btn === btn) return closePop();         // the same button again just closes its card
+    closePop(true);
+    const p = document.createElement("div");
+    p.className = `ned-pop p-${kind}`; p.kind = kind; p.btn = btn; p.innerHTML = popHtml(kind);
+    ed.fb.appendChild(p); ed.pop = p; btn.classList.add("open");
+    // over its own button, inside the tools' width
+    const F = ed.fb.getBoundingClientRect(), B = btn.getBoundingClientRect(), w = p.offsetWidth;
+    const cx = B.left + B.width / 2 - F.left, left = Math.max(0, Math.min(ed.fb.clientWidth - w, cx - w / 2));
+    p.style.left = `${left}px`; p.style.setProperty("--ox", `${cx - left}px`);
+    p.animate([{ opacity: 0, transform: "translateY(8px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,0,0,1)" });
+    if (kind === "voice") recorder(p);
+    ed.reveal();                       // the line being styled stays in sight above the card
+  }
+  function closePop(now) {
+    const p = ed && ed.pop; if (!p) return;
+    if (p.rec) p.rec.cancel();
+    ed.pop = null; p.btn.classList.remove("open");
+    if (now) { p.remove(); return; }
+    p.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(6px) scale(.96)" }], { duration: 140, easing: "ease-in", fill: "forwards" }).onfinish = () => p.remove();
+  }
+  function popPick(b) {
+    const k = b.dataset; tick(6);
+    if (k.go === "voice") { const btn = ed.pop.btn; closePop(true); return openPop(btn, "voice"); }
+    if (k.go === "wordlink" || k.go === "weblink") { closePop(true); return act(k.go); }
+    closePop(); restore();
+    if (k.b) document.execCommand("formatBlock", false, k.b);
+    else if (k.c) document.execCommand("foreColor", false, k.c);
+    else if (k.h) { document.execCommand("styleWithCSS", false, true); document.execCommand("hiliteColor", false, k.h === "none" ? "transparent" : k.h); document.execCommand("styleWithCSS", false, false); }
+    else if (k.go) act(k.go);
+    ed.after();
   }
   function wordPicker() {
     const { s, shut } = sheet(`<div class="lb">Link a word</div><label class="ned-in">${sv(I.search, 18)}<input type="search" placeholder="Find a word" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="res"></div>`, "pick");
@@ -808,30 +858,34 @@ const Notes = (() => {
     s.querySelector(".ned-go").onclick = go;
     inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
   }
-  async function recorder() {
-    const { s, shut } = sheet(`<div class="lb">Voice note</div><div class="rec"><span class="tm">0:00</span><button class="rbtn" aria-label="Record">${sv(I.mic, 28)}</button><span class="hint">Tap to start</span></div>`, "voice", true);
-    const btn = s.querySelector(".rbtn"), tm = s.querySelector(".tm"), hint = s.querySelector(".hint");
-    let rec = null, stream = null, t0 = 0, iv = 0;
+  // a voice note, recorded in its own card (the keyboard stays up)
+  function recorder(p) {
+    const btn = p.querySelector(".rbtn"), tm = p.querySelector(".tm"), hint = p.querySelector(".hint");
+    let rec = null, stream = null, t0 = 0, iv = 0, wanted = true;
     const fmt = (ms) => { const x = Math.round(ms / 1000); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; };
+    const quiet = () => { clearInterval(iv); if (stream) stream.getTracks().forEach((x) => x.stop()); };
+    p.rec = { on: false, cancel: () => { wanted = false; if (rec && rec.state !== "inactive") rec.stop(); else quiet(); } };
     btn.onclick = async () => {
       tick(10);
       if (rec) { rec.stop(); return; }
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
       catch { hint.textContent = "Wordly needs the microphone for voice notes"; return; }
+      if (!wanted) return quiet();
       const chunks = []; rec = new MediaRecorder(stream);
       rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
       rec.onstop = async () => {
-        clearInterval(iv); stream.getTracks().forEach((x) => x.stop());
+        quiet(); p.rec.on = false;
+        if (!wanted || !ed) return;
         const id = "v" + Date.now().toString(36), took = fmt(Date.now() - t0);
         await voicePut(id, new Blob(chunks, { type: rec.mimeType || "audio/mp4" }));
-        shut(); restore();
+        if (!ed) return;
+        p.rec = null; closePop(); restore();
         document.execCommand("insertHTML", false, `<span class="nvo" data-v="${id}" data-t="${took}" contenteditable="false"></span>&nbsp;`);
         relink(ed.doc); ed.store();
       };
-      rec.start(); t0 = Date.now(); btn.classList.add("on"); btn.innerHTML = sv(I.stop, 26); hint.textContent = "Tap to stop";
+      rec.start(); t0 = Date.now(); p.rec.on = true; btn.classList.add("on"); btn.innerHTML = sv(I.stop, 22); hint.textContent = "Tap to stop";
       iv = setInterval(() => { tm.textContent = fmt(Date.now() - t0); }, 250);
     };
-    void shut;
   }
 
   // ---- My lists: every note -----------------------------------------------------------------------
