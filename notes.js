@@ -834,8 +834,7 @@ const Notes = (() => {
       if (!ul0 || ul0.tagName !== "UL") document.execCommand("insertUnorderedList");
       const ul = listAt(); if (ul) { ul.classList.add("nchk"); ul.querySelectorAll(":scope > li").forEach((li) => { if (!li.dataset.done) li.dataset.done = "0"; }); }
     } else if (a === "quote") {
-      const blk = (document.queryCommandValue("formatBlock") || "").toLowerCase();
-      document.execCommand("formatBlock", false, blk === "blockquote" ? "p" : "blockquote");
+      formatBlocks(blockTag() === "blockquote" ? "p" : "blockquote");      // paragraph by paragraph, like the styles
     } else if (a === "table") {
       const had = new Set(doc.querySelectorAll("table.ntbl"));
       document.execCommand("insertHTML", false, `<table class="ntbl"><tbody><tr><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>`);
