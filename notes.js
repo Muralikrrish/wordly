@@ -10,6 +10,9 @@
    Kept on this device (localStorage "notes"; voice notes in IndexedDB), keyed by the word AND its type,
    since entry numbers shift whenever words are added. Any script works (Tamil too: owner, 18 Dec 2026).
    Signing in with Google keeps a private copy in the cloud and on every phone (notesync.js, 19 Dec 2026).
+   iPhone fixes (owner, 19 Dec 2026): the editor follows the keyboard (it fills just the screen above it),
+   the style sheet sends the keyboard away, and on touch screens a long press picks words with our own
+   handles and bar (iPhone's Copy / Look Up menu covered the bar).
    The Android app has the same feature (ui/notes/). */
 "use strict";
 
@@ -151,16 +154,19 @@ const Notes = (() => {
   // ---- the word page --------------------------------------------------------------------------------
   let cur = null;   // { view, body, e, key, sections, tab }
   function mount(view, body, e, sections) {
+    clearPick();
     cur = { view, body, e, key: keyOf(e), sections, tab: "all" };
     const intro = body.querySelector(".dprose.intro");
     if (intro) paintIn(intro, "intro");
     card();
     pen();
+    if (TOUCH) wirePick(view);
   }
   const live = () => cur && cur.view.isConnected;
   function paintSection(prose, title) { if (live() && cur.view.contains(prose)) paintIn(prose, title); }
   function repaint() {
     if (!live()) return;
+    clearPick();
     const intro = cur.body.querySelector(".dprose.intro");
     if (intro) paintIn(intro, "intro");
     cur.body.querySelectorAll(".sec2.open .body > .dprose").forEach((p) => paintIn(p, cur.sections[Number(p.closest(".sec2").dataset.i)][0]));
@@ -210,6 +216,7 @@ const Notes = (() => {
     return marks;
   }
   function paintIn(root, where) {
+    if (pick && pick.box === root) clearPick();
     unpaint(root);
     for (const n of numbered(cur.key).filter((x) => x.where === where)) {
       const { nodes, text } = textNodes(root);
@@ -225,6 +232,7 @@ const Notes = (() => {
   // tapping a highlight opens its note; its number shows the note in the card
   document.addEventListener("click", (ev) => {
     if (!live()) return;
+    if (performance.now() - letGo < 400) return;       // that tap only let picked words go
     const b = ev.target.closest(".nbadge");
     if (b && cur.view.contains(b)) { ev.preventDefault(); tick(); return jumpTo(b.dataset.n); }
     const m = ev.target.closest("mark.nhl");
@@ -257,7 +265,7 @@ const Notes = (() => {
   document.addEventListener("selectionchange", () => {
     clearTimeout(selT);
     selT = setTimeout(() => {
-      if (hold) return;
+      if (hold || pick) return;
       const s = getSelection();
       if (!live() || !s.rangeCount || s.isCollapsed || document.querySelector(".ned")) return hideBar();
       const r = s.getRangeAt(0), box = containerOf(r.commonAncestorContainer);
@@ -283,7 +291,7 @@ const Notes = (() => {
         if (!c || !pending || !live()) return hideBar();
         tick(10);
         const n = add({ id: newId(), key: cur.key, word: cur.e.word, type: cur.e.type || "", kind: "h", color: c.dataset.c || "y", ...pending, html: "", created: Date.now(), updated: Date.now() });
-        pending = null; getSelection().removeAllRanges(); hideBar(); repaint();
+        pending = null; clearPick(); getSelection().removeAllRanges(); hideBar(); repaint();
         // Safari keeps painting the old blue selection on the word boxes until the paragraph is laid out
         // afresh: hide it and show it again in the same moment (nothing shows), and keep the scroll where it was.
         if (selBox && selBox.isConnected) { const y = scrollY; selBox.style.display = "none"; void selBox.offsetHeight; selBox.style.display = ""; if (scrollY !== y) scrollTo(0, y); }
@@ -294,16 +302,186 @@ const Notes = (() => {
     place(r); bar.classList.add("show");
   }
   function place(r) {
-    const s = getSelection(); r = r || (s.rangeCount ? s.getRangeAt(0) : null); if (!r) return hideBar();
-    const rs = [...r.getClientRects()].filter((x) => x.width > 0); if (!rs.length) return;
+    let rs;
+    if (pick) rs = pickLines().map((q) => { const br = pick.box.getBoundingClientRect(); return { left: q.l + br.left, right: q.r + br.left, top: q.t + br.top, bottom: q.b + br.top }; });
+    else { const s = getSelection(); r = r || (s.rangeCount ? s.getRangeAt(0) : null); if (!r) return hideBar(); rs = [...r.getClientRects()].filter((x) => x.width > 0); }
+    if (!rs.length) return;
     const f = rs[0], l = rs[rs.length - 1], w = bar.offsetWidth || 300, h = bar.offsetHeight || 48;
-    let top = l.bottom + 16, up = false;
-    if (top + h > innerHeight - 96) { top = f.top - h - 16; up = true; }
+    const gap = pick ? 28 : 16;          // (clear of the handles' round ends)
+    let top = l.bottom + gap, up = false;
+    if (top + h > innerHeight - 96) { top = f.top - h - gap; up = true; }
     const cx = (Math.min(f.left, l.left) + Math.max(f.right, l.right)) / 2, left = Math.max(10, Math.min(innerWidth - w - 10, cx - w / 2));
     bar.style.left = `${left}px`; bar.style.top = `${top}px`;
     bar.classList.toggle("up", up); bar.style.setProperty("--ax", `${Math.max(18, Math.min(w - 18, cx - left))}px`);
   }
   function hideBar() { if (bar) bar.classList.remove("show"); }
+
+  // ---- touch screens: our own word picking ---------------------------------------------------------
+  // iPhone put its own menu (Copy, Look Up, Translate) over the bar on every long press (owner, 19 Dec
+  // 2026), and a page can't turn that menu off while its text is selectable. So on touch screens the
+  // meaning isn't selectable: a long press picks the word under the finger (keep the finger down and
+  // slide to take more), two handles stretch it word by word, and the bar shows under it.
+  const TOUCH = matchMedia("(hover: none) and (pointer: coarse)").matches;
+  if (TOUCH) document.documentElement.classList.add("ntouch");
+  let pick = null, press = null, letGo = 0;
+  const WORD = /[\p{L}\p{N}\p{M}]+(?:['’\-.][\p{L}\p{N}\p{M}]+)*/gu;
+  function wordsIn(box) {
+    const { nodes, text } = textNodes(box), br = box.getBoundingClientRect(), words = [];
+    for (const m of text.matchAll(WORD)) {
+      const rects = [];
+      for (const q of rangeOf(nodes, m.index, m.index + m[0].length).getClientRects()) if (q.width > 0.5) rects.push({ l: q.left - br.left, t: q.top - br.top, r: q.right - br.left, b: q.bottom - br.top });
+      if (rects.length) words.push({ a: m.index, b: m.index + m[0].length, rects });
+    }
+    return { nodes, text, words };
+  }
+  function rangeOf(nodes, a, b) {
+    const r = document.createRange();
+    const at = (i, end) => { for (const x of nodes) { const e = x.s + x.n.data.length; if (end ? i <= e : i < e) return [x.n, Math.max(0, i - x.s)]; } const z = nodes[nodes.length - 1]; return [z.n, z.n.data.length]; };
+    const [sn, so] = at(a, false), [en, eo] = at(b, true);
+    r.setStart(sn, so); r.setEnd(en, eo); return r;
+  }
+  // the word nearest a point on the screen (on its own line first); a long press must land on one
+  function wordAt(W, box, x, y, strict) {
+    const br = box.getBoundingClientRect(), bx = x - br.left, by = y - br.top;
+    let best = -1, bd = Infinity;
+    W.words.forEach((w, k) => {
+      for (const q of w.rects) {
+        const dx = bx < q.l ? q.l - bx : bx > q.r ? bx - q.r : 0, dy = by < q.t ? q.t - by : by > q.b ? by - q.b : 0;
+        const d = dy * 3 + dx; if (d < bd) { bd = d; best = k; }
+      }
+    });
+    return strict && bd > 16 ? -1 : best;
+  }
+  // the picked words as one band per line (from the text alone, so whole paragraphs don't fill in)
+  function pickLines() {
+    const { box, W } = pick, a = W.words[pick.k0].a, b = W.words[pick.k1].b, br = box.getBoundingClientRect(), out = [];
+    for (const x of W.nodes) {
+      const s = x.s, e = s + x.n.data.length; if (e <= a || s >= b) continue;
+      const r = document.createRange(); r.setStart(x.n, Math.max(a, s) - s); r.setEnd(x.n, Math.min(b, e) - s);
+      for (const q of r.getClientRects()) if (q.width > 0.5) out.push({ l: q.left - br.left, t: q.top - br.top, r: q.right - br.left, b: q.bottom - br.top });
+    }
+    out.sort((p, q) => p.t - q.t || p.l - q.l);
+    const lines = [];
+    for (const q of out) {
+      const L = lines[lines.length - 1];
+      if (L && Math.abs((q.t + q.b) - (L.t + L.b)) / 2 < Math.max(4, (L.b - L.t) / 3)) { L.l = Math.min(L.l, q.l); L.r = Math.max(L.r, q.r); L.t = Math.min(L.t, q.t); L.b = Math.max(L.b, q.b); }
+      else lines.push({ ...q });
+    }
+    return lines;
+  }
+  function drawPick() {
+    const { box } = pick;
+    if (!pick.layer) {
+      box.classList.add("npbox");
+      pick.layer = document.createElement("div"); pick.layer.className = "npl in"; box.appendChild(pick.layer);
+      setTimeout(() => pick && pick.layer && pick.layer.classList.remove("in"), 220);
+      pick.hs = ["s", "e"].map((w) => {
+        const h = document.createElement("b"); h.className = `nph ${w}`; h.setAttribute("aria-hidden", "true"); box.appendChild(h);
+        h.addEventListener("touchstart", (ev) => grab(ev, w), { passive: false });
+        h.addEventListener("touchmove", (ev) => { ev.preventDefault(); drag(ev.touches[0]); }, { passive: false });
+        h.addEventListener("touchend", (ev) => { ev.preventDefault(); letDrag(); }, { passive: false });
+        h.addEventListener("touchcancel", letDrag);
+        return h;
+      });
+    }
+    const ls = pickLines(); if (!ls.length) return;
+    pick.layer.innerHTML = ls.map((q) => `<i style="left:${(q.l - 1).toFixed(1)}px;top:${q.t.toFixed(1)}px;width:${(q.r - q.l + 2).toFixed(1)}px;height:${(q.b - q.t).toFixed(1)}px"></i>`).join("");
+    const f = ls[0], l = ls[ls.length - 1], [hs, he] = pick.hs;
+    Object.assign(hs.style, { left: `${f.l}px`, top: `${f.t}px`, height: `${f.b - f.t}px` });
+    Object.assign(he.style, { left: `${l.r}px`, top: `${l.t}px`, height: `${l.b - l.t}px` });
+  }
+  function clearPick() {
+    if (!pick) return;
+    const p = pick; pick = null;
+    if (p.layer) p.layer.remove(); (p.hs || []).forEach((h) => h.remove()); p.box.classList.remove("npbox");
+    hideBar();
+  }
+  // the bar for the picked words (the same note fields as a selection)
+  function offer() {
+    if (!pick) return;
+    const { W } = pick, a = W.words[pick.k0].a, b = W.words[pick.k1].b;
+    if (b - a < 2) return hideBar();
+    pending = { where: pick.where, quote: W.text.slice(a, b), pre: W.text.slice(Math.max(0, a - 32), a), post: W.text.slice(b, b + 32) };
+    selBox = null; showBar();
+  }
+  // a handle: the finger sits a little off the line, so the words follow the handle, not the fingertip
+  let dragging = null, asF = 0;
+  function grab(ev, which) {
+    ev.preventDefault(); ev.stopPropagation(); if (!pick) return;
+    const t = ev.touches[0], h = ev.currentTarget.getBoundingClientRect();
+    dragging = { which, dy: (h.top + h.bottom) / 2 - t.clientY, x: t.clientX, y: t.clientY };
+    ev.currentTarget.classList.add("on"); hideBar();
+  }
+  function drag(t) {
+    if (!pick || !dragging) return;
+    dragging.x = t.clientX; dragging.y = t.clientY;
+    const k = wordAt(pick.W, pick.box, t.clientX, t.clientY + dragging.dy, false); if (k < 0) return;
+    if (dragging.which === "s") pick.k0 = Math.min(k, pick.k1); else pick.k1 = Math.max(k, pick.k0);
+    drawPick(); edge();
+  }
+  function letDrag() {
+    if (!dragging) return; dragging = null; cancelAnimationFrame(asF);
+    if (pick) { pick.hs.forEach((h) => h.classList.remove("on")); offer(); }
+  }
+  // near the top or bottom of the screen, the page scrolls on while a handle (or the finger) is held there
+  function edge() {
+    cancelAnimationFrame(asF);
+    const y = dragging ? dragging.y : press && press.on ? press.y : null; if (y == null) return;
+    const top = 120, bot = innerHeight - 110, v = y < top ? -Math.min(12, (top - y) / 5) : y > bot ? Math.min(12, (y - bot) / 5) : 0;
+    if (!v) return;
+    asF = requestAnimationFrame(() => {
+      const y0 = scrollY; scrollBy(0, v); if (scrollY === y0) return;
+      if (dragging) drag({ clientX: dragging.x, clientY: dragging.y }); else if (press && press.on) stretch(press.x, press.y);
+    });
+  }
+  function stretch(x, y) {     // the finger still down after the long press: more words, either way
+    if (!pick) return;
+    const k = wordAt(pick.W, pick.box, x, y, false); if (k < 0) return;
+    pick.k0 = Math.min(press.k, k); pick.k1 = Math.max(press.k, k); drawPick(); edge();
+  }
+  function wirePick(view) {
+    if (view.__npick) return; view.__npick = true;
+    view.addEventListener("touchstart", (ev) => {
+      press = null;
+      if (!live() || ev.touches.length !== 1 || ed || ev.target.closest(".nph, .nbadge, button")) return;
+      const c = containerOf(ev.target); if (!c) return;
+      const t = ev.touches[0];
+      press = { x: t.clientX, y: t.clientY, c, on: false };
+      press.timer = setTimeout(() => {
+        if (!press || !live()) return;
+        const W = wordsIn(c.el), k = wordAt(W, c.el, press.x, press.y, true);
+        if (k < 0) { press = null; return; }
+        clearPick();
+        pick = { box: c.el, where: c.where, W, k0: k, k1: k };
+        press.on = true; press.k = k; drawPick(); tick(10);
+      }, 450);
+    }, { passive: true });
+    // (not passive: once a long press has picked a word, the finger's slide takes more words instead of scrolling)
+    view.addEventListener("touchmove", (ev) => {
+      if (!press) return;
+      const t = ev.touches[0];
+      if (!press.on) { if (Math.hypot(t.clientX - press.x, t.clientY - press.y) > 9) { clearTimeout(press.timer); press = null; } return; }
+      if (ev.cancelable) ev.preventDefault();
+      press.x = t.clientX; press.y = t.clientY; stretch(t.clientX, t.clientY);
+    }, { passive: false });
+    const up = (ev) => {
+      if (!press) return;
+      clearTimeout(press.timer); cancelAnimationFrame(asF);
+      const was = press.on; press = null;
+      if (was) { if (ev.cancelable) ev.preventDefault(); ev.stopPropagation(); offer(); }   // (no tap on a link under it)
+    };
+    view.addEventListener("touchend", up, { passive: false });
+    view.addEventListener("touchcancel", up);
+  }
+  if (TOUCH) {
+    // any other touch lets the picked words go (the bar and the handles keep them)
+    document.addEventListener("touchstart", (ev) => {
+      if (!pick || dragging || ev.target.closest(".nbar, .nph")) return;
+      if (press && press.on) return;
+      clearPick(); letGo = performance.now();
+    }, { passive: true, capture: true });
+    addEventListener("resize", () => { if (pick && !dragging) clearPick(); });
+  }
 
   // ---- the card -------------------------------------------------------------------------------------
   function card() {
@@ -388,10 +566,24 @@ const Notes = (() => {
     document.documentElement.classList.add("ned-open");
     const doc = el.querySelector(".ned-doc"), fb = el.querySelector(".ned-fb"), sc = el.querySelector(".ned-sc");
     relink(doc);
-    ed = { el, n, doc, isNew, saved: null, sheet: null };
-    el.animate([{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2, 0, 0, 1)" });
+    ed = { el, n, doc, isNew, saved: null, sheet: null, sy: scrollY };
+    // A new note starts with the keyboard up. iPhone shows the keyboard only inside the tap, but the
+    // writing is still sliding up from below the screen then, and iPhone scrolled the whole page up to
+    // find it, hiding the writing above the screen (owner, 19 Dec 2026). So a hidden field near the top
+    // takes the keyboard now, and the writing takes it over once it has slid into place.
+    const writeNow = isNew || (n.kind === "h" && !n.html);
+    if (writeNow) {
+      const px = document.createElement("input");
+      px.className = "ned-px"; px.tabIndex = -1; px.setAttribute("aria-hidden", "true"); px.autocomplete = "off";
+      document.body.appendChild(px); px.focus({ preventScroll: true }); ed.px = px;
+    }
+    el.animate([{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2, 0, 0, 1)" }).onfinish = () => {
+      if (!ed || ed.el !== el || !ed.px) return;
+      const px = ed.px; ed.px = null;
+      if (document.activeElement === px) { doc.focus({ preventScroll: true }); caretEnd(doc); }
+      px.remove(); fit();
+    };
     try { history.pushState({ ned: 1 }, ""); ed.pushed = true; } catch { /* fine */ }
-    if (isNew || (n.kind === "h" && !n.html)) doc.focus();
 
     let t = 0;
     const store = () => {
@@ -401,7 +593,7 @@ const Notes = (() => {
       if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { if (load().includes(n)) { cache = load().filter((x) => x !== n); persist(); synced(n, true); } return; }
       save(n);
     };
-    doc.addEventListener("input", () => { clearTimeout(t); t = setTimeout(store, 350); fit(); });
+    doc.addEventListener("input", () => { clearTimeout(t); t = setTimeout(store, 350); fit(); reveal(); });
     doc.addEventListener("paste", (ev) => { ev.preventDefault(); document.execCommand("insertText", false, (ev.clipboardData || window.clipboardData).getData("text/plain")); });
     doc.addEventListener("click", (ev) => {
       const li = ev.target.closest(".nchk > li");
@@ -425,26 +617,41 @@ const Notes = (() => {
       fb.querySelector(".sl").textContent = { h1: "Title", h2: "Heading", blockquote: "Quote", pre: "Mono" }[blk] || "Body";
     }
     document.addEventListener("selectionchange", ed.onsel = () => { if (ed && document.activeElement === doc) state(); });
-    // the tools sit just above the keyboard (Safari's visual viewport)
+    // The editor always fills just the part of the screen above the keyboard (Safari's visual viewport),
+    // so the page under it never shows and the tools sit right on the keyboard. iPhone slides the whole
+    // screen up when the keyboard opens over a lower line; following that slide keeps the top in place.
     const vv = window.visualViewport;
     function fit() {
-      const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
-      el.style.setProperty("--kb", `${kb}px`);
-      el.classList.toggle("typing", document.activeElement === doc || !!ed?.sheet);
-      if (ed && ed.sheet) ed.sheet.style.transform = `translateY(${-kb}px)`;
+      if (!ed || ed.el !== el) return;
+      const vh = innerHeight, h = vv ? Math.round(vv.height) : vh, top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      el.style.top = `${top}px`; el.style.height = `${h}px`;
+      el.style.setProperty("--below", `${Math.max(0, vh - h)}px`);      // from the editor's foot to the screen's
+      el.classList.toggle("kb", vh - h > 80);
+      el.classList.toggle("typing", document.activeElement === doc || !!ed.sheet);
     }
-    ed.fit = fit;
-    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
-    doc.addEventListener("focus", () => { fit(); setTimeout(fit, 350); });
+    let fr = 0;
+    const refit = () => { fit(); cancelAnimationFrame(fr); fr = requestAnimationFrame(reveal); };
+    ed.fit = refit;
+    if (vv) { vv.addEventListener("resize", refit); vv.addEventListener("scroll", refit); }
+    doc.addEventListener("focus", () => { fit(); setTimeout(refit, 350); });
     doc.addEventListener("blur", () => setTimeout(fit, 60));
     fit();
-    // keep the caret in sight above the tools
-    doc.addEventListener("keyup", () => {
-      const s = getSelection(); if (!s.rangeCount) return;
-      const r = s.getRangeAt(0).getClientRects()[0]; if (!r) return;
-      const limit = (vv ? vv.height + vv.offsetTop : innerHeight) - fb.offsetHeight - 24;
-      if (r.bottom > limit) sc.scrollBy({ top: r.bottom - limit, behavior: "smooth" });
-    });
+    // keep the caret in sight: under the top bar and above the tools
+    function reveal() {
+      if (!ed || ed.el !== el || document.activeElement !== doc) return;
+      const s = getSelection(); if (!s.rangeCount || !doc.contains(s.focusNode)) return;
+      const rg = document.createRange(); rg.setStart(s.focusNode, s.focusOffset);
+      let r = rg.getClientRects()[0];
+      if (!r || !r.height) {      // an empty line has no caret box: use the line's own box
+        let nd = s.focusNode; if (nd.nodeType === 1 && nd.childNodes[s.focusOffset]) nd = nd.childNodes[s.focusOffset];
+        nd = nd.nodeType === 1 ? nd : nd.parentElement; if (!nd) return;
+        r = nd.getBoundingClientRect();
+      }
+      const L = el.getBoundingClientRect(), y0 = r.top - L.top, y1 = r.bottom - L.top;
+      const lo = sc.offsetTop + 10, hi = (el.classList.contains("typing") ? fb.offsetTop : el.clientHeight) - 14;
+      const by = y1 > hi ? y1 - hi : y0 < lo ? y0 - lo : 0;
+      if (by) sc.scrollTop += by;          // at once (a smooth scroll started on every key fell behind the typing)
+    }
 
     let armed = 0;
     el.querySelector(".ned-del").onclick = (ev) => {
@@ -456,7 +663,10 @@ const Notes = (() => {
     el.querySelector(".ned-bk").onclick = () => close();
     ed.store = store;
   }
+  function caretEnd(doc) { const r = document.createRange(); r.selectNodeContents(doc); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   function keep() { const s = getSelection(); if (ed && s.rangeCount && ed.doc.contains(s.anchorNode)) ed.saved = s.getRangeAt(0).cloneRange(); }
+  // the keyboard steps aside for a sheet that doesn't type (like Notes); the place in the writing is kept
+  function rest() { if (!ed) return; keep(); if (document.activeElement === ed.doc) ed.doc.blur(); }
   function restore() {
     if (!ed) return; const s = getSelection();
     if (document.activeElement !== ed.doc) ed.doc.focus({ preventScroll: true });
@@ -470,9 +680,10 @@ const Notes = (() => {
     if (ed.sheet) ed.sheet.remove();
     document.removeEventListener("selectionchange", ed.onsel);
     if (window.visualViewport) { visualViewport.removeEventListener("resize", ed.fit); visualViewport.removeEventListener("scroll", ed.fit); }
-    const pushed = ed.pushed; ed = null;
+    const pushed = ed.pushed, sy = ed.sy; if (ed.px) ed.px.remove(); ed = null;
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     document.documentElement.classList.remove("ned-open");
+    if (Math.abs(scrollY - sy) > 1) scrollTo(0, sy);       // iPhone may have moved the page under the editor
     el.animate([{ transform: "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 320, easing: "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
     if (pushed) { closing = true; history.back(); }
     repaint();
@@ -486,6 +697,9 @@ const Notes = (() => {
   function act(a) {
     const doc = ed.doc;
     if (a === "sheet") return openFormat();
+    if (a === "wordlink") return wordPicker();     // these open their own sheet (and find the place later)
+    if (a === "weblink") return linkPicker();
+    if (a === "voice") return recorder();
     restore();
     if (a === "mark") {
       const on = (document.queryCommandValue("backColor") || "").replace(/\s/g, "");
@@ -506,15 +720,12 @@ const Notes = (() => {
       // the writing goes on in the table's first box, like Notes
       const t = [...doc.querySelectorAll("table.ntbl")].find((x) => !had.has(x)), c0 = t && t.querySelector("th, td");
       if (c0) { const r = document.createRange(); r.selectNodeContents(c0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-    } else if (a === "wordlink") return wordPicker();
-    else if (a === "date") {
+    } else if (a === "date") {
       // a space first when the date would join the word before it
       const sl = getSelection(), r0 = sl.rangeCount && sl.getRangeAt(0), before = r0 && r0.startContainer.nodeType === 3 ? r0.startContainer.data.slice(0, r0.startOffset) : "";
       document.execCommand("insertText", false, `${/\S$/.test(before) ? " " : ""}${longDay()}`);
     }
     else if (a === "hr") document.execCommand("insertHorizontalRule");
-    else if (a === "weblink") return linkPicker();
-    else if (a === "voice") return recorder();
     void doc;
   }
   function listAt() {
@@ -523,16 +734,20 @@ const Notes = (() => {
     const l = n && n.closest("ul, ol"); return l && ed.doc.contains(l) ? l : null;
   }
 
-  // a sheet over the editor (and over the keyboard's top edge)
-  function sheet(html, cls = "") {
-    if (ed.sheet) ed.sheet.remove();
-    const s = document.createElement("div"); s.className = `ned-sh ${cls}`;
+  // A sheet over the editor. One that types (link a word, web link) sits on the keyboard; the others
+  // ("low": the style sheet, voice note) send the keyboard away first and sit at the foot of the screen,
+  // so they always fit and iPhone's bar with the tick doesn't stay over them (owner, 19 Dec 2026).
+  function sheet(html, cls = "", low = false) {
+    if (ed.sheet) { ed.sheet.remove(); ed.el.querySelectorAll(".ned-dim").forEach((d) => d.remove()); }
+    if (low) rest();
+    const s = document.createElement("div"); s.className = `ned-sh ${cls}${low ? " low" : ""}`;
     s.innerHTML = `<div class="hb"></div>${html}`;
-    ed.el.appendChild(s); ed.sheet = s; ed.fit();
-    s.animate([{ transform: `translateY(100%)` }, { transform: s.style.transform || "none" }], { duration: 340, easing: "cubic-bezier(.2,0,0,1)" });
-    const dim = document.createElement("div"); dim.className = "ned-dim"; ed.el.appendChild(dim);
+    const dim = document.createElement("div"); dim.className = "ned-dim";
+    ed.el.appendChild(dim); ed.el.appendChild(s); ed.sheet = s; ed.fit();
+    s.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.2,0,0,1)" });
     const shut = () => { if (!ed || ed.sheet !== s) return; ed.sheet = null; dim.remove(); s.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(40px)" }], { duration: 200, fill: "forwards" }).onfinish = () => s.remove(); ed.fit(); };
-    dim.addEventListener("click", shut);
+    // a tap beside the sheet closes it and goes back to writing, keyboard and all
+    dim.addEventListener("click", () => { if (!ed || ed.sheet !== s) return; shut(); restore(); ed.fit(); });
     s.addEventListener("pointerdown", (ev) => { if (ev.target.closest("button, i[data-c], i[data-h]")) ev.preventDefault(); });
     return { s, shut };
   }
@@ -546,10 +761,12 @@ const Notes = (() => {
       <div class="lb">Highlight</div><div class="cl"><i data-h="none" class="none" role="button" aria-label="No highlight"></i>${COLORS.map((c) => `<i data-h="${HL[c]}" style="background:${HL[c]}" role="button" aria-label="Highlight color"></i>`).join("")}</div>
       <div class="lb">Add</div><div class="ins">
         <button data-a="table">${sv(I.table, 22)}Table</button><button data-a="check">${sv(I.check, 22)}Checklist</button><button data-a="wordlink">${sv(I.word, 22)}Link a word</button><button data-a="date">${sv(I.cal, 22)}Today's date</button>
-        <button data-a="hr">${sv(I.minus, 22)}Divider</button><button data-a="quote">${sv(I.quote, 22)}Quote</button><button data-a="voice">${sv(I.mic, 22)}Voice note</button><button data-a="weblink">${sv(I.link, 22)}Web link</button></div>`, "fmt");
+        <button data-a="hr">${sv(I.minus, 22)}Divider</button><button data-a="quote">${sv(I.quote, 22)}Quote</button><button data-a="voice">${sv(I.mic, 22)}Voice note</button><button data-a="weblink">${sv(I.link, 22)}Web link</button></div>`, "fmt", true);
     s.addEventListener("click", (ev) => {
       const b = ev.target.closest("[data-b], [data-c], [data-h], [data-a]"); if (!b) return;
-      tick(6); shut(); restore();
+      tick(6);
+      if (/^(wordlink|weblink|voice)$/.test(b.dataset.a || "")) { shut(); act(b.dataset.a); return; }   // the next sheet
+      shut(); restore();          // back to the writing (inside the tap, so iPhone brings the keyboard back)
       if (b.dataset.b) document.execCommand("formatBlock", false, b.dataset.b);
       else if (b.dataset.c) document.execCommand("foreColor", false, b.dataset.c);
       else if (b.dataset.h) { document.execCommand("styleWithCSS", false, true); document.execCommand("hiliteColor", false, b.dataset.h === "none" ? "transparent" : b.dataset.h); document.execCommand("styleWithCSS", false, false); }
@@ -592,7 +809,7 @@ const Notes = (() => {
     inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
   }
   async function recorder() {
-    const { s, shut } = sheet(`<div class="lb">Voice note</div><div class="rec"><span class="tm">0:00</span><button class="rbtn" aria-label="Record">${sv(I.mic, 28)}</button><span class="hint">Tap to start</span></div>`, "voice");
+    const { s, shut } = sheet(`<div class="lb">Voice note</div><div class="rec"><span class="tm">0:00</span><button class="rbtn" aria-label="Record">${sv(I.mic, 28)}</button><span class="hint">Tap to start</span></div>`, "voice", true);
     const btn = s.querySelector(".rbtn"), tm = s.querySelector(".tm"), hint = s.querySelector(".hint");
     let rec = null, stream = null, t0 = 0, iv = 0;
     const fmt = (ms) => { const x = Math.round(ms / 1000); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; };
