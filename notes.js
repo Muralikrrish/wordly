@@ -188,6 +188,13 @@ const Notes = (() => {
     card();
     pen();
     if (TOUCH) wirePick(view);
+    // opened from My notes (#/word/<id>?n=<note>): the page glides to the deck with that note in front, once
+    // (coming back to this page later keeps its own place)
+    const want = new URLSearchParams(location.hash.split("?")[1] || "").get("n");
+    if (want && !(history.state && history.state.nj)) {
+      history.replaceState({ ...(history.state || {}), nj: 1 }, "");
+      setTimeout(() => { if (live() && cur.e === e) jumpTo(want); }, 700);
+    }
   }
   const live = () => cur && cur.view.isConnected;
   function paintSection(prose, title) { if (live() && cur.view.contains(prose)) paintIn(prose, title); }
@@ -1054,29 +1061,91 @@ const Notes = (() => {
     };
   }
 
-  // ---- My lists: every note -----------------------------------------------------------------------
-  function drawList(page) {
+  // ---- My notes: every word you wrote about, each a little stack of its notes ----------------------
+  // The owner's pick "Paper stacks" (20 Dec 2026, with four preview lines): one card per word, in the colour
+  // of its newest note, with the colours of the next two peeking out behind it; the word's painting, its
+  // newest note (or, while searching, the note that matched) and a dot for each note. Tapping it opens the
+  // word with that note in front of its deck. The same list is the side menu's My notes page (#/notes) and
+  // the My notes tab in My lists.
+  let sortAZ = null;
+  const colOf = (n) => (n.kind === "h" ? n.color : "j");
+  function wordsWithNotes(q) {
+    const by = new Map();
+    for (const n of load()) { if (!by.has(n.key)) by.set(n.key, []); by.get(n.key).push(n); }
+    const out = [];
+    for (const ns of by.values()) {
+      ns.sort((a, b) => b.updated - a.updated);
+      let front = ns[0];
+      if (q) {
+        const hit = ns.find((n) => `${n.quote || ""} ${plain(n.html)}`.toLowerCase().includes(q));
+        if (!hit && !ns[0].word.toLowerCase().includes(q)) continue;
+        if (hit) front = hit;
+      }
+      out.push({ word: ns[0].word, type: ns[0].type, notes: ns, front, t: ns[0].updated, e: entryOf(ns[0]) });
+    }
+    return sortAZ ? out.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" })) : out.sort((a, b) => b.t - a.t);
+  }
+  function stack(x, i, rise) {
+    const n = x.front, rest = x.notes.filter((m) => m !== n), tx = plain(n.html);
+    const pic = typeof Painted !== "undefined" && Painted.pic(x.word);
+    const back = (m, k) => (m ? `<span class="nsb k${k} c-${colOf(m)}"></span>` : "");
+    const many = x.notes.length === 1 ? "1 note" : `${x.notes.length} notes`;
+    const ty = typeof pos === "function" ? pos(x.type || "") : x.type;
+    const href = x.e ? ` href="#/word/${x.e.id}?n=${encodeURIComponent(n.id)}"` : "";
+    return `<a class="nst${rise ? " rise" : ""}"${href} data-press="0.98" style="--i:${Math.min(i, 8)}">${back(rest[1], 2)}${back(rest[0], 1)}
+      <span class="nsf c-${colOf(n)}"><span class="nsh">${pic ? `<img class="nsp" src="data/pics/${pic[0]}.webp" alt="" decoding="async">` : `<span class="nsp no">${sv(I.pen, 20)}</span>`}
+        <span class="nsw"><b>${escH(x.word)}</b>${ty ? `<small>${escH(ty)}</small>` : ""}</span><span class="nsd">${day(n.updated)}</span></span>
+        ${n.kind === "h" && n.quote ? `<span class="nsq"><span>${escH(n.quote)}</span></span>` : ""}${tx ? `<span class="nsx">${escH(tx)}</span>` : ""}
+        <span class="nsn">${x.notes.slice(0, 6).map((m) => `<i style="background:${DOT[colOf(m)]}"></i>`).join("")}<span>${many}</span></span></span></a>`;
+  }
+  function drawList(page, opts = {}) {
     // notes coming down from another phone redraw the list (unless the search box is being typed in)
     if (!page.__nsub) { page.__nsub = () => { if (!page.isConnected) { subs.delete(page.__nsub); return; } if (!page.contains(document.activeElement)) drawList(page); }; subs.add(page.__nsub); }
-    const all = load().slice().sort((a, b) => b.updated - a.updated);
+    if (sortAZ === null) { try { sortAZ = localStorage.getItem("notesSort") === "az"; } catch { sortAZ = false; } }
     const slot = () => { const el = page.querySelector(".nsyncslot"); if (el && typeof NoteSync !== "undefined") NoteSync.card(el); };
-    if (!all.length) { page.innerHTML = `<div class="nlist"><div class="nsyncslot"></div><p class="nnone">No notes yet. Open any word to highlight it or write about it.</p></div>`; slot(); return; }
-    page.innerHTML = `<div class="nlist"><div class="nsyncslot"></div><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search your notes" autocomplete="off"></label><div class="rows"></div><div style="height:96px"></div></div>`;
-    const rows = page.querySelector(".rows"), inp = page.querySelector("input");
+    if (!load().length) {
+      page.innerHTML = `<div class="nlist"><div class="nsnone"><span class="nsni">${sv(I.pen, 30, 1.8)}</span><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div><div class="nsyncslot"></div><div style="height:96px"></div></div>`;
+      slot(); return;
+    }
+    const q0 = page.querySelector(".nstools input") ? page.querySelector(".nstools input").value : "";
+    page.innerHTML = `<div class="nlist"><div class="nstools"><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search notes" autocomplete="off" enterkeyhint="search"></label>
+      <div class="nsort" role="group" aria-label="Order"><button data-s="new" class="${sortAZ ? "" : "on"}">Newest</button><button data-s="az" class="${sortAZ ? "on" : ""}">A to Z</button></div></div>
+      <div class="nstacks"></div><div class="nsyncslot"></div><p class="nshint">${sv(I.pen, 15)}Tap a word to open its notes</p><div style="height:96px"></div></div>`;
+    const box = page.querySelector(".nstacks"), inp = page.querySelector("input");
+    inp.value = q0;
+    let first = !opts.returning && !(typeof Motion !== "undefined" && Motion.back);
     const draw = () => {
-      const q = inp.value.trim().toLowerCase();
-      const show = q ? all.filter((n) => `${n.word} ${n.quote || ""} ${plain(n.html)}`.toLowerCase().includes(q)) : all;
-      rows.innerHTML = show.map((n) => {
-        const txt = plain(n.html), col = DOT[n.kind === "h" ? n.color : "j"];
-        return `<a class="nrow" data-press="0.98" href="#/word/${(entryOf(n) || {}).id || ""}"><span class="nb" style="background:${col}"></span><span class="nin">
-          <span class="nw"><b>${escH(n.word)}</b><small>${day(n.updated)}</small></span>
-          ${n.kind === "h" ? `<span class="nq">“${escH(n.quote)}”</span>` : ""}${txt ? `<span class="np">${escH(txt)}</span>` : ""}</span></a>`;
-      }).join("") || `<p class="nnone">No notes match “${escH(inp.value.trim())}”.</p>`;
+      const raw = inp.value.trim(), ws = wordsWithNotes(raw.toLowerCase());
+      box.innerHTML = ws.map((x, i) => stack(x, i, first && i < 9)).join("") || `<p class="nnone">No notes match “${escH(raw)}”.</p>`;
+      first = false;
     };
-    inp.addEventListener("input", draw); draw(); slot();
+    inp.addEventListener("input", draw);
+    page.querySelectorAll(".nsort button").forEach((b) => (b.onclick = () => {
+      const az = b.dataset.s === "az"; if (az === sortAZ) return;
+      sortAZ = az; try { localStorage.setItem("notesSort", az ? "az" : "new"); } catch { /* private */ }
+      page.querySelectorAll(".nsort button").forEach((x) => x.classList.toggle("on", x === b));
+      tick(); draw();
+    }));
+    draw(); slot();
+    // the paintings list may not be here yet (the side menu can open this page first): draw again when it is
+    if (typeof Painted !== "undefined" && !Painted.pic("\u0000") && Painted.pic("\u0000") !== undefined) Painted.load().then(() => { if (page.isConnected && !page.contains(document.activeElement)) draw(); });
+  }
+  // the side menu's My notes page
+  function page(view, opts = {}) {
+    // the same head as My lists (lists.js subBar; app.js miniTitle turns the h1 into the big title under the sky)
+    const BACKARROW = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
+    view.innerHTML = `<div class="lglow"></div><div class="subbar"><button class="icon-btn" data-back aria-label="Back">${BACKARROW}</button>
+      <h1>My notes</h1></div><p class="lsub">Every word you have written about</p><div class="lpage"></div>`;
+    if (typeof Sky !== "undefined") {
+      Sky.paint(view, 47, "pwl");
+      const P = view._pwP;
+      if (P) view.style.setProperty("--lsub", P.dark ? "#CFC8EA" : Sky.mixc(P.fg, P.g, 0.32));
+    }
+    view.querySelector("[data-back]").onclick = () => history.back();
+    drawList(view.querySelector(".lpage"), opts);
   }
 
-  return { mount, paintSection, drawList, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,
+  return { mount, paintSection, drawList, page, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,
     // for notesync.js: the notes as kept, and a whole new set from the cloud (no echo back to it)
     _raw: () => load(), _put: (arr) => { cache = arr; persist(); if (!ed) repaint(); } };
 })();

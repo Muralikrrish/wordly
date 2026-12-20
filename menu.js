@@ -14,6 +14,7 @@ const Menu = (() => {
     check: P("M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"),
     bars: P("M5 13h2a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5a1 1 0 011-1zM11 9h2a1 1 0 011 1v9a1 1 0 01-1 1h-2a1 1 0 01-1-1v-9a1 1 0 011-1zM17 4h2a1 1 0 011 1v14a1 1 0 01-1 1h-2a1 1 0 01-1-1V5a1 1 0 011-1z"),
     search: P("M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"),
+    pen: P("M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"),
     star: P("M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"),
   };
   const ic = (svg, size = 24) => `<span class="ico" style="width:${size}px;height:${size}px">${svg}</span>`;
@@ -35,7 +36,7 @@ const Menu = (() => {
     const LINE = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const MI = { home: ['<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', "#FFC24B"], wotd: ['<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>', "#FF9C86"],
       quiz: ['<path d="M13 3 5 13.5h6L10.5 21 19 10h-6z" fill="currentColor"/>', "#7BE0C3"], collections: ['<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>', "#8CCBFF"],
-      families: ['<circle cx="12" cy="5.5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 8v4M12 12l-5 4M12 12l5 4"/>', "#B5A6FF"], review: ['<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/>', "#FF8FB1"],
+      families: ['<circle cx="12" cy="5.5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 8v4M12 12l-5 4M12 12l5 4"/>', "#B5A6FF"], review: ['<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/>', "#FF8FB1"], notes: ['<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>', "#FF8F9C"],
       progress: ['<path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/>', "#7BE0A0"], recent: ['<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', "#FFD36E"], lists: ['<path d="M4.5 4h3.5v16H4.5zM10 4h3.5v16H10z"/><path d="m15.6 5.2 3.3-.9 3.6 14.9-3.3.9z"/>', "#FF9C86"],
       settings: ['<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.5 6.5l2 2M17.5 15.5l2 2M2.5 12h3M18.5 12h3M4.5 17.5l2-2M17.5 8.5l2-2"/>', "#D9B8FF"], more: ['<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>', "#8CCBFF"] };
     const painted = typeof Sky !== "undefined";
@@ -54,6 +55,7 @@ const Menu = (() => {
       ${item("families", "Word families", ic(ICONS.ic_col_root, 20), "#/families", 9)}
       <hr class="ddiv">
       ${item("review", "Review my words", ic(I.check, 20), "#/review", 8)}
+      ${item("notes", "My notes", ic(I.pen, 20), "#/notes", 6)}
       ${item("progress", "Your progress", ic(I.bars, 20), "#/progress", 9)}
       ${item("recent", "Recently viewed", ic(I.refresh, 20), "#/lists/recent", 5)}
       ${item("lists", "Library", ic(ICONS.ic_bookmark_outline, 20), "#/library", 4)}
@@ -109,7 +111,7 @@ const Menu = (() => {
     const p = h.split("?")[0].split("/").filter(Boolean);
     if (!p.length || p[0] === "search") return "home";
     return { quiz: "quiz", collections: "collections", section: "collections", collection: "collections", families: "families", family: "families",
-      lists: p[1] === "recent" ? "recent" : "lists", library: "lists", settings: "settings", more: "more", about: "more", privacy: "more", say: "more", review: "review", progress: "progress", plan: "progress" }[p[0]] || "";
+      lists: p[1] === "recent" ? "recent" : "lists", library: "lists", settings: "settings", more: "more", about: "more", privacy: "more", say: "more", review: "review", notes: "notes", progress: "progress", plan: "progress" }[p[0]] || "";
   }
   function open() {
     if (!drawer) build();

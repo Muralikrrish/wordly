@@ -4,6 +4,7 @@
      #/word/<id>            a word          #/look/<text>    look up picked text
      #/section/<group>      a section       #/collection/<id>
      #/families, #/family/<id>              #/lists/<tab>    Saved / Recent / Wishlist
+     #/notes                                My notes (every word you wrote about)
      #/quiz  (Word Challenge)  #/quiz/play  (a round)  #/quiz/words  (Your words)
      #/library[?at=collections]  (Saved words, your lists, recent searches, every collection)
      #/settings[/font|/layout]  #/more  #/about  #/privacy
@@ -882,6 +883,7 @@ async function route(ev) {
     case "privacy": Menu.privacyPage($view); break;
     case "say": Menu.sayGuidePage($view); break;
     case "review": await Review.page($view); break;
+    case "notes": Notes.page($view, { returning }); break;      // My notes: every word with notes (side menu, 20 Dec 2026)
     case "plan": Learn.planPage($view); break;
     case "progress": Learn.progressPage($view); break;
     case "quiz": await (parts[1] === "play" ? Quiz.playPage($view, { returning })

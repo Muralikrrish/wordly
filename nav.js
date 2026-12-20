@@ -42,6 +42,7 @@ const Nav = (() => {
         const t = p[1] || "saved";
         if (t === "recent") return "Recent";
         if (t === "wishlist") return "Wishlist";
+        if (t === "notes") return "My notes";
         if (/^\d+$/.test(t)) { const l = Lists.L.lists().find((x) => x.id === Number(t)); return l ? l.name : "My lists"; }
         return "Saved words";
       }
@@ -50,6 +51,7 @@ const Nav = (() => {
       case "families": return "Word families";
       case "family": { const f = (await extras()).families.find((x) => x.id === p[1]); return f ? f.root : "Word family"; }
       case "review": return "Review";
+      case "notes": return "My notes";
       case "quiz": return p[1] === "words" ? "Your words" : "Game";
       case "progress": return "Your progress";
       case "plan": return "Your first week";
