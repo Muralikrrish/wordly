@@ -127,8 +127,8 @@ html[data-theme="dark"] .xdots i { background: rgba(255,255,255,.22); } html[dat
 .nrich p, .nrich div { margin: 0 0 var(--read-para, 7px); }
 /* a paragraph with Tamil in it (notes.js markTa): a touch more between its lines and under it (owner, 20 Dec 2026) */
 .nrich { --nlh: var(--read-lh, 1.5); }
-.nrich :is(p, div, li, blockquote).nta { line-height: calc(var(--nlh) * 1.08); }
-.nrich :is(p, div).nta:not(:last-child) { margin-bottom: calc(var(--read-para, 7px) + 3px); }
+.nrich :is(p, div, li, blockquote).nta { line-height: calc(var(--nlh) * 1.04); }
+.nrich :is(p, div).nta:not(:last-child) { margin-bottom: calc(var(--read-para, 7px) + 5px); }
 .nrich font[face="RF-default" i] { font-family: inherit; }
 .nrich h1 { font: 700 1.3em/1.25 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 4px 0 calc(var(--read-para, 7px) + 2px); letter-spacing: -.2px; }
 .nrich h2 { font: 600 1.05em/1.3 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 12px 0 var(--read-para, 7px); color: var(--nacc); }
@@ -306,7 +306,7 @@ html[data-theme="dark"] .nsort button.on { background: #EEE8F8; color: #1B1836; 
 .nsq { display: block; margin-top: 12px; font: 400 15px/1.45 var(--read-font, var(--nfont)); color: #4A4060; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .nsq span { background: linear-gradient(transparent 52%, var(--hl) 52%, var(--hl) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .nsx { display: block; margin-top: 9px; font: 400 15.5px/1.45 var(--read-font, var(--nfont)); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.nsx.nta { line-height: 1.566; }
+.nsx.nta { line-height: 1.508; }
 .nsn { display: flex; align-items: center; gap: 6px; margin-top: 12px; font: 600 12.5px/1 var(--nui); color: #8F7F98; }
 .nsn i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .nsn span { margin-left: 4px; }
