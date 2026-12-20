@@ -101,6 +101,17 @@ const Notes = (() => {
     return typeof Settings !== "undefined" && Settings.FONTS.some((x) => `RF-${x.file}` === f) ? f : "";
   };
   const BLOCK = /^(P|DIV|H1|H2|H3|BLOCKQUOTE|PRE|UL|OL|TABLE|HR)$/;
+  // A paragraph with Tamil in it gets a touch more room between its lines and under it (owner, 20 Dec 2026):
+  // Tamil letters are tall, with marks above and below, so at the meaning's spacing they read tight. Only for
+  // showing (clean() drops the class): the deck's cards and the editor, which marks them again as you type.
+  const TAM = /[\u0B80-\u0BFF]/;
+  function markTa(root) {
+    root.querySelectorAll("p, div, li, blockquote").forEach((b) => {
+      const leaf = ![...b.children].some((c) => BLOCK.test(c.tagName) || c.tagName === "LI");
+      const on = leaf && TAM.test(b.textContent);
+      if (b.classList.contains("nta") !== on) b.classList.toggle("nta", on);
+    });
+  }
   function clean(html) {
     const src = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").body.firstChild, out = document.createElement("div");
     (function walk(from, to) {
@@ -108,7 +119,7 @@ const Notes = (() => {
         if (n.nodeType === 3) { to.appendChild(document.createTextNode(n.data)); continue; }
         if (n.nodeType !== 1) continue;
         if (!OK.has(n.tagName)) { if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|VIDEO|AUDIO|SVG|MATH|TEMPLATE)$/.test(n.tagName)) walk(n, to); continue; }
-        const cls = (n.getAttribute("class") || "").split(/\s+/).filter((x) => /^n[a-z0-9-]*$/.test(x)).join(" ");
+        const cls = (n.getAttribute("class") || "").split(/\s+/).filter((x) => /^n[a-z0-9-]*$/.test(x) && x !== "nta").join(" ");   // (nta is only for showing: markTa)
         // a typeface set as a style (Safari does that at times) is kept the one way, <font face>
         const face = n.tagName === "FONT" ? faceOf(n.getAttribute("face")) : n.tagName === "SPAN" && !cls ? faceOf(n.style && n.style.fontFamily) : "";
         const c = document.createElement(face ? "FONT" : n.tagName);
@@ -560,6 +571,7 @@ const Notes = (() => {
       <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.95" role="button">${sv(I.plus, 20, 2.4)}New note</div></div>
       ${all.length > 1 ? `<div class="xdots" aria-hidden="true">${all.map(() => "<i></i>").join("")}</div>` : ""}`;
     relink(el);
+    el.querySelectorAll(".nrich").forEach(markTa);
     const row = el.querySelector(".xrow");
     row.querySelectorAll(".xb").forEach((b) => b.classList.toggle("ovf", b.scrollHeight > b.clientHeight + 2));
     row.addEventListener("scroll", () => dots(el), { passive: true });
@@ -688,6 +700,7 @@ const Notes = (() => {
     if (typeof Settings !== "undefined" && Settings.reading) {
       const rd = Settings.reading();
       Object.assign(doc.style, { fontFamily: rd.font.family, fontSize: `${rd.size}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
+      doc.style.setProperty("--nlh", (rd.font.lh * rd.line).toFixed(4));   // (Tamil paragraphs: a touch more, notes.css .nta)
       if (rd.letter) doc.style.letterSpacing = `${rd.letter}em`;
       if (rd.word) doc.style.wordSpacing = `${rd.word}px`;
     }
@@ -698,7 +711,8 @@ const Notes = (() => {
       while (x.parentNode !== doc) x = x.parentNode;
       if (x.nodeType === 3 ? x.data.trim() : x.nodeType === 1 && !BLOCK.test(x.nodeName)) document.execCommand("formatBlock", false, "p");
     };
-    doc.addEventListener("input", (ev) => { if (!ev.isComposing) para(); blank(); clearTimeout(t); t = setTimeout(store, 350); fit(); reveal(); });
+    markTa(doc);
+    doc.addEventListener("input", (ev) => { if (!ev.isComposing) para(); markTa(doc); blank(); clearTimeout(t); t = setTimeout(store, 350); fit(); reveal(); });
     doc.addEventListener("compositionend", () => setTimeout(para, 0));
     blank();
     // Pasted text comes in plain, a paragraph for each line, with no blank lines between (they made big
@@ -1064,7 +1078,7 @@ const Notes = (() => {
   // ---- My notes: every word you wrote about, each a little stack of its notes ----------------------
   // The owner's pick "Paper stacks" (20 Dec 2026, with four preview lines): one card per word, in the colour
   // of its newest note, with the colours of the next two peeking out behind it; the word's painting, its
-  // newest note (or, while searching, the note that matched) and a dot for each note. Tapping it opens the
+  // newest note (or, while searching, the note that matched) and a dot for each note. The sync card is on top. Tapping it opens the
   // word with that note in front of its deck. The same list is the side menu's My notes page (#/notes) and
   // the My notes tab in My lists.
   let sortAZ = null;
@@ -1095,7 +1109,7 @@ const Notes = (() => {
     return `<a class="nst${rise ? " rise" : ""}"${href} data-press="0.98" style="--i:${Math.min(i, 8)}">${back(rest[1], 2)}${back(rest[0], 1)}
       <span class="nsf c-${colOf(n)}"><span class="nsh">${pic ? `<img class="nsp" src="data/pics/${pic[0]}.webp" alt="" decoding="async">` : `<span class="nsp no">${sv(I.pen, 20)}</span>`}
         <span class="nsw"><b>${escH(x.word)}</b>${ty ? `<small>${escH(ty)}</small>` : ""}</span><span class="nsd">${day(n.updated)}</span></span>
-        ${n.kind === "h" && n.quote ? `<span class="nsq"><span>${escH(n.quote)}</span></span>` : ""}${tx ? `<span class="nsx">${escH(tx)}</span>` : ""}
+        ${n.kind === "h" && n.quote ? `<span class="nsq"><span>${escH(n.quote)}</span></span>` : ""}${tx ? `<span class="nsx${TAM.test(tx) ? " nta" : ""}">${escH(tx)}</span>` : ""}
         <span class="nsn">${x.notes.slice(0, 6).map((m) => `<i style="background:${DOT[colOf(m)]}"></i>`).join("")}<span>${many}</span></span></span></a>`;
   }
   function drawList(page, opts = {}) {
@@ -1108,9 +1122,10 @@ const Notes = (() => {
       slot(); return;
     }
     const q0 = page.querySelector(".nstools input") ? page.querySelector(".nstools input").value : "";
-    page.innerHTML = `<div class="nlist"><div class="nstools"><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search notes" autocomplete="off" enterkeyhint="search"></label>
+    // the card that keeps notes safe sits on top, in easy reach (owner, 20 Dec 2026: at the foot it was too far down)
+    page.innerHTML = `<div class="nlist"><div class="nsyncslot"></div><div class="nstools"><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search notes" autocomplete="off" enterkeyhint="search"></label>
       <div class="nsort" role="group" aria-label="Order"><button data-s="new" class="${sortAZ ? "" : "on"}">Newest</button><button data-s="az" class="${sortAZ ? "on" : ""}">A to Z</button></div></div>
-      <div class="nstacks"></div><div class="nsyncslot"></div><p class="nshint">${sv(I.pen, 15)}Tap a word to open its notes</p><div style="height:96px"></div></div>`;
+      <div class="nstacks"></div><p class="nshint">${sv(I.pen, 15)}Tap a word to open its notes</p><div style="height:96px"></div></div>`;
     const box = page.querySelector(".nstacks"), inp = page.querySelector("input");
     inp.value = q0;
     let first = !opts.returning && !(typeof Motion !== "undefined" && Motion.back);
