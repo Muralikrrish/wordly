@@ -542,7 +542,7 @@ const Notes = (() => {
   }
   // The card is a deck (owner's pick C, 20 Dec 2026): under the My notes row the notes sit side by side as
   // small cards in their own colour, newest first, that the finger swipes through; a "+ New note" card ends
-  // the row and dots under it show where you are. Every card is the same height, so long notes never make
+  // the row and dots under it show where you are. Each card fills the row (one per swipe). Every card is the same height, so long notes never make
   // the page long: a note's end fades out, and a tap opens the whole note.
   const notesOf = () => forKey(cur.key).sort((a, b) => b.created - a.created);
   function deckCard(n) {
@@ -605,12 +605,12 @@ const Notes = (() => {
     fit1();
     if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { if (el.isConnected) fit1(); });
     // "+ New note" is the next swipe, never beside the note in front (owner, 20 Dec 2026): it fades in as it slides
-    // into view, from nothing where a next note would peek to full once it is most of the way in
+    // into view, full once it is half way in
     const nw = row.querySelector(".xnew");
     const fadeNew = () => {
       const r = row.getBoundingClientRect(), b = nw.getBoundingClientRect();
       const f = Math.max(0, Math.min(b.right, r.right) - Math.max(b.left, r.left)) / (b.width || 1);
-      const o = Math.max(0, Math.min(1, (f - .5) / .4));
+      const o = Math.max(0, Math.min(1, (f - .05) / .45));
       nw.style.opacity = o.toFixed(3); nw.style.pointerEvents = o < .5 ? "none" : "";
     };
     fadeNew(); requestAnimationFrame(fadeNew);
@@ -618,10 +618,7 @@ const Notes = (() => {
     const f = front && row.querySelector(`.xd[data-n="${front}"]`);
     if (f) slideTo(el, f, false);
     dots(el, true);
-    if (cur.focus && f) {                       // the note just written or changed comes in with a little pop
-      f.animate([{ transform: "scale(.9)", opacity: 0.35 }, { transform: "scale(1.02)", opacity: 1, offset: 0.65 }, { transform: "none" }],
-        { duration: 520, delay: 180, easing: "cubic-bezier(.2, 0, 0, 1)", fill: "backwards" });
-    }
+    // (the note just written comes back in front, quite still: no pop, owner 20 Dec 2026 "the notes card jiggles")
     cur.focus = null;
   }
   // the note whose card is in front (at the row's left edge)
@@ -1170,9 +1167,13 @@ const Notes = (() => {
     walk(root); flush();
     return out;
   }
+  // (Full previews shows each note's first paragraph whole, a title above it too; the rest is .nmore, owner 20 Dec 2026)
   function notePreview(n) {
     const q = n.kind === "h" && n.quote ? `<mark class="c-${n.color}">${escH(n.quote)}</mark>` : "";
-    const ps = paras(n.html).map((p) => `<span class="nl${p.h ? " nh" : ""}${TAM.test(p.t) ? " nta" : ""}">${escH(p.t)}</span>`).join("");
+    let first = -1;
+    const pp = paras(n.html); pp.forEach((p, i) => { if (first < 0 && !p.h) first = i; });
+    if (first < 0) first = pp.length - 1;
+    const ps = pp.map((p, i) => `<span class="nl${p.h ? " nh" : ""}${i > first ? " nmore" : ""}${TAM.test(p.t) ? " nta" : ""}">${escH(p.t)}</span>`).join("");
     return `<span class="np"><i class="nd" style="background:${DOT[colOf(n)]}"></i>${q}${ps}</span>`;
   }
   // the colour card of a collection's page (Cards.html), its line under the word swapped for the word's notes
@@ -1206,15 +1207,15 @@ const Notes = (() => {
     const full = store.get("fullPreviews", false);
     const searchable = new Set(load().map((n) => n.key)).size > 5;
     view.insertAdjacentHTML("beforeend", `${topHtml}
-      ${has ? `<div class="cbtns"><button class="csurp" data-press="0.96">${D(20)}<span>Surprise me</span></button><button class="cplay" data-press="0.96">${svg(IC.star, 2.2)}<span>Play these</span></button></div>`
+      ${has ? `<div class="cbtns"><button class="csurp" data-press="0.96">${D(20)}<span>Surprise me</span></button><button class="cplay" data-press="0.96">${svg(IC.star, 2.2)}<span>Play these</span></button>${searchable ? `<button class="csrch" data-press="0.92" aria-label="Search your notes">${L.SEARCH}</button>
+          <div class="fsearch nfs"><span class="ico">${L.SEARCH}</span><input placeholder="Search your notes" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="fclr" aria-label="Close search">${L.CLOSE}</button></div>` : ""}</div>`
         : `<div class="nsnone2"><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div>`}
       <div class="nsyncslot nsync2"></div>
       ${has ? `<h2 class="call">All your notes</h2>
-        ${searchable ? `<div class="fsearch nfs"><span class="ico">${L.SEARCH}</span><input placeholder="Search your notes" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="fclr" aria-label="Clear search">${L.CLOSE}</button></div>` : ""}
         <div class="csortw"><div class="lsortrow"><div class="seg">${SORTS.map(([k, t]) => `<button data-s="${k}">${k === "mix" ? `<span class="die">${D(15)}</span>` : ""}${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${L.LINES}Full previews</button></div></div>
         <div class="clist srows nclist${full ? " full" : ""}"></div>` : ""}<div style="height:48px"></div>`);
     L.wireBack(view);
-    if (!returning) [".cinfo", ".cbtns", ".nsnone2", ".nsyncslot", ".call", ".nfs", ".csortw"].forEach((sel, i) => { const el = view.querySelector(sel); if (el) L.rise(el, 40 + i * 60); });
+    if (!returning) [".cinfo", ".cbtns", ".nsnone2", ".nsyncslot", ".call", ".csortw"].forEach((sel, i) => { const el = view.querySelector(sel); if (el) L.rise(el, 40 + i * 60); });
     if (typeof NoteSync !== "undefined") NoteSync.card(view.querySelector(".nsyncslot"));
     const top = Library.probeTop(), sortw = view.querySelector(".csortw");
     L.wireTop(view, "notes", night, sortw ? () => sortw.classList.toggle("pin", sortw.getBoundingClientRect().top <= top + 65.5) : null);
@@ -1244,13 +1245,33 @@ const Notes = (() => {
       Cards.seeds(ws.map((x) => x.e.id), colours);
       out.innerHTML = ws.map((x) => `<div class="crow2">${noteCard(x, colours.get(x.e.id))}</div>`).join("") || `<p class="nnone">No notes match “${escH(raw)}”.</p>`;
       view.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.s === sortNow()));
-      if (clr) clr.style.visibility = raw ? "visible" : "hidden";
       if (animate) [...out.children].slice(0, 40).forEach((r, i) => L.rise(r, Math.min((i + 1) * 70, 1200)));
     }
+    // Search (owner, 20 Dec 2026: no row of its own): a round search button beside Surprise me and Play these; tapped,
+    // that row turns into the search box (the keyboard comes in the same tap), the sync card and the heading step
+    // aside and the row rises under the slim bar, so the cards found sit right under it; the cross brings the buttons back.
     if (inp) {
+      const btns = view.querySelector(".cbtns");
+      const lift = () => {
+        const y = btns.getBoundingClientRect().top + scrollY - (top + 65);   // (its own 13 px of room under the bar, nothing above it peeking)
+        if (Math.abs(scrollY - y) > 2) scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      };
+      view.querySelector(".csrch").onclick = () => {
+        tick();
+        btns.classList.add("srch"); view.classList.add("nsearching");
+        inp.focus({ preventScroll: true });
+        btns.querySelector(".nfs").animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,0,0,1)" });
+        requestAnimationFrame(lift); setTimeout(lift, 350);
+      };
       inp.addEventListener("input", () => render(false));
       inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") inp.blur(); });
-      clr.onclick = () => { inp.value = ""; render(false); };
+      clr.onclick = () => {
+        tick();
+        const had = inp.value; inp.value = ""; inp.blur();
+        btns.classList.remove("srch"); view.classList.remove("nsearching");
+        btns.querySelectorAll(":scope > button").forEach((b) => b.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,0,0,1)" }));
+        if (had) render(false);
+      };
     }
     view.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
       const s = b.dataset.s;

@@ -80,44 +80,47 @@ html[data-theme="dark"] .ncard .add { background: rgba(255,255,255,.12); color: 
 
 /* the deck: cards keep one size (the reader's text size sets their height), so a long note never makes the
    page long; its end fades out and a tap opens all of it */
-.xrow { display: flex; gap: 10px; padding: 0 12px 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 12px;
+/* (every deck rule is kept inside .ncard: the Game page has its own .xd days and .xrow tiles) */
+/* one card fills the row (owner, 20 Dec 2026: the note in front takes the room the next card's edge had); a swipe
+   brings the next note, and after the last one "+ New note". The gap equals the side room, so no sliver of the next card shows. */
+.ncard .xrow { display: flex; gap: 12px; padding: 0 12px 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 12px;
   overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.xrow::-webkit-scrollbar { display: none; }
-.xrow::after { content: ""; flex: none; width: 2px; }
-.xd { --xh: calc(110px + var(--read-size, 17px) * 4); flex: none; width: min(236px, 66vw); height: var(--xh); scroll-snap-align: start; box-sizing: border-box;
+.ncard .xrow::-webkit-scrollbar { display: none; }
+.ncard .xrow::after { content: ""; flex: none; width: 2px; }
+.ncard .xd { --xh: calc(110px + var(--read-size, 17px) * 4); flex: none; width: 100%; height: var(--xh); scroll-snap-align: start; box-sizing: border-box;
   display: flex; flex-direction: column; padding: 13px 14px 0; border-radius: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background: var(--xbg, #FFF2F3); box-shadow: 0 1px 0 rgba(var(--ink-rgb, 58,35,80), .05), 0 6px 16px rgba(var(--ink-rgb, 58,35,80), .07); }
-.xd.c-y { --xbg: #FFF5D2; } .xd.c-g { --xbg: #E7F8ED; } .xd.c-p { --xbg: #FFEBF1; } .xd.c-b { --xbg: #E9F3FF; } .xd.c-v { --xbg: #F3EDFF; } .xd.c-j { --xbg: #FFF2F3; }
-html[data-theme="dark"] .xd { box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
-html[data-theme="dark"] .xd.c-y { --xbg: rgba(255,210,80,.15); } html[data-theme="dark"] .xd.c-g { --xbg: rgba(100,215,145,.13); }
-html[data-theme="dark"] .xd.c-p { --xbg: rgba(255,130,170,.14); } html[data-theme="dark"] .xd.c-b { --xbg: rgba(110,175,255,.14); }
-html[data-theme="dark"] .xd.c-v { --xbg: rgba(175,145,255,.15); } html[data-theme="dark"] .xd.c-j { --xbg: rgba(255,154,166,.12); }
-.xd .dd { flex: none; display: flex; align-items: center; gap: 7px; font: 600 11.5px/1 Outfit, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--tg); white-space: nowrap; }
-.xd .tag { font-style: normal; letter-spacing: .2px; text-transform: none; padding: 3px 8px; border-radius: 9px; color: var(--tg); background: var(--tgb); overflow: hidden; text-overflow: ellipsis; }
-.xd .xb { flex: 1; min-height: 0; overflow: hidden; padding-bottom: 12px; }
-.xd .xb.ovf { -webkit-mask-image: linear-gradient(#000 calc(100% - 46px), transparent calc(100% - 6px)); mask-image: linear-gradient(#000 calc(100% - 46px), transparent calc(100% - 6px)); }
-.xd .qq { margin-top: 8px; font: italic 400 14.5px/1.35 var(--nfont); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.xd .tx { margin-top: 7px; }
-.xd .nrich { --nlh: min(var(--read-lh, 1.5), 1.45); font-size: calc(var(--read-size, 17px) * .94); line-height: min(var(--read-lh, 1.5), 1.45); word-spacing: var(--read-word, 0); letter-spacing: var(--read-letter, 0); }
-.xd .nrich h1 { font-size: 1.12em; }
-.xd .tx.empty { font: italic 400 14px/1.4 var(--nui); color: var(--muted); }
+.ncard .xd.c-y { --xbg: #FFF5D2; } .ncard .xd.c-g { --xbg: #E7F8ED; } .ncard .xd.c-p { --xbg: #FFEBF1; } .ncard .xd.c-b { --xbg: #E9F3FF; } .ncard .xd.c-v { --xbg: #F3EDFF; } .ncard .xd.c-j { --xbg: #FFF2F3; }
+html[data-theme="dark"] .ncard .xd { box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+html[data-theme="dark"] .ncard .xd.c-y { --xbg: rgba(255,210,80,.15); } html[data-theme="dark"] .ncard .xd.c-g { --xbg: rgba(100,215,145,.13); }
+html[data-theme="dark"] .ncard .xd.c-p { --xbg: rgba(255,130,170,.14); } html[data-theme="dark"] .ncard .xd.c-b { --xbg: rgba(110,175,255,.14); }
+html[data-theme="dark"] .ncard .xd.c-v { --xbg: rgba(175,145,255,.15); } html[data-theme="dark"] .ncard .xd.c-j { --xbg: rgba(255,154,166,.12); }
+.ncard .xd .dd { flex: none; display: flex; align-items: center; gap: 7px; font: 600 11.5px/1 Outfit, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--tg); white-space: nowrap; }
+.ncard .xd .tag { font-style: normal; letter-spacing: .2px; text-transform: none; padding: 3px 8px; border-radius: 9px; color: var(--tg); background: var(--tgb); overflow: hidden; text-overflow: ellipsis; }
+.ncard .xd .xb { flex: 1; min-height: 0; overflow: hidden; padding-bottom: 12px; }
+.ncard .xd .xb.ovf { -webkit-mask-image: linear-gradient(#000 calc(100% - 46px), transparent calc(100% - 6px)); mask-image: linear-gradient(#000 calc(100% - 46px), transparent calc(100% - 6px)); }
+.ncard .xd .qq { margin-top: 8px; font: italic 400 14.5px/1.35 var(--nfont); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ncard .xd .tx { margin-top: 7px; }
+.ncard .xd .nrich { --nlh: min(var(--read-lh, 1.5), 1.45); font-size: calc(var(--read-size, 17px) * .94); line-height: min(var(--read-lh, 1.5), 1.45); word-spacing: var(--read-word, 0); letter-spacing: var(--read-letter, 0); }
+.ncard .xd .nrich h1 { font-size: 1.12em; }
+.ncard .xd .tx.empty { font: italic 400 14px/1.4 var(--nui); color: var(--muted); }
 /* "+ New note": a card of its own, as big as a note, so it is the next swipe and never shares the view with the
    note in front (owner, 20 Dec 2026); only its edge peeks out, as the next note's does */
-.xd.xnew { padding: 0 22px; align-items: center; justify-content: center; gap: 8px; text-align: center; background: transparent; box-shadow: inset 0 0 0 2px rgba(200,80,94,.26);
+.ncard .xd.xnew { padding: 0 22px; align-items: center; justify-content: center; gap: 8px; text-align: center; background: transparent; box-shadow: inset 0 0 0 2px rgba(200,80,94,.26);
   color: var(--nacc); font: 600 16.5px/1.2 Outfit, sans-serif; }
-.xd.xnew svg { width: 30px; height: 30px; padding: 9px; margin-bottom: 4px; border-radius: 50%; background: rgba(200,80,94,.12); }
-.xd.xnew small { font: 400 14px/1.4 Outfit, sans-serif; color: var(--muted); }
-html[data-theme="dark"] .xd.xnew { color: #FF9AA6; box-shadow: inset 0 0 0 2px rgba(255,154,166,.3); }
-html[data-theme="dark"] .xd.xnew svg { background: rgba(255,154,166,.14); }
-.xd.flash { animation: xflash 1.5s ease; }
+.ncard .xd.xnew svg { width: 30px; height: 30px; padding: 9px; margin-bottom: 4px; border-radius: 50%; background: rgba(200,80,94,.12); }
+.ncard .xd.xnew small { font: 400 14px/1.4 Outfit, sans-serif; color: var(--muted); }
+html[data-theme="dark"] .ncard .xd.xnew { color: #FF9AA6; box-shadow: inset 0 0 0 2px rgba(255,154,166,.3); }
+html[data-theme="dark"] .ncard .xd.xnew svg { background: rgba(255,154,166,.14); }
+.ncard .xd.flash { animation: xflash 1.5s ease; }
 @keyframes xflash { 0%, 35% { box-shadow: 0 0 0 3px var(--dot, #C8505E), 0 8px 22px rgba(var(--ink-rgb, 58,35,80), .16); } }
-.xdots { display: flex; justify-content: center; align-items: center; gap: 6px; height: 6px; padding: 0 0 14px; margin-top: -2px; }
-.xdots i { flex: none; width: 6px; height: 6px; border-radius: 3px; background: rgba(var(--ink-rgb, 58,35,80), .2); transition: width .3s cubic-bezier(.2,0,0,1), background-color .3s, transform .3s; }
-.xdots i.on { width: 18px; background: var(--nacc); }
-html[data-theme="dark"] .xdots i { background: rgba(255,255,255,.22); } html[data-theme="dark"] .xdots i.on { background: #FF9AA6; }
-.xdots i.sm { transform: scale(.6); }
-.xdots i.gone { display: none; }
-.xdots.now i { transition: none; }
+.ncard .xdots { display: flex; justify-content: center; align-items: center; gap: 6px; height: 6px; padding: 0 0 14px; margin-top: -2px; }
+.ncard .xdots i { flex: none; width: 6px; height: 6px; border-radius: 3px; background: rgba(var(--ink-rgb, 58,35,80), .2); transition: width .3s cubic-bezier(.2,0,0,1), background-color .3s, transform .3s; }
+.ncard .xdots i.on { width: 18px; background: var(--nacc); }
+html[data-theme="dark"] .ncard .xdots i { background: rgba(255,255,255,.22); } html[data-theme="dark"] .ncard .xdots i.on { background: #FF9AA6; }
+.ncard .xdots i.sm { transform: scale(.6); }
+.ncard .xdots i.gone { display: none; }
+.ncard .xdots.now i { transition: none; }
 
 /* ---- a note's own writing (in the card and in the editor): the reader's own typeface, size, line height and
    paragraph gap, as the meaning has them (Settings; owner, 20 Dec 2026). Tamil falls back to the phone's faces.
@@ -127,10 +130,11 @@ html[data-theme="dark"] .xdots i { background: rgba(255,255,255,.22); } html[dat
 .nrich > :first-child { margin-top: 0; }
 .nrich > :last-child { margin-bottom: 0; }
 .nrich p, .nrich div { margin: 0 0 var(--read-para, 7px); }
-/* a paragraph with Tamil in it (notes.js markTa): a touch more between its lines and under it (owner, 20 Dec 2026) */
+/* a paragraph with Tamil in it (notes.js markTa): a touch more room under it (owner, 20 Dec 2026); its lines as close as
+   English lines (owner asked twice for less: x1.08, then x1.04, now x1) */
 .nrich { --nlh: var(--read-lh, 1.5); }
-.nrich :is(p, div, li, blockquote).nta { line-height: calc(var(--nlh) * 1.04); }
-.nrich :is(p, div).nta:not(:last-child) { margin-bottom: calc(var(--read-para, 7px) + 5px); }
+.nrich :is(p, div, li, blockquote).nta { line-height: var(--nlh); }
+.nrich :is(p, div).nta:not(:last-child) { margin-bottom: calc(var(--read-para, 7px) + 7px); }   /* (+3, then +5, now +7: owner, 20 Dec 2026) */
 .nrich font[face="RF-default" i] { font-family: inherit; }
 .nrich h1 { font: 700 1.3em/1.25 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 4px 0 calc(var(--read-para, 7px) + 2px); letter-spacing: -.2px; }
 .nrich h2 { font: 600 1.05em/1.3 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 12px 0 var(--read-para, 7px); color: var(--nacc); }
@@ -290,13 +294,14 @@ html[data-theme="dark"] .ned-pop .ins svg { color: #FF9AA6; }
 .view.pwl.pwp-dark .ng mark.c-p { --hl: rgba(255,130,170,.34); } .view.pwl.pwp-dark .ng mark.c-b { --hl: rgba(110,175,255,.34); }
 .view.pwl.pwp-dark .ng mark.c-v { --hl: rgba(175,145,255,.36); }
 .view.pwl.pwp-dark .ng mark { border-radius: 3px; background: linear-gradient(transparent 10%, var(--hl) 10%, var(--hl) 94%, transparent 94%); }
-/* Full previews: every note whole, one under another, a dashed line between them */
+/* Full previews: each note's first paragraph whole (a title above it too), one note under another, a dashed line between */
 .srows.full .ng .np { display: block; position: relative; padding-left: 15px; }
 .srows.full .ng .np + .np { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(var(--pfg-rgb, 58,35,80), .16); }
 .view.pwl.pwp-dark .srows.full .ng .np + .np { border-top-color: rgba(255,255,255,.16); }
 .srows.full .ng .nd { position: absolute; left: 0; top: 7px; margin: 0; }
 .srows.full .ng .np + .np .nd { top: 17px; }
 .srows.full .ng .nl { display: block; margin-top: 5px; }
+.srows.full .ng .nl.nmore { display: none; }
 .srows.full .ng mark + .nl::before, .srows.full .ng .nl + .nl::before { content: none; }
 .srows.full .ng mark { font-style: italic; }
 /* no notes yet: a word of welcome on glass, under the notebook */
@@ -308,7 +313,18 @@ html[data-theme="dark"] .ned-pop .ins svg { color: #FF9AA6; }
 .view.pwl.pwp-dark .nsnone2 p { color: #CFC8EA; }
 .view.pwcol .nsync2 { margin-top: 14px; }
 .view.pwcol .nsync2 .nsc { width: calc(100% - 32px); margin: 0 16px; }
-.view.pwcol .nfs { margin: 12px 16px 2px; }
+/* search: a round button at the end of the Surprise me / Play these row; tapped, the row becomes the search box */
+.view.pwcol .cbtns .csrch { flex: none; width: 50px; padding: 0; background: #fff; color: var(--xfg); box-shadow: 0 4px 12px rgba(var(--pfg-rgb), .1); }
+.view.pwcol .cbtns .csrch svg { width: 23px; height: 23px; }
+.view.pwcol.pwp-dark .cbtns .csrch { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+.view.pwcol .cbtns .nfs { display: none; flex: 1; min-width: 0; height: 50px; margin: 0; }
+.view.pwcol .cbtns .nfs .fclr { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--xmut); box-shadow: none; }
+.view.pwcol .cbtns .nfs .fclr svg { width: 22px; height: 22px; }
+.view.pwcol .cbtns.srch > button { display: none; }
+.view.pwcol .cbtns.srch .nfs { display: flex; }
+/* while searching the sync card and the heading step aside, and the list keeps room for the row to rise under the bar */
+.view.pwcol.nsearching .nsync2, .view.pwcol.nsearching .call { display: none; }
+.view.pwcol.nsearching .nclist { min-height: 100vh; }
 .nnone { margin: 20px 8px; font: 400 16px/1.5 var(--nui); color: #8B6E86; text-align: center; }
 html[data-theme="dark"] .nnone { color: #B7AACB; }
 

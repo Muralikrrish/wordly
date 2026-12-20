@@ -53,9 +53,9 @@ const Settings = (() => {
     // win the font match there and push the English letters out to the next font in the stack.
     const TA = "U+0B80-0BFF,U+200C-200D,U+25CC";
     // A touch smaller and a touch heavier than the English beside it (owner, 20 Dec 2026): everyday text takes Mukta's
-    // Medium, and every Tamil letter is drawn at 94%.
+    // Medium, and every Tamil letter is drawn at 92% (94% until the owner asked for a tiny bit smaller again, 20 Dec 2026).
     const taFile = (w) => (w >= 700 ? "bold" : w >= 500 ? "semibold" : "medium");
-    const ta = (family, weight, style) => `@font-face{font-family:"${family}";src:url(fonts/mukta_malar_${taFile(weight)}_2.woff) format("woff");font-weight:${weight};font-style:${style};unicode-range:${TA};size-adjust:94%;font-display:swap}`;
+    const ta = (family, weight, style) => `@font-face{font-family:"${family}";src:url(fonts/mukta_malar_${taFile(weight)}_2.woff) format("woff");font-weight:${weight};font-style:${style};unicode-range:${TA};size-adjust:92%;font-display:swap}`;
     const taCss = FONTS.map((f) => faces(f).map(([, weight, style]) => ta(`RF-${f.file}`, weight, style)).join("")).join("")
       // the fixed faces in style.css, as declared there
       + [["Outfit", 400, "normal"], ["Outfit", 600, "normal"], ["Outfit", 700, "normal"],
