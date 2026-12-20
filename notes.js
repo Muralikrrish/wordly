@@ -255,7 +255,7 @@ const Notes = (() => {
       let mid = x.n; const from = Math.max(a, s) - s, to = Math.min(b, e) - s;
       if (from > 0) mid = mid.splitText(from);
       if (to - from < mid.data.length) mid.splitText(to - from);
-      const m = document.createElement("mark"); m.className = `nhl c-${color}`; m.dataset.n = id;
+      const m = document.createElement("mark"); m.className = `nhl c-${color}`; m.dataset.n = id; m.dataset.press = "";
       mid.replaceWith(m); m.appendChild(mid); marks.push(m);
     }
     return marks;
@@ -269,7 +269,7 @@ const Notes = (() => {
       if (i < 0) continue;
       const ms = wrap(nodes, i, i + n.quote.length, n.color, n.id);
       if (!ms.length) continue;
-      const b = document.createElement("span"); b.className = `nbadge c-${n.color}`; b.dataset.n = n.id; b.textContent = n.num;
+      const b = document.createElement("span"); b.className = `nbadge c-${n.color}`; b.dataset.n = n.id; b.textContent = n.num; b.dataset.press = "0.86";
       b.setAttribute("role", "button"); b.setAttribute("aria-label", `Highlight ${n.num}: see its note`);
       ms[ms.length - 1].after(b);
     }
@@ -290,7 +290,17 @@ const Notes = (() => {
     const y = scrollY + card.getBoundingClientRect().top - innerHeight * 0.3;
     scrollTo({ top: y, behavior: "smooth" });
     slideTo(card, en, true);
-    en.classList.remove("flash"); void en.offsetWidth; en.classList.add("flash");
+    // the ring comes once the page and the deck have stopped gliding (never mid-scroll), at most 1.2 s later
+    en.classList.remove("flash");
+    const t0 = performance.now(); let last = "", calm = 0;
+    const settle = () => {
+      if (!en.isConnected) return;
+      const b = en.getBoundingClientRect(), k = `${Math.round(b.left)},${Math.round(b.top)}`;
+      calm = k === last ? calm + 1 : 0; last = k;
+      if (calm >= 4 || performance.now() - t0 > 1200) { void en.offsetWidth; en.classList.add("flash"); return; }
+      requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(settle);
   }
 
   // selecting words in the meaning: five colours, or Add note
@@ -549,8 +559,10 @@ const Notes = (() => {
     const c = n.kind === "h" ? n.color : "j";
     const tag = n.kind === "h" ? `<i class="tag">Highlight ${n.num}</i>` : `<i class="tag">Journal</i>`;
     const body = n.html ? `<div class="tx nrich">${n.html}</div>` : n.kind === "h" ? "" : `<div class="tx empty">Empty note</div>`;
-    return `<div class="xd c-${c}" data-n="${n.id}" data-press="0.97" role="listitem"><div class="dd">${day(n.created)} ${tag}</div>
-      <div class="xb">${n.kind === "h" ? `<div class="qq">“${escH(n.quote)}”</div>` : ""}${body}</div></div>`;
+    // (.xd is the swipe's still slot; its .xc is the card you see, and the one that dips under the finger: a card
+    //  that shrank itself moved the row's snap point, the row slid 5 px and the press let go at once)
+    return `<div class="xd c-${c}" data-n="${n.id}" data-press="0.97" data-press-el=".xc" role="listitem"><div class="xc"><div class="dd">${day(n.created)} ${tag}</div>
+      <div class="xb">${n.kind === "h" ? `<div class="qq">“${escH(n.quote)}”</div>` : ""}${body}</div></div></div>`;
   }
   function drawCard(el) {
     numbered(cur.key);
@@ -568,10 +580,11 @@ const Notes = (() => {
     const sub = [h ? `${h} highlight${h > 1 ? "s" : ""}` : "", j ? `${j} journal note${j > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
     el.innerHTML = `<div class="nhd"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span>
       <button class="add" aria-label="Write a note">+ Add</button></div>
-      <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.97" role="button">${sv(I.plus, 20, 2.4)}<span>New note</span><small>Write anything about ${escH(cur.e.word)}</small></div></div>
+      <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.97" data-press-el=".xc" role="button"><div class="xc">${sv(I.plus, 20, 2.4)}<span>New note</span><small>Write anything about ${escH(cur.e.word)}</small></div></div></div>
       ${all.length > 1 ? `<div class="xdots" aria-hidden="true">${all.map(() => "<i></i>").join("")}</div>` : ""}`;
     relink(el);
     el.querySelectorAll(".nrich").forEach(markTa);
+    el.querySelectorAll(".nrich .nvo").forEach((v) => (v.dataset.press = "0.94"));   // a voice note's chip presses, not its card
     const row = el.querySelector(".xrow");
     // Every card shows at least its note's whole first paragraph, however many lines (owner, 20 Dec 2026): the deck
     // grows as tall as the longest first paragraph needs (the cards stay one height, "+ New note" too); what comes
@@ -1193,6 +1206,7 @@ const Notes = (() => {
       btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
       box.classList.toggle("full", on);
       store.set("fullPreviews", on);
+      seenG.forEach((g) => g.classList.toggle("gov", g.scrollHeight > g.clientHeight + 2));   // (before measuring: it can change the height)
       seenG.forEach((g, i) => { const h = g.offsetHeight; if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" }); });
     };
   }

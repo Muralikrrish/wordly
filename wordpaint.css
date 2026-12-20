@@ -253,6 +253,7 @@ html.pw-s.pw-up:not(.pw-band) body::before { opacity: 1; }
 .view.pwl .lcard .wrow .g { font: 400 14.5px/20.5px Outfit, sans-serif; color: #5a5262; margin-top: 8px; padding-right: 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-height: none; -webkit-mask: none; mask: none; }
 .view.pwl.pwp-dark .lcard .wrow .g { color: #CBB6D6; }
 .view.pwl .lcard .gmore { display: none; }
+.view.pwl .lcard .wrow .g.gov::after { content: none; }   /* (no arrow here, so no room kept for it: it made Full previews grow a line, then shrink) */
 /* Design A (12 Dec 2026): a friendly line under the title, just under the (taller) hill; Full previews beside the sort. */
 .view.pwl .lsub { position: relative; margin: -4px 0 0; padding: 0 22px 2px; font: 400 15px/20px Outfit, sans-serif; color: var(--lsub, rgba(var(--pfg-rgb), .65)); }
 .view.pwl .lsortrow { display: flex; align-items: center; gap: 8px; margin: 6px 18px 4px; }
