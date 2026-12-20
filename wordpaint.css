@@ -123,8 +123,14 @@ html.pw-word body::before { box-shadow: none; }
 .view.pw .tray2 [data-k="listen"] { display: none; }
 /* A long pronunciation: smaller pill, then no guide button, then no word type (it is in the slim bar too) */
 .view.pw .wp-head .hpron { flex-wrap: nowrap; overflow: hidden; } .view.pw .wp-head .hpron .sp { white-space: nowrap; }
-.view.pw .wp-head .hpron.t1 .sayit { font-size: 15px; padding: 7px 12px; gap: 8px; } .view.pw .wp-head .hpron.t1 { gap: 8px; }
-.view.pw .wp-head .hpron.t2 .hinfo { display: none; } .view.pw .wp-head .hpron.t3 .hpos { display: none; }
+/* a long say-it row (word.js fitPron, owner 20 Dec 2026): everything in it shrinks as one (--ps, never below .82), and past
+   that it goes on two lines, the pill above, the part of speech and the round buttons (the notes pen too) under it */
+.view.pw .wp-head .hpron > :not(.hbr) { zoom: var(--ps, 1); }
+.view.pw .wp-head .hpron .hbr { display: none; flex-basis: 100%; height: 0; }
+.view.pw .wp-head .hpron.tw { flex-wrap: wrap; row-gap: 4px; }
+.view.pw .wp-head .hpron.tw .hbr { display: block; }
+.view.pw .wp-head .hpron.tw2 .sayit { flex: 0 1 auto; max-width: 100%; box-sizing: border-box; white-space: normal; border-radius: 22px; line-height: 1.3; }
+.view.pw .wp-head .hpron.tw2 .sayit .sp { min-width: 0; white-space: normal; }
 
 /* Painted pages (sky.js Sky.paint): the page in its ground colour, text in its ink.
    The small strip under the clock (owner, 16 Dec 2026: "the top blur strip on other pages ... are not fixed like

@@ -62,7 +62,6 @@ html[data-theme="dark"] .nph { background: #B9A4FF; }
 .view.pw .wp-head .hnote { color: var(--phink); background: var(--phpill); pointer-events: auto; }
 .wp-head .hnote.has::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #E0607E; box-shadow: 0 0 0 2px var(--phpill, rgba(255,255,255,.5)); }
 .wp-head .hnote:active { transform: scale(.92); }
-.wp-head .hpron.t0 .hnote { display: none; }
 
 /* ---- the My notes card under the meaning: a deck (owner's pick C, 20 Dec 2026). The header row is a section's
    (34 px round icon, 15.5 px title); under it the notes sit side by side as small cards in their own colour that
@@ -102,9 +101,12 @@ html[data-theme="dark"] .xd.c-v { --xbg: rgba(175,145,255,.15); } html[data-them
 .xd .nrich { --nlh: min(var(--read-lh, 1.5), 1.45); font-size: calc(var(--read-size, 17px) * .94); line-height: min(var(--read-lh, 1.5), 1.45); word-spacing: var(--read-word, 0); letter-spacing: var(--read-letter, 0); }
 .xd .nrich h1 { font-size: 1.12em; }
 .xd .tx.empty { font: italic 400 14px/1.4 var(--nui); color: var(--muted); }
-.xd.xnew { width: 132px; padding: 0; align-items: center; justify-content: center; gap: 6px; background: transparent; box-shadow: inset 0 0 0 2px rgba(200,80,94,.26);
-  color: var(--nacc); font: 600 15px/1.2 Outfit, sans-serif; }
-.xd.xnew svg { width: 26px; height: 26px; padding: 7px; border-radius: 50%; background: rgba(200,80,94,.12); }
+/* "+ New note": a card of its own, as big as a note, so it is the next swipe and never shares the view with the
+   note in front (owner, 20 Dec 2026); only its edge peeks out, as the next note's does */
+.xd.xnew { padding: 0 22px; align-items: center; justify-content: center; gap: 8px; text-align: center; background: transparent; box-shadow: inset 0 0 0 2px rgba(200,80,94,.26);
+  color: var(--nacc); font: 600 16.5px/1.2 Outfit, sans-serif; }
+.xd.xnew svg { width: 30px; height: 30px; padding: 9px; margin-bottom: 4px; border-radius: 50%; background: rgba(200,80,94,.12); }
+.xd.xnew small { font: 400 14px/1.4 Outfit, sans-serif; color: var(--muted); }
 html[data-theme="dark"] .xd.xnew { color: #FF9AA6; box-shadow: inset 0 0 0 2px rgba(255,154,166,.3); }
 html[data-theme="dark"] .xd.xnew svg { background: rgba(255,154,166,.14); }
 .xd.flash { animation: xflash 1.5s ease; }

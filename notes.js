@@ -568,13 +568,53 @@ const Notes = (() => {
     const sub = [h ? `${h} highlight${h > 1 ? "s" : ""}` : "", j ? `${j} journal note${j > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
     el.innerHTML = `<div class="nhd"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span>
       <button class="add" aria-label="Write a note">+ Add</button></div>
-      <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.95" role="button">${sv(I.plus, 20, 2.4)}New note</div></div>
+      <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.97" role="button">${sv(I.plus, 20, 2.4)}<span>New note</span><small>Write anything about ${escH(cur.e.word)}</small></div></div>
       ${all.length > 1 ? `<div class="xdots" aria-hidden="true">${all.map(() => "<i></i>").join("")}</div>` : ""}`;
     relink(el);
     el.querySelectorAll(".nrich").forEach(markTa);
     const row = el.querySelector(".xrow");
-    row.querySelectorAll(".xb").forEach((b) => b.classList.toggle("ovf", b.scrollHeight > b.clientHeight + 2));
-    row.addEventListener("scroll", () => dots(el), { passive: true });
+    // Every card shows at least its note's whole first paragraph, however many lines (owner, 20 Dec 2026): the deck
+    // grows as tall as the longest first paragraph needs (the cards stay one height, "+ New note" too); what comes
+    // after it still fades out at the foot, and a tap opens the whole note.
+    const fit1 = () => {
+      const cards = [...row.querySelectorAll(".xd")];
+      cards.forEach((c) => (c.style.height = ""));
+      const base = cards[0] ? cards[0].getBoundingClientRect().height : 0;
+      let need = 0;
+      for (const c of row.querySelectorAll(".xd[data-n]")) {
+        const xb = c.querySelector(".xb"), tx = xb && xb.querySelector(".tx.nrich");
+        if (!tx || !tx.textContent.trim()) continue;
+        // its first paragraph: the first block with words in it (a title above it comes too); a note written as one
+        // run of text, with no blocks, is all one paragraph
+        let end = tx;
+        const kids = [...tx.childNodes].filter((k) => k.nodeType === 1 ? k.tagName !== "BR" : k.nodeValue.trim());
+        if (kids.length && kids[0].nodeType === 1 && /^(P|DIV|BLOCKQUOTE|UL|OL|H1|H2|H3|PRE)$/.test(kids[0].tagName)) {
+          for (const b of kids) {
+            if (b.nodeType !== 1 || !b.textContent.trim()) continue;
+            end = b; if (!/^(H1|H2|H3)$/.test(b.tagName)) break;
+          }
+          if (/^(UL|OL)$/.test(end.tagName) && end.querySelector("li")) end = end.querySelector("li");
+        }
+        const top = c.getBoundingClientRect().top, eb = end.getBoundingClientRect().bottom;
+        const more = tx.getBoundingClientRect().bottom > eb + 1 || tx.scrollHeight > tx.clientHeight + 1;
+        need = Math.max(need, Math.ceil(eb - top + (more ? 46 : 12)));       // (46: under it, the fade's room)
+      }
+      if (need > base + 1) cards.forEach((c) => (c.style.height = need + "px"));
+      row.querySelectorAll(".xb").forEach((b) => b.classList.toggle("ovf", b.scrollHeight > b.clientHeight + 2));
+    };
+    fit1();
+    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { if (el.isConnected) fit1(); });
+    // "+ New note" is the next swipe, never beside the note in front (owner, 20 Dec 2026): it fades in as it slides
+    // into view, from nothing where a next note would peek to full once it is most of the way in
+    const nw = row.querySelector(".xnew");
+    const fadeNew = () => {
+      const r = row.getBoundingClientRect(), b = nw.getBoundingClientRect();
+      const f = Math.max(0, Math.min(b.right, r.right) - Math.max(b.left, r.left)) / (b.width || 1);
+      const o = Math.max(0, Math.min(1, (f - .5) / .4));
+      nw.style.opacity = o.toFixed(3); nw.style.pointerEvents = o < .5 ? "none" : "";
+    };
+    fadeNew(); requestAnimationFrame(fadeNew);
+    row.addEventListener("scroll", () => { dots(el); fadeNew(); }, { passive: true });
     const f = front && row.querySelector(`.xd[data-n="${front}"]`);
     if (f) slideTo(el, f, false);
     dots(el, true);

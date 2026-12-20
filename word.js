@@ -1034,7 +1034,7 @@ const Word = (() => {
     // How to say it sits in the header when the word's file has arrived in time.
     const headPron = defNow && defNow[2] ? defNow[2] : null;
     if (headPron) pronOf.set(e.word.toLowerCase(), headPron);
-    const pronH = headPron ? 59 : 0;                   // the pill sits as far under the word as on Home (28 px from the letters' foot)
+    let pronH = headPron ? 59 : 0;                     // the pill sits as far under the word as on Home (28 px from the letters' foot); a row on two lines is taller (fitPron)
     // The part of speech stays beside the say-it pill in italics, as on the user's approved page (12 Dec 2026);
     // the label row only carries "WORD OF THE DAY".
     const labelH = wotd ? 30 : 10;
@@ -1048,7 +1048,7 @@ const Word = (() => {
         <div class="fold f-label" style="height:${labelH}px"><div class="label"><span>${esc(label)}</span></div></div>
         <div class="f-word"><span class="word" role="button" aria-label="Hear the word">${esc(e.word)}</span></div>
         <div class="fold f-pos" style="height:30px"><div class="pos">${pos(e.type)}</div></div>
-        ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>${typeof Notes !== "undefined" ? `<button class="hnote${Notes.has(e) ? " has" : ""}" aria-label="Write a note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ""}</div></div>` : ""}
+        ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><i class="hbr" aria-hidden="true"></i><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>${typeof Notes !== "undefined" ? `<button class="hnote${Notes.has(e) ? " has" : ""}" aria-label="Write a note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ""}</div></div>` : ""}
         <div class="tail"></div></div>
         <div class="pw-mini" data-press data-press-el=".msp"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
       <div class="wp-body"><div class="top-space"></div><div class="body-in">${defNow ? "" : loadingBody(e)}</div></div></div>${picEdge ? '<div class="pw-tveil" aria-hidden="true"></div>' : ""}`;
@@ -1158,17 +1158,39 @@ const Word = (() => {
     };
     fitWord();
     const hp = view.querySelector(".wp-head .hpron"), hpSay = hp && hp.querySelector(".sayit");
+    // The say-it row keeps all it has, the notes pen too, on every word (owner, 20 Dec 2026). A long row first
+    // shrinks as one (the pill, the part of speech, the round buttons) just enough to fit, but never below 82%
+    // (the pill's letters 14 px); past that it goes on two lines at full size: the pill, then the rest under it.
+    const PS_MIN = 82;
     const fitPron = () => {
       if (!hp) return;
       const over = () => hp.scrollWidth > hp.clientWidth + 1;
-      hp.classList.remove("t0", "t1", "t2", "t3"); hpSay.style.fontSize = "";
-      // t0: the notes pen steps aside first (the notes card's + Add is the other way in), so a long row keeps what it always had
-      for (const k of ["t0", "t1", "t2", "t3"]) { if (!over()) return; hp.classList.add(k); }
-      if (!over()) return;
-      // Still too long with only the say-it pill left: its letters shrink just enough, never cut off.
-      let lo = 14, hi = 30;                  // in half pixels: the largest size from 7 to 15 px that fits
-      while (lo < hi) { const m = Math.ceil((lo + hi) / 2); hpSay.style.fontSize = m / 2 + "px"; if (over()) hi = m - 1; else lo = m; }
-      hpSay.style.fontSize = lo / 2 + "px";
+      hp.classList.remove("tw", "tw2"); hp.style.removeProperty("--ps"); hpSay.style.fontSize = "";
+      pronH = 59;
+      if (over()) {
+        hp.style.setProperty("--ps", PS_MIN / 100);
+        if (!over()) {
+          let lo = PS_MIN, hi = 100;           // the largest size, in percent, that fits
+          while (lo < hi) { const m = Math.ceil((lo + hi) / 2); hp.style.setProperty("--ps", m / 100); if (over()) hi = m - 1; else lo = m; }
+          hp.style.setProperty("--ps", lo / 100);
+        } else {
+          hp.style.removeProperty("--ps"); hp.classList.add("tw");
+          pronH = 59 + 42;                     // the second line: the round buttons (34) and the gap above them
+          if (over()) {                        // a pill too long even alone: its letters shrink just enough, to 13 px at the least,
+            let lo = 26, hi = 34;              // (in half pixels: the largest size from 13 to 17 px that fits)
+            hpSay.style.fontSize = "13px";
+            if (!over()) {
+              while (lo < hi) { const m = Math.ceil((lo + hi) / 2); hpSay.style.fontSize = m / 2 + "px"; if (over()) hi = m - 1; else lo = m; }
+              hpSay.style.fontSize = lo / 2 + "px";
+            } else {                           // and past that (the very longest words) the pill itself takes two lines, at 15 px
+              const h1 = hpSay.offsetHeight;
+              hpSay.style.fontSize = "15px"; hp.classList.add("tw2");
+              pronH += Math.max(0, hpSay.offsetHeight - h1);
+            }
+          }
+        }
+      }
+      if (fPron) fPron.style.height = `${pronH}px`;
     };
     fitPron();
     // ---- The fold (rebuilt 13 Dec 2026: steady on iPhone) -------------------------------------------
