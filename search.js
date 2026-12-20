@@ -589,6 +589,8 @@ const Search = (() => {
   const TYPEC = [["#7B5BD8", "#B5A6FF"], ["#2E9F6B", "#7BE0A0"], ["#2E7FE0", "#8CCBFF"], ["#C2335A", "#FF8FB1"], ["#B5651D", "#FFD36E"]];
   const tcol = (i) => TYPEC[i % 5][S.P && S.P.dark ? 1 : 0];
   const ordinal = (n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  // a recent word's tag: "3rd look" up to "9th look", then "10+ looks" (owner, 20 Dec 2026: big numbers looked odd)
+  const lookTag = (n) => (n >= 10 ? "10+ looks" : `${ordinal(n)} look`);
   const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   function seeded(list, seed) {           // the same order all day (mulberry32)
     let t = seed >>> 0;
@@ -786,7 +788,7 @@ const Search = (() => {
       <div class="sx-card sx-list">${list.map((e, i) => {
         const n = (looks[e.id] || [1])[0], hot = n >= 3, p = typeof Painted !== "undefined" && Painted.pic(e.word);
         return `<div class="sx-row" data-id="${e.id}"><a class="sx-rl" data-press="0.98" href="#/word/${e.id}"><span class="sx-pic">${p ? `<img src="data/pics/${p[0]}.webp" alt="" decoding="async">` : picsIn() ? land(i, 0.75) : ""}</span>
-          <span class="sx-tx"><span class="sx-l1"><b>${esc(e.word)}</b><i style="color:${tcol(i)}">${pos(e.type)}</i>${hot ? `<em>${ordinal(n)} look</em>` : ""}</span><span class="sx-l2">${esc(e.preview || "")}</span></span></a>
+          <span class="sx-tx"><span class="sx-l1"><b>${esc(e.word)}</b><i style="color:${tcol(i)}">${pos(e.type)}</i>${hot ? `<em>${lookTag(n)}</em>` : ""}</span><span class="sx-l2">${esc(e.preview || "")}</span></span></a>
           ${hot ? `<button class="sx-heart${keptAny(e.id) ? " on" : ""}" type="button" aria-label="${keptAny(e.id) ? "Saved" : "Save"} ${esc(e.word)}">${SV(IC.heart, 2.2)}</button>`
             : `<button class="sx-fill" type="button" aria-label="Put ${esc(e.word)} in the search box">${SV(IC.fill, 2.3)}</button>`}</div>`;
       }).join("")}</div>`;
