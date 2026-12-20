@@ -1070,7 +1070,7 @@ fetch("data/version.txt", { cache: "no-cache" }).then((r) => (r.ok ? r.text() : 
 // press-and-drag do the same. A drag never counts as a tap on the card under it.
 // (On a computer, desk.js moves every page and row this way, so this one stands aside there.)
 (() => {
-  const ROWS = ".secrow, .chips, .lchips, .sortbar, .dstrip, .table";
+  const ROWS = ".secrow, .chips, .lchips, .sortbar, .dstrip, .table, .xrow";
   let row = null, x0 = 0, left0 = 0, moved = false;
   addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0 || (typeof Desk !== "undefined" && Desk.on())) return;

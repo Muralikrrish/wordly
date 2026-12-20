@@ -182,7 +182,7 @@ const Notes = (() => {
   let cur = null;   // { view, body, e, key, sections, tab }
   function mount(view, body, e, sections) {
     clearPick();
-    cur = { view, body, e, key: keyOf(e), sections, tab: "all", open: false };
+    cur = { view, body, e, key: keyOf(e), sections, focus: null };
     const intro = body.querySelector(".dprose.intro");
     if (intro) paintIn(intro, "intro");
     card();
@@ -265,13 +265,13 @@ const Notes = (() => {
     const m = ev.target.closest("mark.nhl");
     if (m && cur.view.contains(m) && getSelection().isCollapsed) { const n = load().find((x) => x.id === m.dataset.n); if (n) { tick(); edit(n); } }
   });
+  // a highlight's number in the meaning: the page glides to the deck, the deck slides to that note, it glows
   function jumpTo(id) {
     const card = cur.view.querySelector(".ncard"); if (!card) return;
-    if (cur.tab !== "all" && cur.tab !== "h") { cur.tab = "all"; if (cur.open) drawCard(card); }
-    if (!cur.open) fold(card, true);
-    const en = card.querySelector(`.nen[data-n="${id}"]`); if (!en) return;
-    const y = scrollY + en.getBoundingClientRect().top - innerHeight * 0.32;
+    const en = card.querySelector(`.xd[data-n="${id}"]`); if (!en) return;
+    const y = scrollY + card.getBoundingClientRect().top - innerHeight * 0.3;
     scrollTo({ top: y, behavior: "smooth" });
+    slideTo(card, en, true);
     en.classList.remove("flash"); void en.offsetWidth; en.classList.add("flash");
   }
 
@@ -522,20 +522,17 @@ const Notes = (() => {
     }
     drawCard(el);
   }
-  function entryHtml(n) {
-    const tag = n.kind === "h" ? `<i class="tag c-${n.color}">Highlight ${n.num}</i>` : `<i class="tag c-j">Journal</i>`;
-    const body = n.html ? `<div class="tx nrich">${n.html}</div>` : n.kind === "h" ? "" : `<div class="tx empty">Empty note</div>`;
-    return `<div class="nen" data-n="${n.id}" data-press="0.985"><div class="dd"><span class="dot" style="background:${DOT[n.kind === "h" ? n.color : "j"]}"></span>${day(n.created)} ${tag}</div>
-      ${n.kind === "h" ? `<div class="qq c-${n.color}">“${escH(n.quote)}”</div>` : ""}${body}</div>`;
-  }
-  // The card folds like the word's sections (owner, 20 Dec 2026: long notes made it too big): closed, it is
-  // one row (My notes, what's in it, + Add, the chevron); a tap opens it under the row.
+  // The card is a deck (owner's pick C, 20 Dec 2026): under the My notes row the notes sit side by side as
+  // small cards in their own colour, newest first, that the finger swipes through; a "+ New note" card ends
+  // the row and dots under it show where you are. Every card is the same height, so long notes never make
+  // the page long: a note's end fades out, and a tap opens the whole note.
   const notesOf = () => forKey(cur.key).sort((a, b) => b.created - a.created);
-  function bodyHtml(all) {
-    const h = all.filter((n) => n.kind === "h").length, j = all.length - h;
-    const show = cur.tab === "h" ? all.filter((n) => n.kind === "h") : cur.tab === "j" ? all.filter((n) => n.kind === "j") : all;
-    return `<div class="nbi">${h && j ? `<div class="seg"><button data-t="all" class="${cur.tab === "all" ? "on" : ""}">All</button><button data-t="h" class="${cur.tab === "h" ? "on" : ""}">Highlights</button><button data-t="j" class="${cur.tab === "j" ? "on" : ""}">Journal</button></div>` : ""}
-      <div class="list">${show.map(entryHtml).join("")}</div></div>`;
+  function deckCard(n) {
+    const c = n.kind === "h" ? n.color : "j";
+    const tag = n.kind === "h" ? `<i class="tag">Highlight ${n.num}</i>` : `<i class="tag">Journal</i>`;
+    const body = n.html ? `<div class="tx nrich">${n.html}</div>` : n.kind === "h" ? "" : `<div class="tx empty">Empty note</div>`;
+    return `<div class="xd c-${c}" data-n="${n.id}" data-press="0.97" role="listitem"><div class="dd">${day(n.created)} ${tag}</div>
+      <div class="xb">${n.kind === "h" ? `<div class="qq">“${escH(n.quote)}”</div>` : ""}${body}</div></div>`;
   }
   function drawCard(el) {
     numbered(cur.key);
@@ -543,60 +540,69 @@ const Notes = (() => {
     const h = all.filter((n) => n.kind === "h").length, j = all.length - h;
     if (!all.length) {
       el.className = "ncard nempty";
-      el.innerHTML = `<div class="nhd"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>Highlight words above, or write your own</small></span><button class="add">+ Add</button></div>`;
+      el.innerHTML = `<div class="nhd" data-press="0.975"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>Highlight words above, or write your own</small></span><button class="add">+ Add</button></div>`;
       return;
     }
-    if (cur.tab === "h" && !h || cur.tab === "j" && !j) cur.tab = "all";
-    el.className = `ncard${cur.open ? " open" : ""}`;
+    // the deck keeps its place when it is drawn again (a note saved, a sync): the same note stays in front
+    const old = el.querySelector(".xrow");
+    const front = cur.focus || (old && old.scrollLeft > 4 ? frontId(old) : null);
+    el.className = "ncard ndeck";
     const sub = [h ? `${h} highlight${h > 1 ? "s" : ""}` : "", j ? `${j} journal note${j > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
-    el.innerHTML = `<div class="nhd" role="button" aria-expanded="${!!cur.open}" data-press="0.975"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span>
-      <button class="add" aria-label="Write a note">+ Add</button><span class="chev">${sv(I.down, 22, 2.2)}</span></div><div class="nbd">${cur.open ? bodyHtml(all) : ""}</div>`;
+    el.innerHTML = `<div class="nhd"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span>
+      <button class="add" aria-label="Write a note">+ Add</button></div>
+      <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.95" role="button">${sv(I.plus, 20, 2.4)}New note</div></div>
+      ${all.length > 1 ? `<div class="xdots" aria-hidden="true">${all.map(() => "<i></i>").join("")}</div>` : ""}`;
     relink(el);
-  }
-  const EMPH = "cubic-bezier(0.2, 0, 0, 1)";
-  // what's laid out after the card (the cards and sections below it) glides from `from` px back into place
-  function slideAfter(el, from, duration) {
-    for (let n = el; n && n !== cur.body; n = n.parentElement) {
-      for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
-        if (/absolute|fixed/.test(getComputedStyle(s).position)) continue;
-        s.animate([{ transform: `translate3d(0, ${from}px, 0)` }, { transform: "translate3d(0, 0, 0)" }], { duration, easing: EMPH });
-      }
+    const row = el.querySelector(".xrow");
+    row.querySelectorAll(".xb").forEach((b) => b.classList.toggle("ovf", b.scrollHeight > b.clientHeight + 2));
+    row.addEventListener("scroll", () => dots(el), { passive: true });
+    const f = front && row.querySelector(`.xd[data-n="${front}"]`);
+    if (f) slideTo(el, f, false);
+    dots(el, true);
+    if (cur.focus && f) {                       // the note just written or changed comes in with a little pop
+      f.animate([{ transform: "scale(.9)", opacity: 0.35 }, { transform: "scale(1.02)", opacity: 1, offset: 0.65 }, { transform: "none" }],
+        { duration: 520, delay: 180, easing: "cubic-bezier(.2, 0, 0, 1)", fill: "backwards" });
     }
+    cur.focus = null;
   }
-  function fold(el, open) {
-    const bd = el.querySelector(".nbd"), hd = el.querySelector(".nhd"); if (!bd) return;
-    if (!!cur.open === open) return;
-    cur.open = open;
-    el.classList.toggle("open", open); hd.setAttribute("aria-expanded", String(open));
-    bd.getAnimations().forEach((a) => a.cancel());
-    if (!open) {
-      // close: the page takes its closed layout at once, what's below slides up, the notes wipe away
-      const h = bd.offsetHeight, inner = bd.firstElementChild;
-      bd.style.height = "0px"; bd.style.overflow = "visible";
-      slideAfter(el, h, 300);
-      if (!inner) { bd.innerHTML = ""; return; }
-      inner.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
-      inner.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], { duration: 300, easing: EMPH, fill: "forwards" })
-        .onfinish = () => { if (!cur.open && inner.parentNode === bd) { bd.innerHTML = ""; bd.style.overflow = ""; } };
-      return;
-    }
-    // open: full height at once, what's below slides down from where it was, the notes uncovered from the top
-    bd.innerHTML = bodyHtml(notesOf()); relink(bd);
-    bd.style.height = "auto"; bd.style.overflow = "";
-    const inner = bd.firstElementChild, full = bd.offsetHeight, ms = Math.min(520, Math.max(340, 300 + full * 0.25));
-    slideAfter(el, -full, ms);
-    inner.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: ms, easing: EMPH });
-    inner.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * 0.6 });
+  // the note whose card is in front (at the row's left edge)
+  function frontId(row) {
+    const cs = row.querySelectorAll(".xd[data-n]"); let best = null, d = 1e9;
+    const x = row.getBoundingClientRect().left + 12;
+    cs.forEach((c) => { const k = Math.abs(c.getBoundingClientRect().left - x); if (k < d) { d = k; best = c.dataset.n; } });
+    return best;
+  }
+  function slideTo(el, card, smooth) {
+    const row = el.querySelector(".xrow"); if (!row) return;
+    const left = Math.max(0, Math.min(row.scrollWidth - row.clientWidth, card.offsetLeft - 12));
+    if (smooth) row.scrollTo({ left, behavior: "smooth" }); else row.scrollLeft = left;
+  }
+  // the dots: one per note, the one in front is a longer pill. Past seven notes only a window of seven shows,
+  // its end dots smaller, so a long deck still reads as "more this way".
+  function dots(el, now) {
+    const row = el.querySelector(".xrow"), d = el.querySelector(".xdots"); if (!row || !d) return;
+    const cs = row.querySelectorAll(".xd[data-n]"), n = cs.length; if (n < 2) return;
+    const step = cs[1].offsetLeft - cs[0].offsetLeft || 1;
+    let i = Math.round(row.scrollLeft / step);
+    if (row.scrollLeft >= row.scrollWidth - row.clientWidth - 2) i = n - 1;
+    i = Math.max(0, Math.min(n - 1, i));
+    if (d.dataset.i === String(i)) return;
+    if (now) d.classList.add("now");
+    d.dataset.i = i;
+    const W = 7, s0 = n <= W ? 0 : Math.max(0, Math.min(n - W, i - 3)), s1 = s0 + Math.min(n, W) - 1;
+    [...d.children].forEach((x, k) => {
+      x.className = k === i ? "on" : k < s0 || k > s1 ? "gone" : (k === s0 && s0 > 0) || (k === s1 && s1 < n - 1) ? "sm" : "";
+    });
+    if (now) requestAnimationFrame(() => d.classList.remove("now"));
   }
   function onCard(ev) {
     const el = ev.currentTarget;
     if (ev.target.closest(".add")) { tick(); return edit(null); }
-    if (ev.target.closest(".nhd")) { tick(6); return el.classList.contains("nempty") ? edit(null) : fold(el, !cur.open); }
-    const t = ev.target.closest(".seg button");
-    if (t) { cur.tab = t.dataset.t; tick(6); return drawCard(el); }
+    if (ev.target.closest(".nhd")) { if (el.classList.contains("nempty")) { tick(6); edit(null); } return; }
+    if (ev.target.closest(".xnew")) { tick(); return edit(null); }
     if (ev.target.closest("a")) return;                      // a linked word or a web link: follow it
     const v = ev.target.closest(".nvo"); if (v) { ev.preventDefault(); return playVoice(v); }
-    const en = ev.target.closest(".nen"); if (!en) return;
+    const en = ev.target.closest(".xd[data-n]"); if (!en) return;
     const n = load().find((x) => x.id === en.dataset.n); if (!n) return;
     const li = ev.target.closest(".nchk > li");
     if (li && ev.clientX - li.getBoundingClientRect().left < 30) {   // a checklist's circle: tick it here
@@ -814,7 +820,7 @@ const Notes = (() => {
     if (Math.abs(scrollY - sy) > 1) scrollTo(0, sy);       // iPhone may have moved the page under the editor
     el.animate([{ transform: el.style.transform || "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 320, easing: "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
     if (pushed) { closing = true; history.back(); }
-    if (!n.gone && load().includes(n) && cur) cur.open = true;     // the card shows the note just written
+    if (!n.gone && load().includes(n) && cur) cur.focus = n.id;    // the deck comes back with the note just written in front
     repaint();
     if (then) setTimeout(then, pushed ? 60 : 0);
     else if (!n.gone && load().includes(n) && typeof NoteSync !== "undefined") setTimeout(() => NoteSync.firstNote(), 480);
