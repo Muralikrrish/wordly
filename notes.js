@@ -1115,19 +1115,26 @@ const Notes = (() => {
     };
   }
 
-  // ---- My notes: every word you wrote about, each a little stack of its notes ----------------------
-  // The owner's pick "Paper stacks" (20 Dec 2026, with four preview lines): one card per word, in the colour
-  // of its newest note, with the colours of the next two peeking out behind it; the word's painting, its
-  // newest note (or, while searching, the note that matched) and a dot for each note. The sync card is on top. Tapping it opens the
-  // word with that note in front of its deck. The same list is the side menu's My notes page (#/notes) and
-  // the My notes tab in My lists.
-  let sortAZ = null;
+  // ---- My notes: every word you wrote about ---------------------------------------------------------
+  // Redesigned 20 Dec 2026 (owner: the same design as a collection's page, GRE's, and no pictures in the list):
+  // a painted top (an open notebook), Surprise me and Play these, the card that keeps notes safe, then every
+  // word you wrote about on the colour cards, with Newest / A to Z / Shuffle and Full previews. A card shows the
+  // word, how to say it and its notes, newest first, each with a dot in its colour and a highlight's words
+  // marked; Full previews shows every note whole. Tapping a card opens the word with its newest note (or, while
+  // searching, the note that matched) in front of its deck. The My notes tab in My lists shows the same cards.
   const colOf = (n) => (n.kind === "h" ? n.color : "j");
-  function wordsWithNotes(q) {
+  let notesSort = null, mixOrder = null, lastSurprise = null;
+  function sortNow() {
+    if (notesSort === null) { try { notesSort = localStorage.getItem("notesSort") || "new"; } catch { notesSort = "new"; } }
+    if (!["new", "az", "mix"].includes(notesSort)) notesSort = "new";
+    return notesSort;
+  }
+  function setSort(v) { notesSort = v; try { localStorage.setItem("notesSort", v); } catch { /* private */ } }
+  function wordsWithNotes(q, sort = sortNow()) {
     const by = new Map();
     for (const n of load()) { if (!by.has(n.key)) by.set(n.key, []); by.get(n.key).push(n); }
     const out = [];
-    for (const ns of by.values()) {
+    for (const [key, ns] of by) {
       ns.sort((a, b) => b.updated - a.updated);
       let front = ns[0];
       if (q) {
@@ -1135,69 +1142,149 @@ const Notes = (() => {
         if (!hit && !ns[0].word.toLowerCase().includes(q)) continue;
         if (hit) front = hit;
       }
-      out.push({ word: ns[0].word, type: ns[0].type, notes: ns, front, t: ns[0].updated, e: entryOf(ns[0]) });
+      const e = entryOf(ns[0]);
+      if (e) out.push({ key, word: ns[0].word, type: ns[0].type, notes: ns, front, t: ns[0].updated, e });
     }
-    return sortAZ ? out.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" })) : out.sort((a, b) => b.t - a.t);
-  }
-  function stack(x, i, rise) {
-    const n = x.front, rest = x.notes.filter((m) => m !== n), tx = plain(n.html);
-    const pic = typeof Painted !== "undefined" && Painted.pic(x.word);
-    const back = (m, k) => (m ? `<span class="nsb k${k} c-${colOf(m)}"></span>` : "");
-    const many = x.notes.length === 1 ? "1 note" : `${x.notes.length} notes`;
-    const ty = typeof pos === "function" ? pos(x.type || "") : x.type;
-    const href = x.e ? ` href="#/word/${x.e.id}?n=${encodeURIComponent(n.id)}"` : "";
-    return `<a class="nst${rise ? " rise" : ""}"${href} data-press="0.98" style="--i:${Math.min(i, 8)}">${back(rest[1], 2)}${back(rest[0], 1)}
-      <span class="nsf c-${colOf(n)}"><span class="nsh">${pic ? `<img class="nsp" src="data/pics/${pic[0]}.webp" alt="" decoding="async">` : `<span class="nsp no">${sv(I.pen, 20)}</span>`}
-        <span class="nsw"><b>${escH(x.word)}</b>${ty ? `<small>${escH(ty)}</small>` : ""}</span><span class="nsd">${day(n.updated)}</span></span>
-        ${n.kind === "h" && n.quote ? `<span class="nsq"><span>${escH(n.quote)}</span></span>` : ""}${tx ? `<span class="nsx${TAM.test(tx) ? " nta" : ""}">${escH(tx)}</span>` : ""}
-        <span class="nsn">${x.notes.slice(0, 6).map((m) => `<i style="background:${DOT[colOf(m)]}"></i>`).join("")}<span>${many}</span></span></span></a>`;
-  }
-  function drawList(page, opts = {}) {
-    // notes coming down from another phone redraw the list (unless the search box is being typed in)
-    if (!page.__nsub) { page.__nsub = () => { if (!page.isConnected) { subs.delete(page.__nsub); return; } if (!page.contains(document.activeElement)) drawList(page); }; subs.add(page.__nsub); }
-    if (sortAZ === null) { try { sortAZ = localStorage.getItem("notesSort") === "az"; } catch { sortAZ = false; } }
-    const slot = () => { const el = page.querySelector(".nsyncslot"); if (el && typeof NoteSync !== "undefined") NoteSync.card(el); };
-    if (!load().length) {
-      page.innerHTML = `<div class="nlist"><div class="nsnone"><span class="nsni">${sv(I.pen, 30, 1.8)}</span><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div><div class="nsyncslot"></div><div style="height:96px"></div></div>`;
-      slot(); return;
+    if (sort === "az") return out.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" }));
+    if (sort === "mix") {
+      mixOrder = mixOrder || new Map();
+      for (const x of out) if (!mixOrder.has(x.key)) mixOrder.set(x.key, Math.random());
+      return out.sort((a, b) => mixOrder.get(a.key) - mixOrder.get(b.key));
     }
-    const q0 = page.querySelector(".nstools input") ? page.querySelector(".nstools input").value : "";
-    // the card that keeps notes safe sits on top, in easy reach (owner, 20 Dec 2026: at the foot it was too far down)
-    page.innerHTML = `<div class="nlist"><div class="nsyncslot"></div><div class="nstools"><label class="nsearch">${sv(I.search, 18)}<input type="search" placeholder="Search notes" autocomplete="off" enterkeyhint="search"></label>
-      <div class="nsort" role="group" aria-label="Order"><button data-s="new" class="${sortAZ ? "" : "on"}">Newest</button><button data-s="az" class="${sortAZ ? "on" : ""}">A to Z</button></div></div>
-      <div class="nstacks"></div><p class="nshint">${sv(I.pen, 15)}Tap a word to open its notes</p><div style="height:96px"></div></div>`;
-    const box = page.querySelector(".nstacks"), inp = page.querySelector("input");
-    inp.value = q0;
-    let first = !opts.returning && !(typeof Motion !== "undefined" && Motion.back);
-    const draw = () => {
-      const raw = inp.value.trim(), ws = wordsWithNotes(raw.toLowerCase());
-      box.innerHTML = ws.map((x, i) => stack(x, i, first && i < 9)).join("") || `<p class="nnone">No notes match “${escH(raw)}”.</p>`;
-      first = false;
+    return out.sort((a, b) => b.t - a.t);
+  }
+  // a note's paragraphs as plain text (a title in bold), for the cards
+  function paras(html) {
+    const root = new DOMParser().parseFromString(`<div>${String(html || "")}</div>`, "text/html").body.firstChild, out = [];
+    let run = "", head = false;
+    const flush = () => { const t = run.replace(/\s+/g, " ").trim(); if (t) out.push({ t, h: head }); run = ""; head = false; };
+    const walk = (node) => {
+      for (const k of node.childNodes) {
+        if (k.nodeType === 3) { run += k.nodeValue; continue; }
+        if (k.nodeType !== 1) continue;
+        if (k.tagName === "BR") { flush(); continue; }
+        if (/^(P|DIV|LI|H1|H2|H3|BLOCKQUOTE|UL|OL|PRE|TR|TABLE)$/.test(k.tagName)) { flush(); head = /^H\d$/.test(k.tagName); walk(k); flush(); }
+        else walk(k);
+      }
     };
-    inp.addEventListener("input", draw);
-    page.querySelectorAll(".nsort button").forEach((b) => (b.onclick = () => {
-      const az = b.dataset.s === "az"; if (az === sortAZ) return;
-      sortAZ = az; try { localStorage.setItem("notesSort", az ? "az" : "new"); } catch { /* private */ }
-      page.querySelectorAll(".nsort button").forEach((x) => x.classList.toggle("on", x === b));
-      tick(); draw();
-    }));
-    draw(); slot();
-    // the paintings list may not be here yet (the side menu can open this page first): draw again when it is
-    if (typeof Painted !== "undefined" && !Painted.pic("\u0000") && Painted.pic("\u0000") !== undefined) Painted.load().then(() => { if (page.isConnected && !page.contains(document.activeElement)) draw(); });
+    walk(root); flush();
+    return out;
   }
-  // the side menu's My notes page
+  function notePreview(n) {
+    const q = n.kind === "h" && n.quote ? `<mark class="c-${n.color}">${escH(n.quote)}</mark>` : "";
+    const ps = paras(n.html).map((p) => `<span class="nl${p.h ? " nh" : ""}${TAM.test(p.t) ? " nta" : ""}">${escH(p.t)}</span>`).join("");
+    return `<span class="np"><i class="nd" style="background:${DOT[colOf(n)]}"></i>${q}${ps}</span>`;
+  }
+  // the colour card of a collection's page (Cards.html), its line under the word swapped for the word's notes
+  function noteCard(x, seed) {
+    const e = x.e, list = [x.front, ...x.notes.filter((m) => m !== x.front)];
+    let h = Cards.html(e, seed);
+    h = h.slice(0, h.lastIndexOf('<div class="g">')) + `<div class="g ng">${list.map(notePreview).join("")}</div></div></a>`;
+    return h.replace(`href="#/word/${e.id}?c=${seed}"`, `href="#/word/${e.id}?c=${seed}&amp;n=${encodeURIComponent(x.front.id)}"`);
+  }
+  // Full previews (remembered with the other lists'): the cards in view open or close smoothly
+  function fullToggle(btn, box) {
+    btn.onclick = () => {
+      const on = !btn.classList.contains("on");
+      if (navigator.vibrate) navigator.vibrate(8);
+      const seenG = [...box.querySelectorAll(".lcard .wrow .g")].filter((g) => { const q = g.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; });
+      const before = seenG.map((g) => g.offsetHeight);
+      btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
+      box.classList.toggle("full", on);
+      store.set("fullPreviews", on);
+      seenG.forEach((g, i) => { const h = g.offsetHeight; if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" }); });
+    };
+  }
+  const SORTS = [["new", "Newest"], ["az", "A to Z"], ["mix", "Shuffle"]];
+  // the side menu's My notes page (#/notes)
   function page(view, opts = {}) {
-    // the same head as My lists (lists.js subBar; app.js miniTitle turns the h1 into the big title under the sky)
-    const BACKARROW = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
-    view.innerHTML = `<div class="lglow"></div><div class="subbar"><button class="icon-btn" data-back aria-label="Back">${BACKARROW}</button>
-      <h1>My notes</h1></div><p class="lsub">Every word you have written about</p><div class="lpage"></div>`;
-    if (typeof Sky !== "undefined") {
-      Sky.paint(view, 47, "pwl");
-      const P = view._pwP;
-      if (P) view.style.setProperty("--lsub", P.dark ? "#CFC8EA" : Sky.mixc(P.fg, P.g, 0.32));
+    const returning = !!opts.returning;
+    if (!returning) mixOrder = null;           // a new shuffle each time the page is opened afresh
+    const { svg, IC } = Library, D = Library.DIE, L = Lists;
+    const has = load().length > 0;
+    const { night, html: topHtml } = L.paintedTop(view, { art: "notes", label: "Your notebook", title: "My notes", blurb: "Every word you have written about", die: has });
+    const full = store.get("fullPreviews", false);
+    const searchable = new Set(load().map((n) => n.key)).size > 5;
+    view.insertAdjacentHTML("beforeend", `${topHtml}
+      ${has ? `<div class="cbtns"><button class="csurp" data-press="0.96">${D(20)}<span>Surprise me</span></button><button class="cplay" data-press="0.96">${svg(IC.star, 2.2)}<span>Play these</span></button></div>`
+        : `<div class="nsnone2"><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div>`}
+      <div class="nsyncslot nsync2"></div>
+      ${has ? `<h2 class="call">All your notes</h2>
+        ${searchable ? `<div class="fsearch nfs"><span class="ico">${L.SEARCH}</span><input placeholder="Search your notes" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="fclr" aria-label="Clear search">${L.CLOSE}</button></div>` : ""}
+        <div class="csortw"><div class="lsortrow"><div class="seg">${SORTS.map(([k, t]) => `<button data-s="${k}">${k === "mix" ? `<span class="die">${D(15)}</span>` : ""}${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${L.LINES}Full previews</button></div></div>
+        <div class="clist srows nclist${full ? " full" : ""}"></div>` : ""}<div style="height:48px"></div>`);
+    L.wireBack(view);
+    if (!returning) [".cinfo", ".cbtns", ".nsnone2", ".nsyncslot", ".call", ".nfs", ".csortw"].forEach((sel, i) => { const el = view.querySelector(sel); if (el) L.rise(el, 40 + i * 60); });
+    if (typeof NoteSync !== "undefined") NoteSync.card(view.querySelector(".nsyncslot"));
+    const top = Library.probeTop(), sortw = view.querySelector(".csortw");
+    L.wireTop(view, "notes", night, sortw ? () => sortw.classList.toggle("pin", sortw.getBoundingClientRect().top <= top + 65.5) : null);
+    // notes coming down from another phone: the list is drawn again (the whole page when it was empty, or is now)
+    const sub = () => {
+      if (!view.isConnected) { subs.delete(sub); return; }
+      if ((load().length > 0) !== has) { subs.delete(sub); view.cleanup && view.cleanup(); view.innerHTML = ""; page(view, { returning: true }); return; }
+      if (has && !view.contains(document.activeElement)) render(false);
+    };
+    subs.add(sub);
+    if (!has) return;
+    // Surprise me: one of the words you wrote about (not the one it gave last time)
+    const surprise = () => {
+      const ws = wordsWithNotes("", "new"), pool = ws.length > 1 ? ws.filter((x) => x.key !== lastSurprise) : ws;
+      const x = pool[Math.floor(Math.random() * pool.length)]; if (!x) return;
+      lastSurprise = x.key; go(`#/word/${x.e.id}?n=${encodeURIComponent(x.notes[0].id)}`);
+    };
+    view.querySelector(".csurp").onclick = surprise;
+    const die = view.querySelector(".cdie"); if (die) die.onclick = surprise;
+    // Play these: a round of the game with the words you wrote about (the game itself when too few have clues)
+    const ids = () => wordsWithNotes("", "new").map((x) => x.e.id), cplay = view.querySelector(".cplay");
+    cplay.onclick = () => (typeof Quiz !== "undefined" && Quiz.playSet ? Quiz.playSet(ids(), "My notes") : go("#/quiz"));
+    if (typeof Quiz !== "undefined" && Quiz.playable) setTimeout(() => cplay.isConnected && Quiz.playable(ids()).then((n) => { if (n < 3 && cplay.isConnected) cplay.querySelector("span").textContent = "Play the game"; }).catch(() => {}), 500);
+    const out = view.querySelector(".nclist"), inp = view.querySelector(".nfs input"), clr = view.querySelector(".nfs .fclr"), colours = new Map();
+    function render(animate) {
+      const raw = inp ? inp.value.trim() : "", ws = wordsWithNotes(raw.toLowerCase());
+      Cards.seeds(ws.map((x) => x.e.id), colours);
+      out.innerHTML = ws.map((x) => `<div class="crow2">${noteCard(x, colours.get(x.e.id))}</div>`).join("") || `<p class="nnone">No notes match “${escH(raw)}”.</p>`;
+      view.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.s === sortNow()));
+      if (clr) clr.style.visibility = raw ? "visible" : "hidden";
+      if (animate) [...out.children].slice(0, 40).forEach((r, i) => L.rise(r, Math.min((i + 1) * 70, 1200)));
     }
-    view.querySelector("[data-back]").onclick = () => history.back();
-    drawList(view.querySelector(".lpage"), opts);
+    if (inp) {
+      inp.addEventListener("input", () => render(false));
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") inp.blur(); });
+      clr.onclick = () => { inp.value = ""; render(false); };
+    }
+    view.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+      const s = b.dataset.s;
+      if (s === "mix") {
+        // every Shuffle tap answers: the die rolls a turn, the pill bounces, and a new mix comes
+        const d = b.querySelector(".die");
+        Motion.tween({ duration: 520, update: (k) => { d.style.transform = `rotate(${360 * k}deg)`; } });
+        new Motion.Spring(0.88, { damping: 0.4, stiffness: 500, onUpdate: (v) => { b.style.transform = `scale(${v.toFixed(4)})`; } }).to(1);
+        mixOrder = null;
+      } else if (s === sortNow()) return;
+      setSort(s); tick();
+      const y = out.getBoundingClientRect().top + scrollY - (top + 112);   // back to the first card, under the pinned row
+      if (scrollY > y) scrollTo(0, y);
+      render(true);
+    }));
+    fullToggle(view.querySelector(".lfull"), out);
+    render(!returning);
+  }
+  // the My notes tab in My lists: the same cards, under the card that keeps notes safe
+  function drawList(page) {
+    if (!page.__nsub) { page.__nsub = () => { if (!page.isConnected) { subs.delete(page.__nsub); return; } drawList(page); }; subs.add(page.__nsub); }
+    if (!load().length) {
+      page.innerHTML = `<div class="nlist"><div class="nsnone2"><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div><div class="nsyncslot nsync2"></div><div style="height:96px"></div></div>`;
+      if (typeof NoteSync !== "undefined") NoteSync.card(page.querySelector(".nsyncslot"));
+      return;
+    }
+    const full = store.get("fullPreviews", false), sort = sortNow() === "az" ? "az" : "new";
+    page.innerHTML = `<div class="nsyncslot nsync2"></div><div class="lsortrow"><div class="seg">${[["new", "Newest"], ["az", "A to Z"]].map(([k, t]) => `<button data-s="${k}" class="${k === sort ? "on" : ""}">${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${Lists.LINES}Full previews</button></div>
+      <div class="srows nclist${full ? " full" : ""}"></div><div style="height:96px"></div>`;
+    if (typeof NoteSync !== "undefined") NoteSync.card(page.querySelector(".nsyncslot"));
+    const out = page.querySelector(".nclist"), ws = wordsWithNotes("", sort), colours = Cards.seeds(ws.map((x) => x.e.id));
+    out.innerHTML = ws.map((x) => `<div class="srow">${noteCard(x, colours.get(x.e.id))}</div>`).join("");
+    page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { if (b.dataset.s === sort) return; setSort(b.dataset.s); tick(); drawList(page); }));
+    fullToggle(page.querySelector(".lfull"), out);
   }
 
   return { mount, paintSection, drawList, page, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,

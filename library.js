@@ -29,6 +29,7 @@ const Library = (() => {
     saved: { d: ["#FFC48A", "#FFE4C2", "#FFF6E8"], n: ["#2A1240", "#6A2C6E", "#D9785A"], aur: ["#FFD36E", "#FF9DB0"], hd: ["#BEDB9C", "#98C886", "#7AB676"] },
     boat: { d: ["#7CCFF2", "#C8ECF8", "#FFF3DC"], n: ["#071E44", "#123F7A", "#3A86C8"], aur: ["#7FE0FF", "#B5A6FF"], hd: ["#B3DA9C", "#8CC884", "#6AB274"] },
     tent: { d: ["#A5B9F6", "#D9E3FB", "#FFEAD6"], n: ["#141038", "#3A2470", "#B0508A"], aur: ["#FF9DD0", "#7BE0C3"], hd: ["#C2DB9C", "#9CC988", "#7EB778"] },
+    notes: { d: ["#F7A9B8", "#FBD6DC", "#FFF1E2"], n: ["#200E34", "#5A2160", "#C25A86"], aur: ["#FFB6D0", "#FFD36E"], hd: ["#C4DA9E", "#9FC98A", "#80B67C"] },
   };
   const ACOL = ["#FF6B8B", "#FFC24B", "#4FC3BB", "#9A8BF5", "#FF8A5C"];
   const chill = (id, night) => night ? [mix(AC[id].n[1], "#0a0820", 0.38), mix(AC[id].n[0], AC[id].n[1], 0.35), mix(AC[id].n[0], "#05040f", 0.25)] : AC[id].hd;
@@ -126,6 +127,24 @@ const Library = (() => {
           <path d="M100 62 L83 100 H117Z" fill="${night ? "#FFD36E" : "#FFC24B"}"/><path d="M100 62 L100 100 H117Z" fill="${night ? "#F0B040" : "#E8A44A"}"/>
           <path d="M70 98 H130 L117 113 H83Z" fill="${night ? "#E8E2FF" : "#FFFFFF"}"/><path d="M70 98 L83 113 H92 L80 98Z" fill="${night ? "#C9C0EE" : "#E3E9F2"}"/><path d="M130 98 L117 113 H108 L120 98Z" fill="${night ? "#C9C0EE" : "#E3E9F2"}"/>
           ${night ? '<circle cx="100" cy="88" r="4" fill="#FFF6D0"/>' : ""}`;
+      case "notes": {   // My notes: an open spiral notebook on the hill, a pencil writing in it, a heart and a star doodled
+        // in the margin; at night a little desk lamp lights the page
+        const ink = night ? "#7A5A9A" : "#C9B4C2", line = (x, y, w) => `<path d="M${x} ${y}h${w}" stroke="${ink}" stroke-width=".9" stroke-linecap="round"/>`;
+        return (night ? gl(100, 98, 46) : "") + `<ellipse cx="100" cy="117" rx="44" ry="4" fill="#000" opacity=".12"/>
+          <g transform="translate(100,112) rotate(-4)"><path d="M-40 -28 L0 -24 L0 4 L-42 0Z" fill="${night ? "#FFF3DE" : "#FFFFFF"}"/><path d="M40 -28 L0 -24 L0 4 L42 0Z" fill="${night ? "#FBE8CF" : "#FFF6EC"}"/>
+          <path d="M-42 0 L0 4 L42 0 L42 3 L0 7 L-42 3Z" fill="#E0607E"/>
+          ${line(-34, -19, 28)}${line(-35, -13, 30)}${line(-35, -7, 22)}${line(6, -17, 20)}${line(6, -11, 30)}${line(6, -5, 26)}
+          <path d="M-31 -19.5c3 -3 6 2 9 -1s5 2 8 0" stroke="${night ? "#8E5AB8" : "#3B82D6"}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          <rect x="-35" y="-15" width="16" height="4" rx="1.5" fill="#FFD36E" opacity=".75"/>
+          ${[-21, -15, -9, -3].map((y) => `<circle cx="0" cy="${y}" r="1.6" fill="none" stroke="#9A8A9A" stroke-width="1.1"/>`).join("")}
+          <path d="M28 -22 c-2 -3 -6 -1 -4 2 l4 4 l4 -4 c2 -3 -2 -5 -4 -2Z" fill="#E0607E"/></g>
+          <g transform="translate(126,84) rotate(38)"><rect x="-3.2" y="-24" width="6.4" height="34" rx="1" fill="#FFC24B"/><rect x="-3.2" y="-24" width="6.4" height="5" fill="#FF8FA6"/>
+          <rect x="-3.2" y="-19.5" width="6.4" height="2" fill="#C9C9D6"/><path d="M-3.2 10 L0 18 L3.2 10Z" fill="#F4D8B0"/><path d="M-1.2 15 L0 18 L1.2 15Z" fill="#3a2a3a"/><rect x="-.9" y="-24" width="1.8" height="34" fill="#fff" opacity=".35"/></g>
+          <path transform="translate(66,62) scale(5)" d="M0 -1C.12 -.2 .2 -.12 1 0C.2 .12 .12 .2 0 1C-.12 .2 -.2 .12 -1 0C-.2 -.12 -.12 -.2 0 -1Z" fill="${night ? "#FFE27A" : "#FFB020"}"/>
+          <path transform="translate(140,52) scale(3.5)" d="M0 -1C.12 -.2 .2 -.12 1 0C.2 .12 .12 .2 0 1C-.12 .2 -.2 .12 -1 0C-.2 -.12 -.12 -.2 0 -1Z" fill="${night ? "#FFF6D0" : "#FF8FA6"}"/>
+          ${night ? `<g transform="translate(58,112)"><path d="M0 0 L0 -26 L12 -36" stroke="#3a2a4a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M6 -42 L20 -32 L14 -28 L4 -36Z" fill="#5A3A7A"/>
+          <path d="M14 -30 L40 6 L-6 6Z" fill="url(#${G}cone)" opacity=".55"/><ellipse cx="0" cy="1" rx="7" ry="2" fill="#3a2a4a"/></g>` : ""}`;
+      }
       case "tent":   // a little tent with a flag, a campfire beside it (the doorway glows at night)
         return (night ? gl(140, 98, 30) + gl(96, 92, 30, "#FFD36E", 0.7) : "") + `<ellipse cx="100" cy="110" rx="44" ry="4" fill="#000" opacity=".12"/>
           <path d="M64 108 L96 56 L128 108Z" fill="#FF8A5C"/><path d="M96 56 L128 108 H112Z" fill="#E0604A"/>
@@ -167,7 +186,7 @@ const Library = (() => {
     for (let i = 0; i < 6; i++) { const x = [12, 30, 164, 182, 148, 50][i]; s += pineA(x, 104 + r() * 4, 12 + r() * 9, night ? mix(H[0], A.n[0], 0.55) : "#4F8F66"); }
     if (water) s += `<rect x="${x0}" y="114" width="${x1 - x0}" height="36" fill="${night ? "#1D3A6A" : "#5AB0DA"}"/>${[118, 126, 134, 142].map((y, i) => `<path d="M${i * 13} ${y} q8 -3 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0" stroke="#fff" stroke-opacity="${night ? 0.25 : 0.5}" fill="none" stroke-width="1.2"/>`).join("")}`;
     else s += hillP(116, 6, 2.2, 30, H[1], x0, x1) + hillP(128, 5, 4, 26, H[2], x0, x1);
-    if (rich && !water) s += `<g transform="translate(140,112) scale(.55)"><rect x="-14" y="-18" width="28" height="18" fill="${night ? "#5a4a7a" : "#F4E2C8"}"/><path d="M-18 -16L0 -32L18 -16Z" fill="${night ? "#3a2a5a" : "#C8503C"}"/><rect x="-8" y="-12" width="7" height="7" rx="1" fill="${night ? "#FFD873" : "#FFE9A8"}"/><rect x="3" y="-11" width="6" height="11" rx="1" fill="#7a4b3a"/></g>`;
+    if (rich && !water && id !== "notes") s += `<g transform="translate(140,112) scale(.55)"><rect x="-14" y="-18" width="28" height="18" fill="${night ? "#5a4a7a" : "#F4E2C8"}"/><path d="M-18 -16L0 -32L18 -16Z" fill="${night ? "#3a2a5a" : "#C8503C"}"/><rect x="-8" y="-12" width="7" height="7" rx="1" fill="${night ? "#FFD873" : "#FFE9A8"}"/><rect x="3" y="-11" width="6" height="11" rx="1" fill="#7a4b3a"/></g>`;
     s += heroes(id, night, G, rich);
     if (night && !water) for (let i = 0; i < 7; i++) { const x = (r() * 180 + 10).toFixed(1), y = (r() * 22 + 118).toFixed(1); s += `<circle cx="${x}" cy="${y}" r="3.2" fill="#E8FF8A" opacity=".25"/><circle cx="${x}" cy="${y}" r="1.1" fill="#F4FFB0"/>`; }
     return `<svg viewBox="${x0} 0 ${x1 - x0} 150" preserveAspectRatio="${fit}" aria-hidden="true">${s}</svg>`;
@@ -178,7 +197,7 @@ const Library = (() => {
   const SECTION_ART = { "Exam prep": "gre", Topics: "topics", "Persuasion toolkit": "persuasion", Curiosities: "curiosities", "Idioms by theme": "idioms", "Lost words": "lost" };
   function artFor(c) {
     if (!c) return "topics";
-    if (AC[c.id] && !["saved", "boat", "tent"].includes(c.id)) return c.id;
+    if (AC[c.id] && !["saved", "boat", "tent", "notes"].includes(c.id)) return c.id;
     if (String(c.id || "").startsWith("fam_")) return "families";
     return SECTION_ART[c.group] || "topics";
   }

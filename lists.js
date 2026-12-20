@@ -733,5 +733,7 @@ const Lists = (() => {
   }
   const keptAnywhere = (id) => isSaved(id) || L.holding(id).length > 0;
 
-  return { collectionPage, sectionPage, familiesPage, familyPage, listsPage, saveSheet, keptAnywhere, prompt, askNewList, L };
+  return { collectionPage, sectionPage, familiesPage, familyPage, listsPage, saveSheet, keptAnywhere, prompt, askNewList, L,
+    // for the My notes page (notes.js), dressed as a collection's page
+    paintedTop, wireTop, rise, LINES, SEARCH, CLOSE, wireBack };
 })();
