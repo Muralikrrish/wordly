@@ -45,7 +45,22 @@ const Settings = (() => {
         .map(([w, weight, style]) => [`${f.file}_${w}`, weight, style]);
     const css = FONTS.map((f) => faces(f)
       .map(([file, weight, style]) => `@font-face{font-family:"RF-${f.file}";src:url(fonts/${file}.ttf);font-weight:${weight};font-style:${style};font-display:block}`).join("")).join("");
-    const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+    // Tamil letters in every face are Mukta Malar (owner's pick, 20 Dec 2026). Each family gets a twin face that
+    // covers only the Tamil block, so a Tamil word inside any font (a note in Lora, a heading in Outfit) is drawn
+    // in Mukta Malar, and the file loads only when Tamil is on the page. "Wordly Tamil" is the same font by name,
+    // for stacks that end in Georgia or system-ui. Mukta has no italic: italic Tamil stays upright, as in print.
+    // A twin must match a real face's weight and style EXACTLY: a Tamil-only face at a new weight or style would
+    // win the font match there and push the English letters out to the next font in the stack.
+    const TA = "U+0B80-0BFF,U+200C-200D,U+25CC";
+    const taFile = (w) => (w >= 700 ? "bold" : w >= 600 ? "semibold" : w >= 500 ? "medium" : "regular");
+    const ta = (family, weight, style) => `@font-face{font-family:"${family}";src:url(fonts/mukta_malar_${taFile(weight)}.woff) format("woff");font-weight:${weight};font-style:${style};unicode-range:${TA};font-display:swap}`;
+    const taCss = FONTS.map((f) => faces(f).map(([, weight, style]) => ta(`RF-${f.file}`, weight, style)).join("")).join("")
+      // the fixed faces in style.css, as declared there
+      + [["Outfit", 400, "normal"], ["Outfit", 600, "normal"], ["Outfit", 700, "normal"],
+        ["Inter", 400, "normal"], ["Inter", 500, "normal"], ["Inter", 600, "normal"], ["Inter", 400, "italic"],
+        ["Literata", 400, "normal"], ["Literata", 400, "italic"], ["Literata", 600, "normal"], ["Literata", 700, "normal"],
+        ...[400, 500, 600, 700].map((w) => ["Wordly Tamil", w, "normal"])].map(([fam, w, s]) => ta(fam, w, s)).join("");
+    const st = document.createElement("style"); st.textContent = css + taCss; document.head.appendChild(st);
   })();
 
   // ---- the app's own colours for the few parts that aren't painted (sheets have Settings.skin) ----

@@ -1,9 +1,9 @@
 /* Wordly web — word notes (notes.js): highlights, the My notes card, Editor 2 "Wordly paper", My notes in My lists.
-   The owner's picks, 18 Dec 2026 ("Notes card with Editor 2"). Notes text is upright Literata; Tamil and other
-   scripts fall back to the phone's own faces (Tamil Sangam MN on iPhone, Noto on Android). */
+   The owner's picks, 18 Dec 2026 ("Notes card with Editor 2"). Notes text is upright Literata; Tamil letters are
+   Mukta Malar in every face (settings.js twins; "Wordly Tamil" by name here), owner's pick 20 Dec 2026. */
 :root {
-  --nfont: "RF-literata", Literata, "Tamil Sangam MN", "Noto Serif Tamil", "Noto Sans Tamil", "Nirmala UI", Georgia, serif;
-  --nui: Outfit, "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif;
+  --nfont: "RF-literata", Literata, "Wordly Tamil", "Tamil Sangam MN", "Noto Serif Tamil", "Noto Sans Tamil", "Nirmala UI", Georgia, serif;
+  --nui: Outfit, "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif;
   --nacc: #C8505E;
 }
 .c-y { --hl: #FFE07A; --dot: #F2A93B; --tg: #9A6A12; --tgb: rgba(242,169,59,.18); }
@@ -126,8 +126,8 @@ html[data-theme="dark"] .xdots i { background: rgba(255,255,255,.22); } html[dat
 .nrich > :last-child { margin-bottom: 0; }
 .nrich p, .nrich div { margin: 0 0 var(--read-para, 7px); }
 .nrich font[face="RF-default" i] { font-family: inherit; }
-.nrich h1 { font: 700 1.3em/1.25 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 4px 0 calc(var(--read-para, 7px) + 2px); letter-spacing: -.2px; }
-.nrich h2 { font: 600 1.05em/1.3 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 12px 0 var(--read-para, 7px); color: var(--nacc); }
+.nrich h1 { font: 700 1.3em/1.25 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 4px 0 calc(var(--read-para, 7px) + 2px); letter-spacing: -.2px; }
+.nrich h2 { font: 600 1.05em/1.3 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; margin: 12px 0 var(--read-para, 7px); color: var(--nacc); }
 html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 .nrich blockquote { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 3px solid rgba(var(--ink-rgb, 58,35,80), .25); font-style: italic; opacity: .9; }
 .nrich pre { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(var(--ink-rgb, 58,35,80), .06); font: 400 14px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
@@ -138,7 +138,7 @@ html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 .nrich ul.nchk > li::before { content: ""; position: absolute; left: 0; top: .2em; width: 18px; height: 18px; border-radius: 50%; border: 1.8px solid rgba(var(--ink-rgb, 58,35,80), .38); box-sizing: border-box; cursor: pointer; }
 .nrich ul.nchk > li[data-done="1"] { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(var(--ink-rgb, 58,35,80), .35); }
 .nrich ul.nchk > li[data-done="1"]::before { border: 0; background: var(--nacc) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>') center / 11px no-repeat; }
-.nrich table.ntbl { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 10px 0 6px; border: 1px solid rgba(var(--ink-rgb, 58,35,80), .14); border-radius: 12px; overflow: hidden; font: 400 .86em/1.4 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; }
+.nrich table.ntbl { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 10px 0 6px; border: 1px solid rgba(var(--ink-rgb, 58,35,80), .14); border-radius: 12px; overflow: hidden; font: 400 .86em/1.4 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; }
 .nrich table.ntbl td, .nrich table.ntbl th { padding: 8px 10px; border-top: 1px solid rgba(var(--ink-rgb, 58,35,80), .12); text-align: left; vertical-align: top; min-width: 40px; }
 .nrich table.ntbl tr:first-child td, .nrich table.ntbl tr:first-child th { border-top: 0; }
 .nrich table.ntbl th { background: rgba(200,80,94,.07); font-weight: 600; }
@@ -146,8 +146,8 @@ html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 .nrich hr { border: 0; height: 1px; margin: 14px 0; background: rgba(var(--ink-rgb, 58,35,80), .18); }
 .nrich a { color: var(--nacc); }
 html[data-theme="dark"] .nrich a { color: #FF9AA6; }
-.nrich a.nwl { display: inline-block; padding: 0 9px 1px; border-radius: 8px; background: rgba(200,80,94,.12); font: 600 .92em/1.5 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; text-decoration: none; }
-.nrich .nvo { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 16px; background: rgba(200,80,94,.11); color: var(--nacc); font: 600 14px/1.4 "Outfit", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; cursor: pointer; vertical-align: 1px; }
+.nrich a.nwl { display: inline-block; padding: 0 9px 1px; border-radius: 8px; background: rgba(200,80,94,.12); font: 600 .92em/1.5 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; text-decoration: none; }
+.nrich .nvo { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 16px; background: rgba(200,80,94,.11); color: var(--nacc); font: 600 14px/1.4 "Outfit", "Wordly Tamil", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif; cursor: pointer; vertical-align: 1px; }
 .nrich .nvo i { width: 24px; height: 24px; border-radius: 50%; background: var(--nacc); color: #fff; display: grid; place-items: center; }
 .nrich .nvo.on i { animation: npulse 1s ease infinite; }
 .nrich .nvo.gone { opacity: .45; }
