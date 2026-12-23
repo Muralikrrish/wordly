@@ -62,7 +62,12 @@ const Settings = (() => {
         ["Inter", 400, "normal"], ["Inter", 500, "normal"], ["Inter", 600, "normal"], ["Inter", 400, "italic"],
         ["Literata", 400, "normal"], ["Literata", 400, "italic"], ["Literata", 600, "normal"], ["Literata", 700, "normal"],
         ...[400, 500, 600, 700].map((w) => ["Wordly Tamil", w, "normal"])].map(([fam, w, s]) => ta(fam, w, s)).join("");
-    const st = document.createElement("style"); st.textContent = css + taCss; document.head.appendChild(st);
+    // "Wordly Slant": the face of every English word in a note (owner, 23 Dec 2026: "always use that slanting font …
+    // for all english words in the notes, including example sentences"). It is Literata Italic for everyday words AND
+    // for italics, so *starred* words lean too (in the reading face emphasis turns upright). Tamil in it is Mukta
+    // Malar as everywhere; it has no Tamil italic on purpose, so italic Tamil falls to "Wordly Tamil" and leans.
+    const slant = ["normal", "italic"].map((s) => `@font-face{font-family:"Wordly Slant";src:url(fonts/literata_italic.ttf);font-weight:400;font-style:${s};font-display:block}`).join("") + ta("Wordly Slant", 400, "normal");
+    const st = document.createElement("style"); st.textContent = css + taCss + slant; document.head.appendChild(st);
   })();
 
   // ---- the app's own colours for the few parts that aren't painted (sheets have Settings.skin) ----

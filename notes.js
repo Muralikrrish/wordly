@@ -56,6 +56,8 @@ const Notes = (() => {
     search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
     trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   };
+  // every English word in a note is in the slanting face (settings.js "Wordly Slant"; owner, 23 Dec 2026)
+  const SLANT = "'Wordly Slant', 'Wordly Tamil', Georgia, serif";
   const PEN = sv(I.pen, 19, 1.9);
   const tick = (ms = 8) => { if (navigator.vibrate) navigator.vibrate(ms); };
   const escH = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -776,11 +778,11 @@ const Notes = (() => {
     // Each new line is a paragraph (<p>), and the first line typed into an empty note becomes one too, so
     // every line has the same gap under it, the one the meaning uses.
     document.execCommand("defaultParagraphSeparator", false, "p");
-    // The reader's typeface, as plain values: given as CSS variables, Safari copied them onto the words of
+    // The slanting face and the reader's size and spacing, as plain values: given as CSS variables, Safari copied them onto the words of
     // every line made into a list (spans with font-family: var(...)).
     if (typeof Settings !== "undefined" && Settings.reading) {
       const rd = Settings.reading();
-      Object.assign(doc.style, { fontFamily: rd.font.family, fontSize: `${rd.size}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
+      Object.assign(doc.style, { fontFamily: SLANT, fontSize: `${rd.size}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
       doc.style.setProperty("--nlh", (rd.font.lh * rd.line).toFixed(4));   // (Tamil paragraphs: a touch more, notes.css .nta)
       if (rd.letter) doc.style.letterSpacing = `${rd.letter}em`;
       if (rd.word) doc.style.wordSpacing = `${rd.word}px`;
@@ -1080,7 +1082,7 @@ const Notes = (() => {
       // the typeface where the caret is: its own, or the reader's ("Default", the one the meaning uses)
       const s = getSelection(); let at = s.rangeCount ? s.anchorNode : null; at = at && (at.nodeType === 1 ? at : at.parentElement);
       const ff = at && ed.doc.contains(at) ? at.closest("font[face]") : null, f = ff && ed.doc.contains(ff) ? ff.getAttribute("face") : "RF-default";
-      const fonts = [["RF-default", "Default", "var(--read-font)"], ...(typeof Settings !== "undefined" ? Settings.FONTS : []).map((x) => [`RF-${x.file}`, x.name, x.family])];
+      const fonts = [["RF-default", "Default", SLANT], ...(typeof Settings !== "undefined" ? Settings.FONTS : []).map((x) => [`RF-${x.file}`, x.name, x.family])];
       return `<div class="lb">Text style</div><div class="sty">${[["h1", "t1", "Heading"], ["h2", "t2", "Subheading"], ["p", "t3", "Body"], ["blockquote", "t4", "Quote"]]
         .map(([b, t, l]) => `<button data-b="${b}" class="${t}${c === b ? " on" : ""}">${l}</button>`).join("")}</div>
         <div class="lb lf">Font</div><div class="fnt">${fonts.map(([v, l, fam]) => `<button data-f="${v}" style="font-family:${fam}"${f === v ? ' class="on"' : ""}>${escH(l)}</button>`).join("")}</div>`;
