@@ -17,6 +17,9 @@
    the reader's own typeface, size and spacing (Settings), pasted text comes in as plain paragraphs, a
    style is set paragraph by paragraph, Mono gave way to the Settings typefaces, and every card and sheet
    swipes down to close.
+   Owner, 23 Dec 2026: format symbols (**bold**, ## heading, - bullet, → example …) become real formatting:
+   in pasted text, in what was typed once the note is done, and in every note already saved (notemd.js);
+   and Delete note moved from the note's foot to the top bar, with Undo.
    The Android app has the same feature (ui/notes/). */
 "use strict";
 
@@ -63,7 +66,25 @@ const Notes = (() => {
   // html, created, updated }
   let cache = null, asked = false;
   const subs = new Set();
-  const load = () => cache || (cache = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v && v.notes) ? v.notes : []; } catch { return []; } })());
+  const load = () => cache || (cache = tidy((() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v && v.notes) ? v.notes : []; } catch { return []; } })()));
+  // Notes kept with their format symbols (saved before 23 Dec 2026, or come down from the cloud that way) get the
+  // real formatting. Their dates stay as they are, so the lists keep their order; the words as they were are kept
+  // once in "notes-raw", and the cloud's copy is brought up to date.
+  function tidy(list) {
+    if (typeof NoteMd === "undefined") return list;
+    const raw = {}, done = [];
+    for (const n of list) {
+      let h = null; try { h = NoteMd.fix(n.html); if (h != null) h = clean(h); } catch { h = null; }
+      if (h != null && h !== n.html) { raw[n.id] = n.html; n.html = h; done.push(n); }
+    }
+    if (!done.length) return list;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: list }));
+      localStorage.setItem("notes-raw", JSON.stringify(Object.assign(raw, JSON.parse(localStorage.getItem("notes-raw") || "{}"))));
+    } catch { /* full or private */ }
+    setTimeout(() => done.forEach((n) => synced(n)), 0);
+    return list;
+  }
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: cache })); } catch { /* full or private */ }
     // ask Safari to keep this site's storage (notes are the reader's own writing)
@@ -77,7 +98,8 @@ const Notes = (() => {
   const synced = (n, gone) => { if (typeof NoteSync !== "undefined") NoteSync.touch(n, gone); };
   function add(n) { load().push(n); persist(); synced(n); return n; }
   function save(n) { n.updated = Date.now(); if (!load().includes(n)) load().push(n); persist(); synced(n); }
-  function remove(n) { cache = load().filter((x) => x.id !== n.id); persist(); synced(n, true); voiceIds(n.html).forEach((v) => voiceDel(v)); }
+  // (its voice notes go once it can't be brought back any more: undoPill)
+  function remove(n) { cache = load().filter((x) => x.id !== n.id); persist(); synced(n, true); }
   // highlights of a word, numbered in the order they were made
   const numbered = (k) => forKey(k).filter((n) => n.kind === "h").sort((a, b) => a.created - b.created).map((n, i) => Object.assign(n, { num: i + 1 }));
   const entryOf = (n) => {   // the word's entry now (numbers move as words are added)
@@ -111,6 +133,8 @@ const Notes = (() => {
       const on = leaf && TAM.test(b.textContent);
       if (b.classList.contains("nta") !== on) b.classList.toggle("nta", on);
     });
+    // italic Tamil leans in a note (*stars* mean italics: owner, 23 Dec 2026); the reading faces draw it upright
+    root.querySelectorAll("i, em").forEach((b) => { const on = TAM.test(b.textContent); if (b.classList.contains("nta") !== on) b.classList.toggle("nta", on); });
   }
   function clean(html) {
     const src = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").body.firstChild, out = document.createElement("div");
@@ -131,6 +155,7 @@ const Notes = (() => {
         if (bg) st.push(`background-color:${bg}`);
         if (st.length) c.setAttribute("style", st.join(";"));
         if (n.tagName === "FONT" && n.getAttribute("color")) c.setAttribute("color", n.getAttribute("color"));
+        if (n.tagName === "OL" && /^[1-9]\d?$/.test(n.getAttribute("start") || "") && n.getAttribute("start") !== "1") c.setAttribute("start", n.getAttribute("start"));   // (2. after a paragraph)
         if (n.tagName === "LI" && n.dataset.done) c.dataset.done = n.dataset.done === "1" ? "1" : "0";
         if (n.tagName === "A") {
           const h = n.getAttribute("href") || "";
@@ -690,16 +715,16 @@ const Notes = (() => {
     if (!n) n = { id: newId(), key: cur.key, word: e.word, type: e.type || "", kind: "j", html: "", created: Date.now(), updated: Date.now() };
     const num = n.kind === "h" ? (numbered(cur.key).find((x) => x.id === n.id) || {}).num : 0;
     const pic = typeof Painted !== "undefined" && Painted.pic ? Painted.pic(e.word) : null;
-    const sub = n.kind === "h" ? `Highlight ${num} · ${day(n.created)}` : `${isNew ? "New note" : "Journal note"} · ${day(n.created)}`;
+    const sub = n.kind === "h" ? `Highlight · ${day(n.created)}` : `${isNew ? "New note" : "Journal"} · ${day(n.created)}`;
     const el = document.createElement("div");
     el.className = "ned"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Note on ${e.word}`);
     el.innerHTML = `<div class="ned-top"><button class="ned-bk" aria-label="Done">${sv(I.back, 22, 2.4)}</button>
         <span class="ned-th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}>${pic ? "" : escH(e.word.slice(0, 1))}</span>
-        <span class="ned-w"><b>${escH(e.word)}</b><small>${sub}</small></span><button class="ned-done">Done</button></div>
+        <span class="ned-w"><b>${escH(e.word)}</b><small>${sub}</small></span><button class="ned-del" aria-label="${n.kind === "h" ? "Remove highlight" : "Delete note"}">${sv(I.trash, 20, 1.9)}</button><button class="ned-done">Done</button></div>
       <div class="ned-sc"><div class="ned-paper">
         ${n.kind === "h" ? `<div class="ned-q c-${n.color}"><span class="qbar"></span><div><div class="k">Highlight ${num}</div><div class="s">“${escH(n.quote)}”</div></div></div>` : ""}
         <div class="ned-doc nrich" contenteditable="true" spellcheck="true" data-ph="${n.kind === "h" ? "Add a note to this highlight" : `Write anything about ${escH(e.word)}`}">${n.html}</div></div>
-        <button class="ned-del">${sv(I.trash, 16)}<span>${n.kind === "h" ? "Remove highlight" : "Delete note"}</span></button><div class="ned-pad"></div></div>
+        <div class="ned-pad"></div></div>
       <div class="ned-fb"><div class="r"><button class="b sel" data-p="style" aria-label="Text style"><span class="sl">Body</span>${sv(I.down, 16)}</button><i class="sp"></i>
           <button class="b" data-x="bold" style="font-weight:700">B</button><button class="b" data-x="italic" style="font-style:italic">I</button>
           <button class="b" data-x="underline" style="text-decoration:underline">U</button><button class="b" data-x="strikeThrough" style="text-decoration:line-through">S</button><i class="sp"></i>
@@ -713,6 +738,12 @@ const Notes = (() => {
     document.documentElement.classList.add("ned-open");
     const doc = el.querySelector(".ned-doc"), fb = el.querySelector(".ned-fb"), sc = el.querySelector(".ned-sc");
     relink(doc);
+    // a long word gets smaller letters, so it shows whole beside the bin and Done
+    // (a long phrase takes two lines)
+    const wb = el.querySelector(".ned-w b"), wr = document.createRange(); wr.selectNodeContents(wb);
+    const over = () => wr.getBoundingClientRect().width > wb.getBoundingClientRect().width;
+    for (let f = 20; f >= 14 && over(); f--) wb.style.fontSize = `${f}px`;
+    if (over()) wb.classList.add("two");
     ed = { el, n, doc, isNew, saved: null, sheet: null, sy: scrollY };
     // A new note starts with the keyboard up. iPhone shows the keyboard only inside the tap, but the
     // writing is still sliding up from below the screen then, and iPhone scrolled the whole page up to
@@ -754,7 +785,9 @@ const Notes = (() => {
       if (rd.letter) doc.style.letterSpacing = `${rd.letter}em`;
       if (rd.word) doc.style.wordSpacing = `${rd.word}px`;
     }
-    const blank = () => doc.classList.toggle("blank", !doc.textContent.trim() && !doc.querySelector("li, table, hr, .nvo, .nwl"));
+    // (a new note with nothing in it yet has nothing to delete: its bin comes in with the first word)
+    const bin = el.querySelector(".ned-del");
+    const blank = () => { const b = !doc.textContent.trim() && !doc.querySelector("li, table, hr, .nvo, .nwl"); doc.classList.toggle("blank", b); bin.classList.toggle("off", b && n.kind === "j"); };
     const para = () => {
       const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return;
       let x = s.anchorNode; if (!x || x === doc || !doc.contains(x)) return;
@@ -766,12 +799,14 @@ const Notes = (() => {
     doc.addEventListener("compositionend", () => setTimeout(para, 0));
     blank();
     // Pasted text comes in plain, a paragraph for each line, with no blank lines between (they made big
-    // gaps, owner 20 Dec 2026); its own fonts and colours are left behind.
+    // gaps, owner 20 Dec 2026); its own fonts and colours are left behind. Format symbols in it (**bold**,
+    // ## heading, - bullet, → example …) come in as the real thing (owner, 23 Dec 2026; notemd.js).
     doc.addEventListener("paste", (ev) => {
       ev.preventDefault();
       const t0 = ((ev.clipboardData || window.clipboardData).getData("text/plain") || "").replace(/\r\n?/g, "\n");
       const lines = t0.split("\n").map((x) => x.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean);
       if (!lines.length) return;
+      if (pasteMarks(t0, lines.length)) return;
       // into an empty note, or loose words at the top: a paragraph first, so the first line gets one too
       if (!doc.firstChild) { doc.innerHTML = "<p><br></p>"; const r = document.createRange(); r.setStart(doc.firstChild, 0); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
       else para();
@@ -835,15 +870,54 @@ const Notes = (() => {
       if (by) sc.scrollTop += by;          // at once (a smooth scroll started on every key fell behind the typing)
     }
 
-    let armed = 0;
-    el.querySelector(".ned-del").onclick = (ev) => {
-      const b = ev.currentTarget, sp = b.querySelector("span");
-      if (!armed) { armed = setTimeout(() => { armed = 0; b.classList.remove("arm"); sp.textContent = n.kind === "h" ? "Remove highlight" : "Delete note"; }, 3000); b.classList.add("arm"); sp.textContent = "Tap again to delete"; tick(10); return; }
-      clearTimeout(armed); tick(14); remove(n); n.gone = true; close();
-    };
+    // The bin sits in the top bar, in sight however long the note is (owner, 23 Dec 2026: at the note's foot it was
+    // a long way down). One tap: the note goes, and an Undo pill brings it back.
+    bin.onclick = () => { clearTimeout(t); store(); tick(14); const kept = load().includes(n); if (kept) remove(n); n.gone = true; close(); if (kept) undoPill(n); };
     el.querySelector(".ned-done").onclick = () => close();
     el.querySelector(".ned-bk").onclick = () => close();
     ed.store = store; ed.fb = fb; ed.after = after; ed.reveal = reveal;
+  }
+  // Pasted text with format symbols goes in as real formatting. True when it did (plain text goes in the plain way).
+  function pasteMarks(text, count) {
+    if (typeof NoteMd === "undefined") return false;
+    const html = NoteMd.fromText(text); if (html == null) return false;
+    const doc = ed.doc, s = getSelection(); if (!s.rangeCount || !doc.contains(s.anchorNode)) return false;
+    if (!s.isCollapsed) document.execCommand("delete");
+    const box = document.createElement("div"); box.innerHTML = html;
+    const top = () => { let x = s.anchorNode; while (x && x !== doc && x.parentNode !== doc) x = x.parentNode; return x === doc ? null : x; };
+    let at = top();
+    // a few words into the middle of a line: just the words, bold and all
+    if (count === 1 && box.children.length === 1 && box.firstChild.tagName === "P" && at && at.textContent.trim()) {
+      document.execCommand("insertHTML", false, `${/^ /.test(text) ? "&nbsp;" : ""}${box.firstChild.innerHTML}${/ $/.test(text) ? "&nbsp;" : ""}`); return true;
+    }
+    // Whole lines: they go in as blocks of their own after the line the caret is in (an empty line gives way to
+    // them). Put in through the editor's own insertHTML, so Undo takes them out again.
+    if (at && at.textContent.trim()) {
+      if (/^(UL|OL|TABLE)$/.test(at.nodeName)) { const p = document.createElement("p"); p.appendChild(document.createElement("br")); at.after(p); const c = document.createRange(); c.setStart(p, 0); s.removeAllRanges(); s.addRange(c); }
+      else document.execCommand("insertParagraph");
+      at = top();
+    }
+    document.execCommand("insertHTML", false, html);
+    return true;
+  }
+  // "Note deleted · Undo": the lists' own pill (a bar counts down), over whatever page is showing
+  let pill = null;
+  function undoPill(n) {
+    if (pill) pill.end();
+    const u = document.createElement("div"); u.className = "undo nundo"; u.setAttribute("role", "status");
+    u.innerHTML = `<span>${n.kind === "h" ? "Highlight removed" : "Note deleted"}</span><button>Undo</button><i class="cd"></i>`;
+    document.body.appendChild(u);
+    u.animate([{ transform: "translate(-50%, 160%)", opacity: 0 }, { transform: "translate(-50%, 0)", opacity: 1 }], { duration: 320, delay: 180, easing: "cubic-bezier(.2,0,0,1)", fill: "backwards" });
+    u.querySelector(".cd").animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 6000, delay: 180, fill: "forwards" });
+    const out = () => { u.animate([{ transform: "translate(-50%, 0)", opacity: 1 }, { transform: "translate(-50%, 160%)", opacity: 0 }], { duration: 240, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => u.remove(); };
+    const me = pill = { end: () => { clearTimeout(tm); if (pill === me) pill = null; out(); voiceIds(n.html).forEach((v) => voiceDel(v)); } };
+    const tm = setTimeout(me.end, 6180);
+    u.querySelector("button").onclick = () => {
+      clearTimeout(tm); pill = null; tick(10); out();
+      delete n.gone; if (cur && cur.key === n.key) cur.focus = n.id;
+      save(n);                                   // (its date is now, so the other phones bring it back too)
+      if (!ed) repaint();
+    };
   }
   // Where the caret is. An empty line has no caret box of its own, so take one line at the top of the
   // box it's in (or at the foot, when the caret sits after the box's last child).
@@ -880,7 +954,11 @@ const Notes = (() => {
   function close(then) {
     if (!ed) return;
     const { el, n } = ed;
-    if (!n.gone) ed.store();
+    if (!n.gone) {
+      ed.store();
+      // symbols that were typed, not pasted, turn into formatting when the note is done
+      if (load().includes(n) && typeof NoteMd !== "undefined") { let h = null; try { h = NoteMd.fix(n.html); } catch { /* left as typed */ } if (h != null && (h = clean(h)) !== n.html) { n.html = h; save(n); } }
+    }
     closePop(true);
     if (ed.sheet) ed.sheet.remove();
     document.removeEventListener("selectionchange", ed.onsel);
@@ -1324,5 +1402,5 @@ const Notes = (() => {
 
   return { mount, paintSection, drawList, page, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,
     // for notesync.js: the notes as kept, and a whole new set from the cloud (no echo back to it)
-    _raw: () => load(), _put: (arr) => { cache = arr; persist(); if (!ed) repaint(); } };
+    _raw: () => load(), _put: (arr) => { cache = tidy(arr); persist(); if (!ed) repaint(); } };
 })();
