@@ -154,6 +154,7 @@ html[data-theme="dark"] .nrich h2 { color: #FF9AA6; }
 html[data-theme="dark"] .nrich :is(ul, ol):not(.nchk) > li::marker { color: #FF9AA6; }
 .nrich :is(i, em).nta { font-family: "Wordly Tamil", "Wordly Slant", Georgia, serif; }   /* (that face has no italic of its own, so the browser slants it) */
 .nrich ul.nchk { list-style: none; padding-left: 0; }
+.nrich ul.nchk > :is(ul, ol) { margin-left: 26px; }   /* (pushed in, under its circle's words) */
 .nrich ul.nchk > li { position: relative; padding-left: 30px; min-height: 24px; }
 .nrich ul.nchk > li::before { content: ""; position: absolute; left: 0; top: .2em; width: 18px; height: 18px; border-radius: 50%; border: 1.8px solid rgba(var(--ink-rgb, 58,35,80), .38); box-sizing: border-box; cursor: pointer; }
 .nrich ul.nchk > li[data-done="1"] { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(var(--ink-rgb, 58,35,80), .35); }
