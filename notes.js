@@ -189,6 +189,10 @@ const Notes = (() => {
     const d = new DOMParser().parseFromString(`<div>${String(html).replace(/<\/h\d[^>]*>/gi, "$& · \u0001").replace(/<(\/p|\/div|br|\/li|\/tr|\/blockquote)[^>]*>/gi, "$& ")}</div>`, "text/html");
     return d.body.textContent.replace(/\s+/g, " ").replace(/ · \u0001\s*$/, "").replace(/\u0001/g, "").trim();
   }
+  // What is read from a note is remembered until the note changes (My notes asks for it again and again)
+  const known = new WeakMap();
+  const memo = (n) => { let m = known.get(n); if (!m || m.html !== n.html) known.set(n, (m = { html: n.html })); return m; };
+  const said = (n) => { const m = memo(n); return m.say != null ? m.say : (m.say = plain(n.html).toLowerCase()); };
   // a link that is a wordly word, updated to the word's entry number now
   function relink(root) {
     root.querySelectorAll("a.nwl[data-w]").forEach((a) => {
@@ -591,6 +595,30 @@ const Notes = (() => {
     return `<div class="xd c-${c}" data-n="${n.id}" data-press="0.97" data-press-el=".xc" role="listitem"><div class="xc"><div class="dd">${day(n.created)} ${tag}</div>
       <div class="xb">${n.kind === "h" ? `<div class="qq">“${escH(n.quote)}”</div>` : ""}${body}</div></div></div>`;
   }
+  // A long note's card holds only its start: laying out every word of every note made the word page stutter as it
+  // opened (owner, 23 Dec 2026). The rest waits here, and comes in whole if the card has room for more after all
+  // (a taller card, smaller letters, a turned phone).
+  const waiting = new WeakMap();
+  function shorten(tx) {
+    if (tx.textContent.length < 1300) return;
+    const kids = [...tx.childNodes]; let len = 0, first = false, i = 0;
+    for (; i < kids.length; i++) {
+      const k = kids[i], t = k.textContent;
+      if (k.nodeType !== 1 || !BLOCK.test(k.tagName)) return;                // (loose words: left whole)
+      len += t.length; if (t.trim() && !/^H\d$/.test(k.tagName)) first = true;
+      if (first && len >= 900) break;                                        // (its whole first paragraph, always)
+    }
+    if (i >= kids.length - 1) return;
+    const rest = document.createDocumentFragment(); rest.append(...kids.slice(i + 1));
+    waiting.set(tx, rest); room.observe(tx);
+  }
+  const dress = (tx) => { relink(tx); markTa(tx); tx.querySelectorAll(".nvo").forEach((v) => (v.dataset.press = "0.94")); };   // (a voice note's chip presses, not its card)
+  function fill(tx) {
+    const rest = waiting.get(tx); if (!rest) return;
+    if (tx.getBoundingClientRect().bottom >= tx.closest(".xb").getBoundingClientRect().bottom + 60) return;
+    waiting.delete(tx); room.unobserve(tx); tx.append(rest); dress(tx);
+  }
+  const room = new ResizeObserver((es) => es.forEach(({ target: tx }) => (tx.isConnected ? fill(tx) : room.unobserve(tx))));
   function drawCard(el) {
     numbered(cur.key);
     const all = notesOf();
@@ -609,9 +637,7 @@ const Notes = (() => {
       <button class="add" aria-label="Write a note">+ Add</button></div>
       <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.97" data-press-el=".xc" role="button"><div class="xc">${sv(I.plus, 20, 2.4)}<span>New note</span><small>Write anything about ${escH(cur.e.word)}</small></div></div></div>
       ${all.length > 1 ? `<div class="xdots" aria-hidden="true">${all.map(() => "<i></i>").join("")}</div>` : ""}`;
-    relink(el);
-    el.querySelectorAll(".nrich").forEach(markTa);
-    el.querySelectorAll(".nrich .nvo").forEach((v) => (v.dataset.press = "0.94"));   // a voice note's chip presses, not its card
+    el.querySelectorAll(".nrich").forEach((tx) => { shorten(tx); dress(tx); });
     const row = el.querySelector(".xrow");
     // Every card shows at least its note's whole first paragraph, however many lines (owner, 20 Dec 2026): the deck
     // grows as tall as the longest first paragraph needs (the cards stay one height, "+ New note" too); what comes
@@ -636,10 +662,11 @@ const Notes = (() => {
           if (/^(UL|OL)$/.test(end.tagName) && end.querySelector("li")) end = end.querySelector("li");
         }
         const top = c.getBoundingClientRect().top, eb = end.getBoundingClientRect().bottom;
-        const more = tx.getBoundingClientRect().bottom > eb + 1 || tx.scrollHeight > tx.clientHeight + 1;
+        const more = waiting.has(tx) || tx.getBoundingClientRect().bottom > eb + 1 || tx.scrollHeight > tx.clientHeight + 1;
         need = Math.max(need, Math.ceil(eb - top + (more ? 46 : 12)));       // (46: under it, the fade's room)
       }
       if (need > base + 1) cards.forEach((c) => (c.style.height = need + "px"));
+      row.querySelectorAll(".tx.nrich").forEach(fill);
       row.querySelectorAll(".xb").forEach((b) => b.classList.toggle("ovf", b.scrollHeight > b.clientHeight + 2));
     };
     fit1();
@@ -702,8 +729,12 @@ const Notes = (() => {
     const n = load().find((x) => x.id === en.dataset.n); if (!n) return;
     const li = ev.target.closest(".nchk > li");
     if (li && ev.clientX - li.getBoundingClientRect().left < 30) {   // a checklist's circle: tick it here
+      const i = [...en.querySelectorAll(".nchk > li")].indexOf(li);
       li.dataset.done = li.dataset.done === "1" ? "0" : "1"; tick(6);
-      n.html = clean(en.querySelector(".tx").innerHTML); save(n); return;
+      // (in the note as it is kept: the card may hold only its start)
+      const all = new DOMParser().parseFromString(`<div>${n.html}</div>`, "text/html").body.firstChild, it = all.querySelectorAll(".nchk > li")[i];
+      if (it) { it.dataset.done = li.dataset.done; n.html = clean(all.innerHTML); save(n); }
+      return;
     }
     tick(); edit(n);
   }
@@ -1228,7 +1259,7 @@ const Notes = (() => {
       ns.sort((a, b) => b.updated - a.updated);
       let front = ns[0];
       if (q) {
-        const hit = ns.find((n) => `${n.quote || ""} ${plain(n.html)}`.toLowerCase().includes(q));
+        const hit = ns.find((n) => `${(n.quote || "").toLowerCase()} ${said(n)}`.includes(q));
         if (!hit && !ns[0].word.toLowerCase().includes(q)) continue;
         if (hit) front = hit;
       }
@@ -1260,20 +1291,31 @@ const Notes = (() => {
     walk(root); flush();
     return out;
   }
+  // Only the start of a long note is read, up to a whole first paragraph and more letters than a card's four lines
+  // hold: reading and laying out every word of every note froze this page as it opened (owner, 23 Dec 2026).
+  const SEEN = 700;
+  function start(n) {
+    const m = memo(n), s = String(n.html || "");
+    for (let k = 4000; !m.ps && k < s.length; k *= 2) {
+      const ps = paras(s.slice(0, k)); ps.pop();                             // (the last one may be cut short)
+      if (ps.some((p) => !p.h) && ps.reduce((a, p) => a + p.t.length, 0) >= SEEN) m.ps = ps;
+    }
+    return m.ps || (m.ps = paras(s));
+  }
   // (Full previews shows each note's first paragraph whole, a title above it too; the rest is .nmore, owner 20 Dec 2026)
-  function notePreview(n) {
+  function notePreview(n, left) {
     const q = n.kind === "h" && n.quote ? `<mark class="c-${n.color}">${escH(n.quote)}</mark>` : "";
     let first = -1;
-    const pp = paras(n.html); pp.forEach((p, i) => { if (first < 0 && !p.h) first = i; });
+    const pp = start(n); pp.forEach((p, i) => { if (first < 0 && !p.h) first = i; });
     if (first < 0) first = pp.length - 1;
-    const ps = pp.map((p, i) => `<span class="nl${p.h ? " nh" : ""}${i > first ? " nmore" : ""}${TAM.test(p.t) ? " nta" : ""}">${escH(p.t)}</span>`).join("");
+    const ps = pp.filter((p, i) => { const on = i <= first || left.n > 0; if (on) left.n -= p.t.length; return on; }).map((p, i) => `<span class="nl${p.h ? " nh" : ""}${i > first ? " nmore" : ""}${TAM.test(p.t) ? " nta" : ""}">${escH(p.t)}</span>`).join("");
     return `<span class="np"><i class="nd" style="background:${DOT[colOf(n)]}"></i>${q}${ps}</span>`;
   }
   // the colour card of a collection's page (Cards.html), its line under the word swapped for the word's notes
   function noteCard(x, seed) {
-    const e = x.e, list = [x.front, ...x.notes.filter((m) => m !== x.front)];
+    const e = x.e, list = [x.front, ...x.notes.filter((m) => m !== x.front)], left = { n: SEEN };
     let h = Cards.html(e, seed);
-    h = h.slice(0, h.lastIndexOf('<div class="g">')) + `<div class="g ng">${list.map(notePreview).join("")}</div></div></a>`;
+    h = h.slice(0, h.lastIndexOf('<div class="g">')) + `<div class="g ng">${list.map((m) => notePreview(m, left)).join("")}</div></div></a>`;
     return h.replace(`href="#/word/${e.id}?c=${seed}"`, `href="#/word/${e.id}?c=${seed}&amp;n=${encodeURIComponent(x.front.id)}"`);
   }
   // Full previews (remembered with the other lists'): the cards in view open or close smoothly

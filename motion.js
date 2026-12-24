@@ -478,14 +478,24 @@ const Motion = (() => {
     if (feed) feed.style.transformOrigin = `${cx}px ${cy}px`;
     const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), out = (x) => 1 - Math.pow(1 - x, 3);
     const D = 740;
-    tween({ duration: D, update: (_, t) => {
-      const f = io(t), k = S * f * f, tf = `translate(${cx} ${cy}) scale(${k.toFixed(4)}) translate(-50 -50)`;
+    const at = (t) => {
+      const f = io(t), k = Math.max(0.005, S * f * f), tf = `translate(${cx} ${cy}) scale(${k.toFixed(4)}) translate(-50 -50)`;
       hole.setAttribute("transform", tf); ring.setAttribute("transform", tf);
       ring.style.opacity = String(Math.min(1, t * 6) * (1 - f));
       const g = out(Math.min(1, (t * D) / 300));                       // the W fades and grows as the window opens
       if (icon) { icon.style.opacity = String(1 - g); icon.style.transform = `scale(${(1 + 0.4 * g).toFixed(4)})`; }
       if (feed) feed.style.transform = `scale(${(1.04 - 0.04 * f).toFixed(4)})`;   // Home grows into place
-    }, done: () => { if (feed) { feed.style.transform = ""; feed.style.transformOrigin = ""; } splash.remove(); } });
+    };
+    const open = () => tween({ duration: D, update: (_, t) => at(t), done: () => { if (feed) { feed.style.transform = ""; feed.style.transformOrigin = ""; } splash.remove(); } });
+    // Home is drawn for the first time as the window goes in over it, and on a slow phone that ate the circle's first
+    // steps (owner, 23 Dec 2026: "the circle animation is still a bit choppy"). So the window sits there first, a dot
+    // behind the W, and opens once four pictures in a row came easily (or after .7 s at the latest).
+    at(0.0001);
+    const since = performance.now(); let last = 0, easy = 0;
+    requestAnimationFrame(function calm(now) {
+      easy = last && now - last < 40 ? easy + 1 : 0; last = now;
+      if (easy >= 4 || now - since > 700) open(); else requestAnimationFrame(calm);
+    });
   }
 
   // back: true while the router builds a page the reader is coming back to (its cards do not rise in again)
