@@ -554,19 +554,30 @@ const Word = (() => {
   // A word kept only in a named list opens the lists sheet instead. While reading down, the bar
   // tucks away out of sight (no reading line any more: user, 12 Dec 2026); it comes back when
   // scrolling up a little or at the end. Returns nothing (there is no top row).
+  const wideOn = () => typeof Wide !== "undefined" && Wide.on;   // a laptop, a desktop, an iPad (wide.js)
   function wordBar(view, e, seed, headPron) {
     view.classList.add("wbar");
     const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M7 11H5v10h14V11h-2"/></svg>';
     const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></svg>';
     const box = document.createElement("div"); box.innerHTML = Painted.dock("");
-    const nav = box.firstElementChild; nav.classList.add("snap", "wdock");
-    nav.querySelector("a.srch").outerHTML = `<a href="#/settings/font" class="font" aria-label="Font" data-press><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Font</b></a>`;
-    // No Review button on a word page (Back, named after the place it leads to, takes you there).
-    nav.querySelector("a.star")?.remove();
-    nav.querySelector("a.saved").outerHTML = `<a class="keep" role="button" aria-label="Save" data-press>${BOOK}<b>Save</b></a>`;
-    nav.insertAdjacentHTML("beforeend", `<a class="share" role="button" aria-label="Share" data-press>${SHARE}<b>Share</b></a>`);
-    nav.querySelectorAll("a i").forEach((x) => x.remove());   // no counters on a word page
-    if (typeof Nav !== "undefined") Nav.dock(nav);             // Back goes in first, before Home
+    const desk = wideOn() && Wide.desk, nav = desk ? view.querySelector(".wdbi") : box.firstElementChild;
+    if (desk) {
+      // A laptop (owner, 24 Dec 2026: Design 1): the same buttons stand over the sky, the way back at the left, Font,
+      // Save and Share at the right, and stay at the top as the page scrolls. Home and Game are in the side menu.
+      nav.prepend(Nav.pill());
+      nav.insertAdjacentHTML("beforeend", `<a href="#/settings/font" class="wdb font" aria-label="Font" data-press="0.96"><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Font</b></a>
+        <a class="wdb keep" role="button" tabindex="0" aria-label="Save" data-press="0.96">${BOOK}<b>Save</b></a><a class="wdb share" role="button" tabindex="0" aria-label="Share" data-press="0.96">${SHARE}<b>Share</b></a>`);
+      nav.addEventListener("keydown", (ev) => { const b = ev.target.closest(".keep, .share"); if (b && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); b.click(); } });
+    } else {
+      nav.classList.add("snap", "wdock");
+      nav.querySelector("a.srch").outerHTML = `<a href="#/settings/font" class="font" aria-label="Font" data-press><span class="aa"><span class="A">A</span><span class="a">a</span></span><b>Font</b></a>`;
+      // No Review button on a word page (Back, named after the place it leads to, takes you there).
+      nav.querySelector("a.star")?.remove();
+      nav.querySelector("a.saved").outerHTML = `<a class="keep" role="button" aria-label="Save" data-press>${BOOK}<b>Save</b></a>`;
+      nav.insertAdjacentHTML("beforeend", `<a class="share" role="button" aria-label="Share" data-press>${SHARE}<b>Share</b></a>`);
+      nav.querySelectorAll("a i").forEach((x) => x.remove());   // no counters on a word page
+      if (typeof Nav !== "undefined") Nav.dock(nav);             // Back goes in first, before Home
+    }
     const keep = nav.querySelector("a.keep"), share = nav.querySelector("a.share");
     const inSaved = () => saved().some((r) => r.id === e.id);
     const paint = () => {
@@ -590,7 +601,7 @@ const Word = (() => {
       else document.querySelector(".savednote")?.remove();
     });
     share.addEventListener("click", (ev) => { ev.preventDefault(); if (navigator.vibrate) navigator.vibrate(8); Menu.shareWord(e, seed); });
-    view.appendChild(nav);
+    if (!desk) view.appendChild(nav);
     return null;
   }
 
@@ -604,7 +615,7 @@ const Word = (() => {
     n.querySelector("[data-add]").addEventListener("click", (e) => {
       e.preventDefault();
       n.remove();
-      const t = document.querySelector(".tray2, .wdock a.keep");
+      const t = document.querySelector(".tray2, .wdock a.keep, .wdbar a.keep");
       Lists.saveSheet(entry, () => t && t.refreshMark && t.refreshMark());
     });
     document.body.appendChild(n);
@@ -902,7 +913,7 @@ const Word = (() => {
     const glint = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { glint.unobserve(x.target); x.target.classList.add("on"); } }), { threshold: 0.4 });
     box.querySelectorAll(".sheen").forEach((x) => glint.observe(x));
     if (box.classList.contains("go")) return;
-    const seen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { seen.disconnect(); joinPieces(box); } }, { rootMargin: "0px 0px -18% 0px" });
+    const seen = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { seen.disconnect(); joinPieces(box); } }, { rootMargin: wideOn() ? "0px" : "0px 0px -18% 0px" });
     seen.observe(box.querySelector(".inword"));
   }
 
@@ -989,6 +1000,19 @@ const Word = (() => {
     };
     for (const k in V) view.style.setProperty(k, V[k]);
   }
+  // A wide page (owner, 24 Dec 2026: Design 1): the word stands on the hour's sky itself, so it takes the sky's ink;
+  // its pills, the buttons and the cards are frosted, in the page's own ink.
+  function wideVars(view, P) {
+    const lt = !P.dark, white = P.hInk.toUpperCase() === "#FFFFFF", a = Sky.rgba;
+    const V = {
+      "--phink": P.hInk, "--phshadow": white ? "0 2px 18px rgba(10,20,70,.4)" : "none", "--phlabel": white ? "#FFFFFF" : P.hInk, "--wlit": white ? "#FFD36E" : P.acc,
+      "--phpill": lt ? "rgba(255,255,255,.93)" : a(Sky.mixc(P.g[0], "#FFFFFF", 0.07), 0.82), "--wpink": lt ? P.ink : "#FFFFFF", "--wplit": lt ? P.acc : "#FFD36E",
+      "--wdbtn": lt ? "rgba(255,255,255,.93)" : a(Sky.mixc(P.g[0], "#FFFFFF", 0.07), 0.82), "--wdbth": lt ? "#FFFFFF" : Sky.mixc(P.g[0], "#FFFFFF", 0.2), "--wbarbg": a(P.g[0], 0.84),
+      "--wdc": lt ? "rgba(255,255,255,.80)" : "rgba(255,255,255,.085)", "--wdch": lt ? "#FFFFFF" : "rgba(255,255,255,.15)", "--wdr": lt ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.16)",
+      "--wds": lt ? `0 10px 30px ${a(P.ink, 0.1)}` : "0 12px 30px rgba(0,0,0,.28)", "--wdpic": lt ? "#FFFFFF" : Sky.mixc(P.g[1], "#FFFFFF", 0.12),
+    };
+    for (const k in V) view.style.setProperty(k, V[k]);
+  }
 
   async function build(view, id, seed, { wotd = false, returning = false } = {}, ready) {
     const e = data.byId.get(id);
@@ -1026,6 +1050,8 @@ const Word = (() => {
     view.dataset.top = picEdge || P.g[0];
     if (picEdge) view.style.setProperty("--ptop", picEdge);
     hourVars(view, P, !!pic);
+    const WD = wideOn();                               // the wide page: a landscape across the top, two columns below (Design 1, 24 Dec 2026)
+    if (WD) { view.classList.add("wdw"); view.dataset.top = P.sky[0]; wideVars(view, P); }
     view.style.setProperty("--pc", pic ? pic[2] : "#A8446C");
     // A word without a picture: the room the mountains had under the word (12 Dec 2026) now sits above it, for the
     // lake's sky and far shore (plain header C, word.css .plake); the header keeps its height, and its fold.
@@ -1041,16 +1067,28 @@ const Word = (() => {
     const label = wotd ? "WORD OF THE DAY" : "";
     // .fpi / .hsi: the picture and the sky inside their folding frames, each with a veil (.fveil) in the
     // page's colour that the slim bar fades in with (see the fold below).
-    view.innerHTML = `<div class="wp">
+    const pronRow = headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><i class="hbr" aria-hidden="true"></i><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>${typeof Notes !== "undefined" ? `<button class="hnote${Notes.has(e) ? " has" : ""}" aria-label="Write a note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ""}</div></div>` : "";
+    const miniBar = `<div class="pw-mini" data-press data-press-el=".msp"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div>`;
+    // Wide: the painting is a card of its own at the head of the side column; the cards that follow the meaning stand under it.
+    const picCard = WD && pic ? `<figure class="wdpic"><img src="data/pics/${pic[0]}.webp" alt="" width="400" height="300"><figcaption class="pwcap"><span>${pic[1]}</span></figcaption></figure>` : "";
+    const wideBody = (main, side) => `<div class="wmain">${main}</div><aside class="waside">${picCard}${side}</aside>`;
+    view.innerHTML = WD ? `<div class="wp">
+      <header class="wp-head wdh${headPron ? " hasp" : ""}"><div class="wdsky" aria-hidden="true"></div><div class="in">
+        ${wotd ? `<div class="wdlab">${esc(label)}</div>` : ""}
+        <div class="f-word"><span class="word" role="button" tabindex="0" aria-label="Hear the word">${esc(e.word)}</span></div>
+        <div class="f-pos"><div class="pos">${pos(e.type)}</div></div>
+        ${pronRow}</div></header>
+      <div class="wp-body"><div class="body-in${pic ? " withpic" : ""}">${defNow ? "" : wideBody(loadingBody(e), "")}</div></div></div>
+      <div class="wdbar"><div class="wdbi">${miniBar}</div></div>` : `<div class="wp">
       <header class="wp-head sheen${headPron ? " hasp" : ""}${pic ? " haspic" : " plake"}" style="background:${gradient(seed)}">${pic
         ? `<div class="fold f-pic"><div class="fpi"><div class="pwpic"><img src="data/pics/${pic[0]}.webp" alt=""><svg viewBox="0 0 384 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 C70 32 140 2 200 18 S330 34 384 6 V34 H0Z" style="fill:var(--pg0)"/></svg></div><div class="pwcap"><span>${pic[1]}</span></div><i class="fveil"></i></div></div>`
         : `<div class="pw-hsky" aria-hidden="true"><div class="hsi"><svg preserveAspectRatio="xMidYMax slice"></svg><i class="fveil"></i></div></div>`}<div class="in">
         <div class="fold f-label" style="height:${labelH}px"><div class="label"><span>${esc(label)}</span></div></div>
         <div class="f-word"><span class="word" role="button" aria-label="Hear the word">${esc(e.word)}</span></div>
         <div class="fold f-pos" style="height:30px"><div class="pos">${pos(e.type)}</div></div>
-        ${headPron ? `<div class="fold f-pron" style="height:${pronH}px"><div class="hpron"><span class="sayit onclr" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(headPron)}</span></span><i class="hbr" aria-hidden="true"></i><span class="hpos">${pos(e.type)}</span><button class="hinfo" aria-label="How to say it"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.6"/><path d="M10 9v5.4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>${typeof Notes !== "undefined" ? `<button class="hnote${Notes.has(e) ? " has" : ""}" aria-label="Write a note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ""}</div></div>` : ""}
+        ${pronRow}
         <div class="tail"></div></div>
-        <div class="pw-mini" data-press data-press-el=".msp"${BAR ? "" : ' aria-hidden="true"'}><span class="th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}></span><div class="mw"><b>${esc(e.word)}</b><span>${headPron ? `<span class="sp">${sayItHtml(headPron)}</span> · ` : ""}${pos(e.type)}</span></div><span class="msp">${SPEAKER}</span></div></header>
+        ${miniBar}</header>
       <div class="wp-body"><div class="top-space"></div><div class="body-in">${defNow ? "" : loadingBody(e)}</div></div></div>${picEdge ? '<div class="pw-tveil" aria-hidden="true"></div>' : ""}`;
     const head = view.querySelector(".wp-head");
     const body = view.querySelector(".wp-body");
@@ -1063,8 +1101,8 @@ const Word = (() => {
     // slim bar's ink differs from the colour over the sky, the word in that ink fading in (.wly-c).
     // .wpop takes the springy pop when it is tapped.
     const shadowed = getComputedStyle(wordEl).textShadow !== "none";
-    const inkTurn = !pic && lakeInk(P).toLowerCase() !== P.ink.toLowerCase();
-    const cuts = !pic && !/\s/.test(e.word.trim()) && partsMap ? partCuts(e.word) : [];   // where a long word may break (Long words A; a painted page's word stays as it was)
+    const inkTurn = !WD && !pic && lakeInk(P).toLowerCase() !== P.ink.toLowerCase();
+    const cuts = (WD || !pic) && !/\s/.test(e.word.trim()) && partsMap ? partCuts(e.word) : [];   // where a long word may break (Long words A; a painted page's word stays as it was)
     const lettersHtml = [...e.word].map((ch, i) => (ch === " " ? " " : `<span class="lt">${esc(ch)}</span>`)
       + (cuts.includes(i + 1) ? `<span class="wbk${ch === "-" ? " wh" : ""}" data-k="${i + 1}"></span>` : "")).join("");
     wordEl.innerHTML = `<span class="wpop">${shadowed ? `<span class="wly wly-a" aria-hidden="true">${lettersHtml}</span>` : ""}<span class="wly wly-b">${lettersHtml}</span>${inkTurn ? `<span class="wly wly-c" aria-hidden="true">${lettersHtml}</span>` : ""}</span>`;
@@ -1112,7 +1150,7 @@ const Word = (() => {
       lines = 1; head.classList.remove("wwrap");
       const breaks = (ks) => { for (const b of wordEl.querySelectorAll(".wbk")) b.classList.toggle("on", ks.includes(+b.dataset.k)); };
       breaks([]);
-      const room = wordEl.parentElement.clientWidth - 48;          // inside the 24 px margins either side
+      const room = wordEl.parentElement.clientWidth - (WD ? 0 : 48);          // inside the 24 px margins either side
       let lh = 0;
       const fits = () => wpop.offsetWidth <= room && (lines === 1 || wpop.offsetHeight <= lines * lh + 1);
       if (fits()) return;
@@ -1218,14 +1256,30 @@ const Word = (() => {
       fWord.style.height = `${wh - (wh - 44) * c}px`;
       if (!fPic) inEl.style.paddingTop = `calc(var(--top) + ${22 - 8 * c}px)`;
     };
-    layout(0);
+    if (!WD) layout(0);
     const fullH = head.offsetHeight;
-    body.style.paddingTop = fullH + "px";
-    view.style.setProperty("--hh", fullH + "px");      // where the page's colours begin
+    if (!WD) body.style.paddingTop = fullH + "px";
+    view.style.setProperty("--hh", WD ? "0px" : fullH + "px");      // where the page's colours begin
+    // Wide: nothing folds. The landscape scrolls away with the word, and the bar at the top takes the word and its
+    // speaker once they have gone under it.
+    const wbar = WD ? view.querySelector(".wdbar") : null, wsky = WD ? view.querySelector(".wdsky") : null;
+    let bandH = 0, barFrom = 0, wsize = "";
+    const wideFit = () => {
+      fitWord(); fitPron(); fitBarTitle(); fitBarLine();
+      const h = head.offsetHeight, rg = document.createRange(); rg.selectNodeContents(wordEl);
+      // (a very long word or idiom reaches into the scenery: the balloon and the sun make room for it)
+      const far = rg.getBoundingClientRect().right - head.getBoundingClientRect().left > head.clientWidth * (Wide.desk ? 0.56 : 0.6), k = h + "|" + far;
+      if (h && k !== bandH) { bandH = k; view.style.setProperty("--bandh", h + "px"); Wide.draw(wsky, Sky.full(), h, { base: 34, sunx: Wide.desk ? 0.9 : far ? 0.93 : 0.84, suny: Wide.desk ? 0.4 : far ? 0.12 : 0.34, bx: Wide.desk ? (far ? 0.73 : 0.62) : 0.7, ...(far && !Wide.desk ? { balloon: false } : {}), clear: 0.5 }); }
+      barFrom = Math.max(24, Math.round(wordEl.getBoundingClientRect().bottom + scrollY - wbar.offsetHeight));
+      miniTap(0);
+    };
+    const wideWatch = WD && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { const k = head.clientWidth + "|" + innerHeight; if (k === wsize || left) return; const first = !wsize; wsize = k; if (!first) wideFit(); }) : null;
+    wideWatch?.observe(head);
+    if (WD && animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) inEl.animate([{ opacity: 0, transform: "translate3d(0, 16px, 0)" }, { opacity: 1, transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,.8,.25,1)" });
 
     // Header entrance: spring(0.5, 150) — fades in while growing from 0.955 (the `scale` property, so it
     // never fights the fold's transform).
-    if (animate) {
+    if (animate && !WD) {
       head.style.opacity = "0";
       const sp = new Spring(0, { damping: 0.5, stiffness: 150, onUpdate: (v) => {
         head.style.opacity = Math.min(1, Math.max(0, v));
@@ -1266,7 +1320,7 @@ const Word = (() => {
     // The fold on the browser's scroll timeline: one animation per moving part, over the first `dist`
     // px of scrolling, written with this page's own numbers (no variables, so Safari can run them off
     // the main thread). Short pages (html.pw-short) don't scroll, so nothing folds there.
-    const TL = !window.__wpfJS && !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()") && CSS.supports("animation-range: 0px 1px"));
+    const TL = !WD && !window.__wpfJS && !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()") && CSS.supports("animation-range: 0px 1px"));
     const tag = "wpf" + (++wpfSeq);
     view.classList.add(tag);
     head.dataset.fold = TL ? "timeline" : "script";
@@ -1283,7 +1337,7 @@ const Word = (() => {
     };
     let miniOn = null;
     // (on the bar's children, so the bar itself, which the timeline fades, never changes style while scrolling)
-    const miniTap = (c) => { const on = c > 0.9; if (on !== miniOn) { miniOn = on; for (const k of mini.children) k.style.pointerEvents = on ? "auto" : ""; } };
+    const miniTap = WD ? () => { const on = scrollY > barFrom; if (on !== miniOn) { miniOn = on; wbar.classList.toggle("on", on); } } : (c) => { const on = c > 0.9; if (on !== miniOn) { miniOn = on; for (const k of mini.children) k.style.pointerEvents = on ? "auto" : ""; } };
     let foldQueued = false;            // one fold per frame, however many scroll events
     let trayMark = null, trayShown = true;   // (marked at the first scroll: coming Back to a word read half way, the bar and its way back stay in view)
     const trayEdge = () => {
@@ -1306,14 +1360,14 @@ const Word = (() => {
     // and one that needs scrolling always has room for the header to fold all the way.
     const fitRoom = () => {
       const bin = view.querySelector(".body-in");
-      if (!view.isConnected || !bin) return;
+      if (WD || !view.isConnected || !bin) return;
       const end = bin.getBoundingClientRect().bottom - body.getBoundingClientRect().top + (parseFloat(getComputedStyle(body).paddingBottom) || 0);
       const isShort = end <= innerHeight + 1 && scrollY <= 0;   // (never switched on mid-scroll)
       document.documentElement.classList.toggle("pw-short", isShort);
       const want = isShort ? "" : `calc(100vh + ${Math.ceil(dist)}px)`;
       if (body.style.minHeight !== want) body.style.minHeight = want;
     };
-    const roomWatch = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fitRoom()) : null;
+    const roomWatch = !WD && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fitRoom()) : null;
     roomWatch?.observe(view.querySelector(".body-in"));
     // Measures the fold once (and again when the fonts have come in): where each part is with the
     // header open and folded, so each can move in a straight line between the two.
@@ -1339,7 +1393,7 @@ const Word = (() => {
     // short: a single word on one line, a little smaller if need be; a saying on one line down to 16 px,
     // else on two balanced lines in place of the part of speech (16 down to 13 px, then to 11 px if it
     // must; three lines at 11 px only for the very longest), always between whole words.
-    const barWord = mini.querySelector(".mw b");
+    const barWord = mini.querySelector(".mw b"), BT = WD ? 21 : 23;      // (the bar title's full size)
     const fitBarTitle = () => {
       mini.classList.remove("mt2"); barWord.style.fontSize = barWord.style.lineHeight = "";
       let n = 1;                             // the lines it may take
@@ -1351,8 +1405,8 @@ const Word = (() => {
         size(lo / 2);
       };
       if (!over()) return;
-      if (!phrase) return largest(8, 23);    // one word: one line, never broken
-      size(16); if (!over()) return largest(16, 23);
+      if (!phrase) return largest(8, BT);    // one word: one line, never broken
+      size(16); if (!over()) return largest(16, BT);
       mini.classList.add("mt2"); n = 2;
       size(13); if (!over()) return largest(13, 16);
       size(11); if (!over()) return largest(11, 13);
@@ -1401,6 +1455,7 @@ const Word = (() => {
       if (th) th.innerHTML = lakeMini(P, g);   // the slim bar's circle shows the same lake
     };
     const measure = () => {
+      if (WD) return wideFit();
       view.classList.remove("wpf-on");
       const sc = head.style.scale; head.style.scale = "none";      // measured as laid out, not mid-entrance
       const unset = () => { for (const f of F) { if (f.ty != null) f.el.style.transform = ""; if (f.op) f.el.style.opacity = ""; } };
@@ -1462,8 +1517,8 @@ const Word = (() => {
       miniTap(c);
       fitRoom();
     };
-    measure();
     let left = false;
+    measure();
     // Measured again once the fonts are in, but never while the page moves: right away at the top, else as
     // soon as it has been still for 300 ms (so the same scroll position always shows the same frame).
     const whenStill = (fn) => {
@@ -1474,6 +1529,7 @@ const Word = (() => {
     };
     document.fonts?.ready.then(() => { if (view.isConnected && !left) whenStill(() => { if (view.isConnected && !left) measure(); }); });
 
+    if (WD) wordEl.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); wordEl.click(); } });
     // Tap the word to hear it: a tick, and a springy pop from 0.9.
     wordEl.addEventListener("click", () => {
       speak(e.word);
@@ -1481,11 +1537,12 @@ const Word = (() => {
       new Spring(0.9, { damping: 0.4, stiffness: 420, onUpdate: (v) => { wpop.style.transform = `scale(${v.toFixed(4)})`; } }).to(1).then(() => { wpop.style.transform = ""; });
     });
 
+    let holdSide = null;                 // wide: the side column stays where it is as the page leaves (below)
     const t = BAR ? null : tray(e, () => history.back(), seed);
     if (t) view.appendChild(t);
     view.cleanup = () => {
       left = true;
-      removeEventListener("scroll", onScroll); roomWatch?.disconnect();
+      removeEventListener("scroll", onScroll); roomWatch?.disconnect(); wideWatch?.disconnect(); holdSide?.();
       // The page leaves as it was: its fold is held where it is (the next page resets the scroll).
       paint(cNow()); view.classList.remove("wpf-on");
       document.documentElement.classList.remove("pw-short");
@@ -1524,12 +1581,23 @@ const Word = (() => {
     const mixes = ex.mixups.filter((m) => m.items.some(([eid]) => eid === id));
     const fams = ex.families.filter((f) => f.items.includes(id));
     const hasAfter = story || mixes.length || fams.length || inside;
-    bodyIn.innerHTML = `${pron && !headPron ? `<div class="sayit" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(pron)}</span></div>` : ""}${intro ? `<div class="dprose intro">${intro}</div><div style="height:${(Settings.paraGap() + 18).toFixed(1)}px"></div>` : ""}<div class="nslot"></div>
-      ${hasAfter ? `<div class="after">${story ? storyCard(story) : ""}${mixCard(mixes, id)}${inside ? insideCard(inside, e, seed, !animate) : familyCards(fams, id)}</div><div style="height:22px"></div>` : ""}
-      <div class="secs">${sections.map(([h], i) => `<div class="sec2" data-i="${i}"><div class="shd" data-press="0.975"><span class="sico">${icon(sectionIcon(h))}</span>
-        <span class="title">${esc(h).replace(/\b[A-Za-z]+(?:-[A-Za-z]+)+\b/g, (m) => (m.length <= 24 ? `<span style="white-space:nowrap">${m}</span>` : m))}</span><span class="chev">${CHEV}</span></div><div class="body"></div></div>`).join("")}</div>
-      <div class="dfoot"><div class="orn"><i></i><b></b><i></i></div><br>
-        <span class="holder"><span class="sring"></span><span class="bnc" style="display:inline-block"><span class="pill" data-press="0.95"><span class="ico">${DIE}</span>Surprise me</span></span></span></div>
+    const cards = `${story ? storyCard(story) : ""}${mixCard(mixes, id)}${inside ? insideCard(inside, e, seed, !animate) : familyCards(fams, id)}`, late = `${pron && !headPron ? `<div class="sayit" role="button" aria-label="Hear the word">${SPEAKER}<span class="sp">${sayItHtml(pron)}</span></div>` : ""}`;
+    // A laptop, a word with no painting and no cards of its own: the side column would hold little but an empty My
+    // notes, so the word's own summary ("In short", or how to remember it, or its examples) stands open there.
+    const sideI = WD && Wide.desk && !pic && !hasAfter && sections.length > 3 ? [/^in (short|brief|a nutshell)$/i, /remember/i, /^examples?$/i, /core idea|takeaway|big picture|wisdom|sum(s|med)? (it )?up|summary|one (line|sentence)/i, /^(similar words|common phrases)$/i, /./]
+      .map((re, n) => (n > 5 ? sections.findLastIndex : sections.findIndex).call(sections, ([h, html]) => re.test(h.trim()) && html.length < 1500 && !/<table/i.test(html))).find((i) => i >= 0) ?? -1 : -1;
+    const sideSec = sideI < 0 ? "" : `<div class="sec2 open wdopen" data-i="${sideI}"><div class="wdoh"><span class="sico">${icon(sectionIcon(sections[sideI][0]))}</span><span class="title">${esc(sections[sideI][0])}</span></div><div class="body"></div></div>`;
+    let gliding = [], colFit = null;     // (wide: what is moving as a section opens; and which column is held, see wideSide)
+    let nth = -1;                        // (its place among the cards in the column)
+    const secs = `<div class="secs">${sections.map(([h], i) => i === sideI ? "" : `<div class="sec2" data-i="${i}"${WD ? ` style="--i:${++nth};--j:${nth >> 1}"` : ""}><div class="shd" data-press="0.975"><span class="sico">${icon(sectionIcon(h))}</span>
+        <span class="title">${esc(h).replace(/\b[A-Za-z]+(?:-[A-Za-z]+)+\b/g, (m) => (m.length <= 24 ? `<span style="white-space:nowrap">${m}</span>` : m))}</span><span class="chev">${CHEV}</span></div><div class="body"></div></div>`).join("")}</div>`;
+    const foot0 = `<div class="dfoot"><div class="orn"><i></i><b></b><i></i></div><br>
+        <span class="holder"><span class="sring"></span><span class="bnc" style="display:inline-block"><span class="pill" data-press="0.95"><span class="ico">${DIE}</span>Surprise me</span></span></span></div>`;
+    bodyIn.innerHTML = WD ? wideBody(`${late}${intro ? `<div class="dprose intro">${intro}</div>` : ""}${secs}${foot0}`, `<div class="nslot"></div>${sideSec}${hasAfter ? `<div class="after">${cards}</div>` : ""}`)
+      : `${late}${intro ? `<div class="dprose intro">${intro}</div><div style="height:${(Settings.paraGap() + 18).toFixed(1)}px"></div>` : ""}<div class="nslot"></div>
+      ${hasAfter ? `<div class="after">${cards}</div><div style="height:22px"></div>` : ""}
+      ${secs}
+      ${foot0}
       <div class="wp-clear"></div>`;
     requestAnimationFrame(fitRoom);   // the real definition is in: does it still fit? (also watched by roomWatch)
 
@@ -1552,20 +1620,27 @@ const Word = (() => {
       const introEl = bodyIn.querySelector(".intro");
       const last = introEl ? revealLines(introEl, 0) : -LINE.stagger;
       const after = bodyIn.querySelector(".after");
-      if (after) riseAt(after, last);
-      bodyIn.querySelectorAll(".sec2").forEach((s, i) => riseAt(s, last + (i + 1) * LINE.stagger));
+      if (after && !WD) riseAt(after, last);
+      bodyIn.querySelectorAll(WD ? ".sec2 .shd" : ".sec2").forEach((s, i) => riseAt(s, last + (i + 1) * LINE.stagger));
+      if (WD) [...bodyIn.querySelectorAll(".waside > *")].forEach((s, i) => riseAt(s, i * 2 * LINE.stagger));   // the side column comes in with the first lines
     }
+    if (sideI >= 0) proseIn(bodyIn.querySelector(".wdopen .body"), sections[sideI][1]);
     // My notes: highlights in the meaning and the notes card under it (notes.js, 18 Dec 2026). After the
     // reveal has put each word in its box, so the marks sit inside the boxes and nothing is copied.
     if (typeof Notes !== "undefined") Notes.mount(view, bodyIn, e, sections);
 
     // Sections: tap to open (gliding up under the header) or close.
-    bodyIn.querySelectorAll(".sec2").forEach((sec) => {
+    bodyIn.querySelectorAll(".secs > .sec2").forEach((sec) => {
       const card = sec.querySelector(".shd");
       const openS = new Spring(0, { damping: 0.72, stiffness: 260, onUpdate: (v) => sec.style.setProperty("--open", v.toFixed(4)) });
       sec.openSpring = openS;
-      card.addEventListener("click", () => toggle(sec, sections[Number(sec.dataset.i)][1]));
+      card.addEventListener("click", () => (WD ? wideToggle : toggle)(sec, sections[Number(sec.dataset.i)][1]));
+      if (WD) {
+        card.setAttribute("role", "button"); card.tabIndex = 0; card.setAttribute("aria-expanded", "false");
+        card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); card.click(); } });
+      }
     });
+    if (WD) wideSide();
     const EMPH = "cubic-bezier(0.2, 0, 0, 1)";          // ease.emphasized
     // Everything laid out after `sec` on the page (later sections, the footer):
     // drawn `from` px away from its new place, gliding back to it.
@@ -1619,6 +1694,97 @@ const Word = (() => {
       };
       requestAnimationFrame(step);
     }
+    // A section's text, with the word itself picked out in gold in example sentences (lists of quotes, quotations)
+    function proseIn(b, html) {
+      b.innerHTML = `<div class="dprose">${html}</div>`;
+      const stem = e.word.toLowerCase().slice(0, Math.max(4, e.word.length - 2)).replace(/[^a-z]/g, "");
+      if (stem.length >= 3) {
+        const re = new RegExp(`\\b(${stem}[a-z]*)`, "gi");
+        for (const box of b.querySelectorAll("li, blockquote")) {
+          const tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
+          while (tw.nextNode()) { re.lastIndex = 0; if (re.test(tw.currentNode.nodeValue)) nodes.push(tw.currentNode); }
+          for (const n of nodes) { const sp = document.createElement("span"); sp.innerHTML = esc(n.nodeValue).replace(re, '<b class="hw">$1</b>'); n.replaceWith(...sp.childNodes); }
+        }
+      }
+    }
+    /* Wide (24 Dec 2026): the closed sections stand two to a row, and a section opens on a sheet of its own right under
+       its row, as wide as the column, pointing at the card that opened it. So no card ever changes its place in the
+       row: what comes after glides down, what was open folds away, and the card pressed stays where it is under the
+       mouse (the page moves only as far as the text needs to be seen). Every part glides from where it was to where it
+       is now, all on one curve: the page is laid out once, the rest is the browser's own animation. */
+    function wideToggle(sec, html) {
+      const was = bodyIn.querySelector(".secs > .sec2.open"), opening = sec !== was, card = sec.querySelector(".shd"), secsEl = bodyIn.querySelector(".secs");
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches, top = (el) => el.getBoundingClientRect().top;
+      const parts = [head];
+      const walk = (el) => { for (const c of el.children) {
+        if (c.matches(".wmain, .secs, .sec2") || getComputedStyle(c).display === "contents") walk(c);
+        else if (!c.matches(".body, .wdghost") && c.offsetHeight) parts.push(c);
+      } };
+      walk(bodyIn);
+      const t0 = parts.map(top), at0 = top(card), oldCard = was && was.querySelector(".shd"), oldB = was && was.querySelector(".body"), oldH = oldB ? oldB.offsetHeight : 0;
+      const sameRow = was && opening && Math.abs(top(oldCard) - at0) < 2;
+      gliding.forEach((a) => a.cancel()); gliding = [];
+      secsEl.querySelectorAll(".wdghost").forEach((g) => g.remove());
+      let ghost = null;
+      if (was) {
+        if (!sameRow && !still && oldB.firstElementChild) { ghost = document.createElement("div"); ghost.className = "wdghost"; ghost.setAttribute("aria-hidden", "true"); ghost.append(...oldB.childNodes); ghost.style.setProperty("--tx", getComputedStyle(oldB).getPropertyValue("--tx")); }
+        oldB.innerHTML = ""; was.classList.remove("open"); was.openSpring.to(0); oldCard.setAttribute("aria-expanded", "false");
+      }
+      const b = sec.querySelector(".body");
+      if (opening) { sec.classList.add("open"); sec.openSpring.to(1); card.setAttribute("aria-expanded", "true"); proseIn(b, html); }
+      // where the page should stand: the card pressed keeps its place, unless its text would be out of sight
+      colFit?.();                           // (which column is the longer now)
+      const lo = wbar.offsetHeight + 14, foot = Wide.desk ? 26 : 118, room = innerHeight - foot;
+      let want = at0;
+      if (opening) want = Math.min(want, Math.max(lo, room - (b.getBoundingClientRect().bottom - top(card))));
+      if (want < lo) want = lo;
+      for (let i = 0; i < 3 && Math.abs(top(card) - want) > 1; i++) scrollTo({ top: Math.max(0, Math.round(scrollY + top(card) - want)), behavior: "instant" });   // (again if a held column let go on the way)
+      if (opening && typeof Notes !== "undefined") { if (!still) revealLines(b.firstElementChild, 60); Notes.paintSection(b.firstElementChild, sections[Number(sec.dataset.i)][0]); }   // its highlights
+      if (still) return;
+      const full = opening ? b.offsetHeight : 0, ms = Math.round(Math.min(540, 340 + Math.max(full, oldH) * 0.16)), o = { duration: ms, easing: EMPH };
+      const t1 = parts.map(top), from = (el) => t0[parts.indexOf(el)] - t1[parts.indexOf(el)];      // (all measured before anything moves)
+      if (ghost) { ghost.style.top = `${oldCard.offsetTop + oldCard.offsetHeight + parseFloat(getComputedStyle(secsEl).rowGap || 0)}px`; secsEl.appendChild(ghost); }
+      parts.forEach((el, i) => {
+        const t = t1[i], d = t0[i] - t;
+        if (Math.abs(d) < 0.5 || (Math.max(t, t0[i]) + el.offsetHeight < -200) || Math.min(t, t0[i]) > innerHeight + 200) return;
+        gliding.push(el.animate([{ translate: `0 ${d}px` }, { translate: "0 0" }], o));
+      });
+      if (opening) {
+        const d = from(card), hid = sameRow ? Math.max(0, full - oldH) : full;
+        gliding.push(b.animate([{ translate: `0 ${d}px`, clipPath: `inset(-14px -40px ${hid}px -40px)` }, { translate: "0 0", clipPath: "inset(-14px -40px -40px -40px)" }], o));
+        gliding.push(b.animate([{ opacity: sameRow ? 0.3 : 0 }, { opacity: 1 }], { duration: ms * 0.6 }));
+      }
+      if (ghost) {                          // the sheet that was open folds away under its own card
+        const d = from(oldCard);
+        const a = ghost.animate([{ translate: `0 ${d}px`, clipPath: "inset(-14px -40px 0 -40px)" }, { translate: "0 0", clipPath: "inset(-14px -40px 100% -40px)" }], { ...o, fill: "forwards" });
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * 0.45, fill: "forwards" });
+        const g = ghost; a.onfinish = a.oncancel = () => g.remove();
+        gliding.push(a);
+      }
+    }
+    /* Wide: the two columns. On a laptop the shorter one stays in sight while the longer scrolls on beside it, so there
+       is never an empty half: held under the bar when it fits the window, else held once its foot is in view. On an
+       iPad held upright My notes stands under the painting when the meaning beside it is the taller of the two. */
+    function wideSide() {
+      const aside = bodyIn.querySelector(".waside"), cols = [bodyIn.querySelector(".wmain"), aside], intro = bodyIn.querySelector(".intro"), fig = bodyIn.querySelector(".wdpic"), slot = bodyIn.querySelector(".nslot");
+      const fit = () => {
+        if (!view.isConnected || left) return;
+        if (Wide.desk) for (const c of cols) { const v = `${Math.round(Math.min(wbar.offsetHeight + (c === aside ? 16 : 6), innerHeight - c.offsetHeight - 24))}px`; if (c.style.getPropertyValue("--st") !== v) c.style.setProperty("--st", v); }
+        else if (fig && intro && !bodyIn.querySelector(".wmain > .sayit")) { bodyIn.classList.remove("nleft"); const spare = intro.offsetHeight - fig.offsetHeight; bodyIn.classList.toggle("nleft", spare > 110); }
+      };
+      fit(); colFit = fit;
+      const ro = typeof ResizeObserver !== "undefined" && Wide.desk ? new ResizeObserver(fit) : null;
+      if (ro) cols.forEach((c) => ro.observe(c));
+      addEventListener("resize", fit);
+      document.fonts?.ready.then(fit);
+      holdSide = () => {
+        ro?.disconnect(); removeEventListener("resize", fit);
+        if (!Wide.desk || !aside.isConnected) return;
+        const at = cols.map((c) => c.getBoundingClientRect().top);        // (they stay exactly there as the page leaves)
+        for (const c of cols) { c.style.position = "relative"; c.style.top = "0px"; }
+        cols.forEach((c, i) => { c.style.top = `${at[i] - c.getBoundingClientRect().top}px`; });
+      };
+    }
     function toggle(sec, html) {
       const b = sec.querySelector(".body");
       if (sec.classList.contains("open")) {
@@ -1648,17 +1814,7 @@ const Word = (() => {
       });
       sec.classList.add("open");
       sec.openSpring.to(1);
-      b.innerHTML = `<div class="dprose">${html}</div>`;
-      // The word itself, picked out in gold in example sentences (lists of quotes, quotations)
-      const stem = e.word.toLowerCase().slice(0, Math.max(4, e.word.length - 2)).replace(/[^a-z]/g, "");
-      if (stem.length >= 3) {
-        const re = new RegExp(`\\b(${stem}[a-z]*)`, "gi");
-        for (const box of b.querySelectorAll("li, blockquote")) {
-          const tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
-          while (tw.nextNode()) { re.lastIndex = 0; if (re.test(tw.currentNode.nodeValue)) nodes.push(tw.currentNode); }
-          for (const n of nodes) { const sp = document.createElement("span"); sp.innerHTML = esc(n.nodeValue).replace(re, '<b class="hw">$1</b>'); n.replaceWith(...sp.childNodes); }
-        }
-      }
+      proseIn(b, html);
       const full = b.firstElementChild.offsetHeight;
       // Glide the card to 14 px under the (folded) header on the emphasized
       // curve: 300 + 0.4·travel ms, between 340 and 580. The folded header's height is taken as it is now

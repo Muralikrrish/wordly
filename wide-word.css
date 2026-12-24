@@ -1,0 +1,211 @@
+/* Wordly on bigger screens (wide.css has the frame): the word page, its My notes card, highlights and the note editor.
+   (Owner, 24 Dec 2026: Design 1.) The hour's landscape lies across the top with the word on it; below it the meaning
+   and its sections at a comfortable reading width, and beside them the painting and the cards. word.js builds it
+   (.wdw on the view), notes.js the notes. Its colours (--wd*, --phpill ...) come from word.js wideVars.
+     --wdg  the page's side room on this page; --was  the side column; --wgap  between the two; --wdt  the bar at the top */
+html.wd .view.wdw { --wdx: min(var(--wmax), 1240px); --wdg: max(var(--wpad), calc((100% - var(--wdx)) / 2)); --was: 288px; --wgap: 32px; --wdt: 66px; --wtitle: 64px; }
+html.wtab .view.wdw { --wdt: 62px; --wtitle: 60px; --wgap: 28px; }
+@media (min-width: 1250px) { html.wdesk .view.wdw { --was: 344px; --wgap: 40px; --wtitle: 72px; } }
+@media (min-width: 1480px) { html.wdesk .view.wdw { --was: 400px; --wgap: 44px; } }
+@media (min-width: 1700px) { html.wdesk .view.wdw { --was: 404px; --wgap: 48px; } }
+@media (min-width: 2200px) { html.wdesk .view.wdw { --was: 424px; --wgap: 56px; } }
+
+/* ---- the landscape with the word ---- */
+html.wd .view.pw .wdh { contain: none; position: relative; max-width: none; margin: 0; z-index: 1; will-change: auto; background: none !important; }
+html.wd .wdsky { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; pointer-events: none; }
+html.wd .view.pw .wdh .in { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 296px; padding: calc(var(--top) + var(--wdt) + 14px) var(--wdg) 58px; pointer-events: auto; }
+html.wtab .view.pw .wdh .in { min-height: 300px; padding-top: calc(var(--top) + 56px); padding-bottom: 60px; }
+@media (max-height: 780px) { html.wdesk .view.pw .wdh .in { min-height: 276px; padding-top: calc(var(--top) + var(--wdt) + 6px); padding-bottom: 54px; } }
+html.wd .wdlab { margin: 0 0 2px 3px; font: 600 13px/20px Outfit, sans-serif; letter-spacing: 2px; color: var(--phlabel); text-shadow: var(--phshadow); }
+/* the word and its pills keep to the left column, so the painting beside them is never touched */
+html.wd .view.pw .wdh .f-word { width: 100%; max-width: 860px; overflow: visible; }
+html.wdesk .view.pw .wdh .f-word { max-width: min(860px, calc(100% - var(--was) - var(--wgap))); }
+html.wd .view.pw .wdh .word { font-size: var(--wtitle); line-height: 1.12; letter-spacing: -.03em; padding: 0; margin-left: -3px; transform-origin: 0 50%; }
+html.wd .view.pw .wdh.hasp .f-pos { display: none; }
+html.wd .view.pw .wdh .f-pos { height: auto !important; display: block; padding: 0; margin-top: 13px; }
+html.wd .view.pw .wdh .f-pos .pos { display: inline-flex; align-items: center; height: 46px; padding: 0 19px; border-radius: 23px; background: var(--phpill); color: var(--wpink); font: italic 400 18px/46px Outfit, sans-serif; }
+html.wd .view.pw .wdh .f-pron { height: auto !important; width: 100%; overflow: visible; margin-top: 12px; }
+html.wd .view.pw .wdh .hpron { flex-wrap: wrap; overflow: visible; gap: 10px; padding: 0; justify-content: flex-start; }
+html.wd .view.pw .wdh .hpron > :not(.hbr) { --wlit: var(--wplit); box-sizing: border-box; height: 46px; border-radius: 23px; background: var(--phpill); color: var(--wpink); text-shadow: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background-color .18s; }
+html.wd .view.pw .wdh .hpron .sayit { padding: 0 20px 0 17px; font-size: 18.5px; cursor: pointer; }
+html.wd .view.pw .wdh .hpron .sayit b, html.wd .view.pw .wdh .hpron .sayit svg { color: var(--wpink); }
+html.wd .view.pw .wdh .hpron .hpos { display: inline-flex; align-items: center; padding: 0 19px; font-size: 18.5px; }
+html.wd .view.pw .wdh .hinfo, html.wd .view.pw .wdh .hnote { width: 46px; }
+html.wd .wp-head .hnote.has::after { top: 8px; right: 9px; }
+
+/* ---- the bar at the top: the way back and the buttons over the sky (a laptop); once the word has scrolled under it,
+   the bar takes a ground, the word and its speaker ---- */
+html.wd .wdbar { position: fixed; left: var(--wl); right: 0; top: 0; z-index: 51; box-sizing: border-box; height: calc(var(--top) + var(--wdt)); padding-top: var(--top); pointer-events: none; }
+html.wd .wdbar::before { content: ""; position: absolute; inset: 0; background: var(--wbarbg); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); box-shadow: 0 1px 0 var(--faint), 0 10px 30px rgba(20,30,80,.08); opacity: 0; transition: opacity .24s ease; }
+html.wd .wdbar.on::before { opacity: 1; }
+html.wd .wdbi { position: relative; height: 100%; box-sizing: border-box; padding: 0 var(--wdg); display: flex; align-items: center; gap: 10px; }
+html.wtab .wdbar { visibility: hidden; transition: visibility 0s .24s; } html.wtab .wdbar.on { visibility: visible; transition: none; }
+html.wd .wdb { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 42px; box-sizing: border-box; padding: 0 17px; border-radius: 21px; background: var(--wdbtn); color: var(--wpink); font: 600 15.5px/1 Outfit, sans-serif; letter-spacing: .1px; text-decoration: none; pointer-events: auto; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 3px 12px rgba(20,40,90,.09); transition: background-color .18s, box-shadow .18s; }
+html.wd .wdb svg { flex: none; width: 19px; height: 19px; } html.wd .wdb b { font: inherit; white-space: nowrap; }
+html.wd .wdb.back { padding-left: 14px; } html.wd .wdb.back b { max-width: 190px; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+html.wd .wdb .aa { display: inline-flex; align-items: baseline; font: 700 17px/1 Outfit, sans-serif; } html.wd .wdb .aa .a { font-size: 13px; }
+html.wd .wdb.keep svg path { fill: transparent; transition: fill .2s; } html.wd .wdb.keep.on svg path { fill: currentColor; } html.wd .wdb.keep.on svg { color: var(--gacc, #FFC24B); }
+html.wd .view.pw .wdbar .pw-mini { position: static; inset: auto; flex: 1; min-width: 0; height: auto; padding: 0 6px; align-items: center; gap: 12px; background: none; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.8,.25,1); }
+html.wd .view.pw .wdbar.on .pw-mini { opacity: 1; transform: none; pointer-events: auto; }
+html.wd .view.pw .wdbar .pw-mini::after { content: none; }
+html.wd .view.pw .wdbar .pw-mini .mw { flex: 0 1 auto; } html.wd .view.pw .wdbar .pw-mini .mw > b { visibility: visible; font-size: 21px; line-height: 25px; text-overflow: clip; }
+html.wd .view.pw .wdbar .pw-mini.mt2 .mw > b { white-space: normal; text-wrap: balance; } html.wd .view.pw .wdbar .pw-mini.mt2 .mw > span { display: none; }
+html.wd .view.pw .wdbar .pw-mini .th { width: 40px; height: 40px; } html.wd .view.pw .wdbar .pw-mini .msp { width: 38px; height: 38px; margin-left: 2px; background: var(--wdbtn); color: var(--wpink); }
+html.wtab .view.pw .wdbar .pw-mini { padding: 0; }
+/* the bar covers the strip under a tablet's clock */
+html.wd.pw-word body::before { display: none; }
+/* a narrow laptop window: the buttons keep their pictures and let go of their names */
+@media (max-width: 1130px) { html.wdesk .wdb:is(.font, .keep, .share) { width: 42px; padding: 0; justify-content: center; } html.wdesk .wdb:is(.font, .keep, .share) > b { position: absolute; opacity: 0; } }
+
+/* ---- the page below: two columns (a laptop) ---- */
+html.wd .view.pw .wp { background: var(--pg2); min-height: 100vh; }
+html.wd .view.pw .wp-body { position: relative; z-index: 2; min-height: calc(100vh - var(--bandh, 296px)); padding: 0 0 56px; }
+html.wtab .view.pw .wp-body { padding-bottom: calc(var(--bottom) + 128px); }
+html.wd .view.pw .body-in { box-sizing: border-box; padding: 0 var(--wdg); }
+html.wdesk .view.pw .body-in { display: grid; grid-template-columns: minmax(0, var(--wcard)) var(--was); justify-content: space-between; column-gap: var(--wgap); }
+html.wdesk .view.pw .wmain { min-width: 0; align-self: start; position: sticky; top: var(--st, 66px); padding-top: 10px; }
+html.wdesk .view.pw .waside { min-width: 0; align-self: start; position: sticky; top: var(--st, 82px); display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
+html.wdesk .view.pw .withpic .waside { padding-top: 0; margin-top: -104px; }
+/* the painting: whole, on a card of its own, a little over the landscape's foot */
+html.wd .wdpic { margin: 0; box-sizing: border-box; padding: 8px 8px 0; border-radius: 26px; background: var(--wdpic); box-shadow: 0 0 0 1px var(--wdr), 0 16px 40px rgba(16,30,80,.17); }
+html.wd .wdpic img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 19px; background: var(--pg1); }
+html.wd .view.pw .wdpic .pwcap { margin: 0; padding: 13px 14px 16px 10px; gap: 12px; font-size: calc(15.2px * var(--wz)); line-height: 1.42; color: var(--muted); }
+
+/* the meaning: the reader's own letters, on a line of about 70 of them */
+html.wd .view.pw .dprose.intro { max-width: calc(var(--wread) + 2 * max(0px, var(--read-margin) - 16px)); padding: 0 calc(2 * max(0px, var(--read-margin) - 16px)); margin: 0 0 26px; }
+html.wd .view.pw .wmain > .sayit { margin: 0 0 12px -12px; }
+html.wd .view.pw .dprose blockquote { padding: 3px 0 3px 16px; }
+
+/* ---- the sections: small cards, two to a row; the open one's text on a sheet right under its row ---- */
+html.wd .view.pw .secs { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 0; }
+html.wd .view.pw .secs > .sec2 { display: contents; }
+html.wd .view.pw .secs > .sec2 .shd { order: calc(2 * var(--j)); box-sizing: border-box; min-height: 62px; align-items: center; gap: 13px; padding: 12px 14px 12px 14px; border-radius: 20px; border: 0; background: var(--wdc); box-shadow: 0 0 0 1px var(--wdr), 0 6px 18px rgba(16,30,80,.05); outline: 0; -webkit-user-select: none; user-select: none; transition: background-color .18s, box-shadow .2s; }
+html.wd .view.pw .secs > .sec2 .sico { width: 36px; height: 36px; } html.wd .view.pw .secs > .sec2 .sico .ico { width: 20px; height: 20px; }
+html.wd .view.pw .secs > .sec2 .title { font-size: calc(15.5px * var(--wz)); line-height: 1.28; }
+html.wd .view.pw .secs > .sec2 .chev { width: 26px; height: 26px; opacity: .6; }
+html.wd .view.pw .secs > .sec2.open .shd { border-radius: 20px; background: var(--wdch); box-shadow: 0 0 0 2px var(--sc), 0 8px 22px rgba(16,30,80,.09); }
+html.wd .view.pw .secs > .sec2 .shd:focus-visible { box-shadow: 0 0 0 2.5px var(--pacc); }
+html.wd .view.pw .secs > .sec2 .body { display: none; }
+html.wd .view.pw .secs > .sec2.open .body, html.wd .view.pw .wdghost { --tx: 32px; display: block; order: calc(2 * var(--j) + 1); grid-column: 1 / -1; position: relative; box-sizing: border-box; height: auto !important; overflow: visible; margin: 2px 0 6px; padding: 26px var(--win) 28px; border-radius: 24px; background: var(--wdc); box-shadow: 0 0 0 1px var(--wdr), var(--wds); }
+html.wd .view.pw .secs > .sec2.open:nth-child(even) .body { --tx: calc(50% + 38px); }
+/* (its little tail, up to the card that opened it) */
+html.wd .view.pw .secs > .sec2.open .body::before, html.wd .view.pw .wdghost::before { content: ""; position: absolute; left: var(--tx); top: -9px; margin-left: -11px; width: 22px; height: 9px; background: var(--wdc); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+html.wd .view.pw .wdghost { position: absolute; left: 0; right: 0; margin: 2px 0 0; pointer-events: none; z-index: 0; }
+html.wd .view.pw :is(.secs > .sec2 .body, .wdghost) .dprose { padding: 0; max-width: var(--wread); }
+/* a slim column (an iPad held sideways, a small window): smaller cards, then one to a row */
+@media (max-width: 1249px) { html.wdesk .view.pw .secs { gap: 10px; } html.wdesk .view.pw .secs > .sec2 .shd { padding: 10px 9px 10px 11px; gap: 10px; } html.wdesk .view.pw .secs > .sec2 .sico { width: 32px; height: 32px; } html.wdesk .view.pw .secs > .sec2 .chev { width: 18px; } }
+@media (max-width: 1099px) { html.wdesk .view.pw .secs { grid-template-columns: minmax(0, 1fr); }
+  html.wdesk .view.pw .secs > .sec2 .shd { order: calc(2 * var(--i)); } html.wdesk .view.pw .secs > .sec2.open .body { --tx: 32px; order: calc(2 * var(--i) + 1); } }
+
+/* ---- the cards beside the meaning ---- */
+/* the word's own summary, standing open where a word has no painting and no cards of its own (word.js sideI) */
+html.wd .view.pw .wdopen { --sc: #FFC24B; border-radius: 26px; background: var(--wdc); box-shadow: 0 0 0 1px var(--wdr), var(--wds); padding: 18px 20px 22px; }
+html.wd .view.pw .wdoh { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+html.wd .view.pw .wdopen .sico { width: 36px; height: 36px; } html.wd .view.pw .wdopen .title { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; font-size: calc(15.5px * var(--wz)); } html.wd .view.pw .waside { min-width: 0; }
+html.wd .view.pw .wdopen .body { height: auto; margin: 0; overflow: visible; background: none; box-shadow: none; }
+html.wd .view.pw .wdopen .body .dprose { padding: 0; font-size: calc(var(--read-size) * .93); }
+/* My notes */
+html.wd .view.pw .ncard { margin: 0; border-radius: 26px; border: 0; background: var(--wdc); box-shadow: 0 0 0 1px var(--wdr), var(--wds); }
+html.wd .ncard .nhd { padding: 18px 18px 14px 20px; } html.wd .ncard .ic { width: 36px; height: 36px; }
+html.wd .ncard .tt { font-size: calc(15.5px * var(--wz)); line-height: 1.3; } html.wd .ncard .tt small { font-size: calc(13.2px * var(--wz)); line-height: 1.42; white-space: normal; overflow: visible; }
+html.wd .ncard .add { padding: 10px 14px; border-radius: 19px; font-size: 15px; white-space: nowrap; }
+html.wd .ncard.nempty .nhd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 12px; padding-bottom: 20px; border-radius: 26px; }
+html.wd .ncard.nempty .tt { display: contents; } html.wd .ncard.nempty .ic { grid-column: 1; grid-row: 1; } html.wd .ncard.nempty .add { grid-column: 3; grid-row: 1; }
+html.wd .ncard.nempty .tt small { grid-column: 1 / -1; grid-row: 2; margin: 0; font: 400 calc(14.7px * var(--wz))/1.45 Outfit, sans-serif; }
+html.wd .ncard .xrow { gap: 20px; padding: 10px 20px 18px; scroll-padding: 0 20px; }
+html.wd .ncard .xd > .xc { padding: 16px 20px 0; border-radius: 20px; } html.wd .ncard .xd { --xh: calc(88px + var(--read-size) * 3); border-radius: 20px; }
+html.wd .ncard .xd .dd { font-size: 13px; letter-spacing: .6px; } html.wd .ncard .xd .qq { font-size: calc(15px * var(--wz)); } html.wd .ncard .xd.xnew small, html.wd .ncard .xd .tx.empty { font-size: calc(14.5px * var(--wz)); }
+html.wd .ncard .xd .nrich { font-size: calc(var(--read-size) * .92); max-width: var(--wread); }
+html.wd .ncard .xdots { padding-bottom: 18px; margin-top: -4px; }
+/* (the two arrows stand at the ends of the row of dots) */
+@media (hover: hover) { html.wd .ncard .xdots { height: 34px; padding-bottom: 14px; margin-top: -8px; box-sizing: content-box; } }
+html.wd .ncard.ndeck { position: relative; } html.wd .ncard .xnav { display: none; position: absolute; left: 20px; right: 20px; bottom: 14px; justify-content: space-between; pointer-events: none; z-index: 1; } html.wd .ncard .xnav button { pointer-events: auto; }
+html.wd .ncard .xnav button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: rgba(var(--ink-rgb), .07); transition: background-color .15s, opacity .15s; } html.wd .ncard .xnav button:last-child svg { transform: rotate(180deg); }
+html.wd .ncard .xnav button:disabled { opacity: .35; cursor: default; }
+@media (hover: hover) { html.wd .ncard .xnav { display: flex; } html.wd .ncard .xnav button:not(:disabled):hover { background: rgba(var(--ink-rgb), .14); } html.wd .ncard .add:hover { box-shadow: 0 3px 14px rgba(58,35,80,.16); }
+  html.wd .ncard .xd:hover > .xc { box-shadow: 0 0 0 1.5px var(--dot, var(--nacc)), 0 8px 20px rgba(var(--ink-rgb, 58,35,80), .1); } html.wd mark.nhl { cursor: pointer; } }
+html.wd .view.pw .after { padding: 0; gap: 16px; }
+html.wd .view.pw .wcard, html.wd .view.pw .sA { border-radius: 26px; padding: 20px 20px 22px; }
+html.wd .view.pw .wcard:not(.sA) { background: var(--wdc); border-color: var(--wdr); box-shadow: var(--wds); }
+html.wd .view.pw .wcard .tx { max-width: var(--wread); }
+html.wd .view.pw .wcard .kk, html.wd .view.pw .sA .kk { font-size: 13px; letter-spacing: 1.2px; }
+html.wd .view.pw .sA .tx { font-size: calc(var(--read-size) * .92); line-height: calc(var(--read-lh) * .97); }
+html.wd .view.pw .sA .c { padding: 12px 13px; } html.wd .view.pw .sA .c i { font-size: 12.5px; letter-spacing: 1px; } html.wd .view.pw .sA .c b { font-size: calc(15px * var(--wz)); line-height: 1.25; } html.wd .view.pw .sA .c span { font-size: calc(13px * var(--wz)); line-height: 1.32; }
+html.wd .mix .mrow b { font-size: calc(17px * var(--wz)); } html.wd .mix .mrow i { font-size: calc(13.5px * var(--wz)); } html.wd .mix .mrow .m { font-size: calc(15px * var(--wz)); line-height: 1.42; } html.wd .mix .tip { font-size: calc(14.5px * var(--wz)); line-height: 1.4; }
+html.wd .fam .root { font-size: calc(17px * var(--wz)); } html.wd .fam .blurb { font-size: calc(14.5px * var(--wz)); line-height: 1.42; } html.wd .fam .sib, html.wd .fam .all { font-size: calc(15px * var(--wz)); }
+html.wd .intile b { font-size: 24px; line-height: 30px; } html.wd .intiles.n3 b { font-size: 21px; } html.wd .intiles.n4 b { font-size: 17px; }
+html.wd .intile span, html.wd .inword span { font-size: calc(13.5px * var(--wz)); line-height: 1.25; } html.wd .intiles.n4 span { font-size: 13px; line-height: 1.25; }
+html.wd .intext { font-size: calc(15.5px * var(--wz)); line-height: 1.48; max-width: var(--wread); } html.wd .inlead { font-size: calc(14.5px * var(--wz)); line-height: 1.3; } html.wd .inpill { font-size: calc(14.5px * var(--wz)); line-height: 1.3; }
+html.wd .incard .inw { font-size: calc(17px * var(--wz)); line-height: 1.28; } html.wd .incard .inm { font-size: calc(14.7px * var(--wz)); line-height: 1.38; } html.wd .inall { font-size: calc(14.5px * var(--wz)); line-height: 1.3; }
+html.wd .view.pw .inrow { margin: 0 -20px; padding: 2px 20px; scroll-padding: 0 20px; }
+html.wd .view.pw .dfoot { padding-top: 34px; } html.wd .view.pw .dfoot .holder { margin-top: 18px; }
+
+/* ---- an iPad held upright: the painting beside the meaning, then everything across ---- */
+html.wtab .view.pw .body-in { display: grid; grid-template-columns: minmax(0, 41%) minmax(0, 1fr); column-gap: var(--wgap); align-items: start; grid-auto-flow: row dense; padding-top: 6px; }
+html.wtab .view.pw :is(.wmain, .waside) { display: contents; }
+html.wtab .view.pw .body-in > * > * { grid-column: 1 / -1; order: 5; }
+html.wtab .view.pw .wmain > .sayit { order: 0; }
+html.wtab .view.pw .dprose.intro, html.wtab .view.pw .dloadwrap { order: 1; margin-bottom: 26px; }
+html.wtab .view.pw .withpic .wdpic { grid-column: 1; order: 1; margin-bottom: 22px; }
+html.wtab .view.pw .withpic :is(.dprose.intro, .dloadwrap) { grid-column: 2; }
+html.wtab .view.pw .nslot { order: 2; margin-bottom: 22px; } html.wtab .view.pw .after { order: 3; margin-bottom: 22px; } html.wtab .view.pw .secs { order: 4; } html.wtab .view.pw .dfoot { order: 6; }
+/* a long meaning: My notes comes up beside it, under the painting */
+html.wtab .view.pw .nleft { grid-template-rows: auto 1fr; }
+html.wtab .view.pw .nleft .wdpic { grid-row: 1; } html.wtab .view.pw .nleft .nslot { grid-column: 1; grid-row: 2; } html.wtab .view.pw .nleft .dprose.intro { grid-row: 1 / 3; }
+
+/* the bottom bar: a floating pill in the middle */
+html.wtab .dock5.wdock { left: 50%; right: auto; width: auto; bottom: calc(20px + var(--bottom)); height: 74px; padding: 0 10px; gap: 4px; border-radius: 37px; transform: translateX(-50%); justify-content: center; box-sizing: border-box; }
+html.wtab .dock5.wdock > a { width: 84px; height: 58px; border-radius: 29px; padding: 0; flex: none; gap: 4px; }
+html.wtab .dock5.wdock > a b { font-size: 12.5px; } html.wtab .dock5.wdock > a svg { width: 23px; height: 23px; }
+html.wtab .dock5.wdock.rl { transform: translate(-50%, calc(100% + 40px + var(--bottom))); }
+
+/* a mouse */
+@media (hover: hover) {
+  html.wd .wdb:hover { background: var(--wdbth); box-shadow: 0 5px 18px rgba(20,40,90,.16); }
+  html.wd .view.pw .wdh .hpron > :is(.sayit, .hinfo, .hnote):hover, html.wd .view.pw .wdbar .pw-mini:hover .msp { background: var(--wdbth); }
+  html.wd .view.pw .secs > .sec2:not(.open) .shd:hover { background: var(--wdch); box-shadow: 0 0 0 1.5px var(--sc), 0 10px 24px rgba(16,30,80,.1); }
+  html.wd .view.pw .secs > .sec2 .shd:hover .chev { opacity: 1; }
+  html.wd .mix a.mrow:hover b, html.wd .fam .all:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+  html.wd .fam .sib:hover, html.wd .incard:hover { box-shadow: inset 0 0 0 1.5px var(--c, var(--acc)); }
+  html.wd .view.pw .dfoot .pill:hover { filter: brightness(1.05); }
+}
+
+/* the biggest windows: a little more for the painting's column, so the section cards stay a good size */
+@media (min-width: 1900px) { html.wdesk .view.wdw { --was: 454px; } }
+
+/* ---- the note editor: a sheet of paper in the middle of the page (the side menu stays), its tools right above it ---- */
+html.wd .ned { left: var(--wl); --npw: min(var(--wcard), calc(100% - 64px)); background: linear-gradient(180deg, #FFE9E3 0, #FFF8F2 210px, #FFF8F2); }
+html.wd[data-theme="dark"] .ned { background: linear-gradient(180deg, #2A2250 0, #1B1836 230px, #1B1836); }
+html.wdesk.ned-open { scrollbar-gutter: stable; background: #FFF3EC !important; } html.wdesk.ned-open[data-theme="dark"] { background: #1B1836 !important; }
+html.wd :is(.ned-top, .ned-fb, .ned-paper) { width: var(--npw); max-width: var(--npw); margin-left: auto; margin-right: auto; box-sizing: border-box; }
+html.wd .ned-top { order: 0; gap: 14px; padding: calc(var(--top) + 20px) 0 14px; }
+html.wd .ned-w b { font-size: 24px; } html.wd .ned-w small { font-size: 14.5px; }
+html.wd :is(.ned-bk, .ned-del) { width: 44px; height: 44px; } html.wd .ned-done { padding: 13px 22px; font-size: 16px; cursor: pointer; }
+html.wd .ned-fb { order: 1; position: relative; left: auto; right: auto; bottom: auto; flex: none; flex-direction: row; justify-content: space-between; gap: 2px; padding: 7px 10px; opacity: 1; transform: none; pointer-events: auto; }
+html.wd .ned.kb .ned-fb { bottom: auto; }
+html.wd .ned-fb .r { gap: 2px; justify-content: flex-start; flex: none; } html.wd .ned-fb .b { height: 40px; min-width: 37px; } html.wd .ned-fb .r .sp { margin: 0 5px; }
+html.wd .ned-fb .sel { min-width: 104px; justify-content: space-between; padding: 0 10px 0 13px; font-size: 15px; }
+html.wtab .ned-fb .b { min-width: 34px; } html.wtab .ned-fb .r .sp { margin: 0 2px; }
+html.wd .ned-sc { order: 2; padding: 16px 0 0; }
+html.wd .ned-paper { min-height: calc(100% - 28px); padding: 38px 40px 40px; border-radius: 28px; box-shadow: 0 14px 44px rgba(58,35,80,.1); }
+html.wtab .ned-paper { padding: 34px 32px 36px; }
+html.wd .ned-doc { max-width: var(--wread); } html.wd .ned-q .s { font-size: calc(16px * var(--wz)); line-height: 1.42; } html.wd .ned-q .k { font-size: 13px; } html.wd .ned-q { padding: 14px 18px; border-radius: 16px; margin-bottom: 20px; }
+html.wd .ned-pad { height: 28px; }
+/* a tool's card opens under its button */
+html.wd .ned-pop { bottom: auto; top: calc(100% + 12px); padding: 16px 14px; transform-origin: var(--ox, 50%) -12px; } html.wd .ned-pop::after { bottom: auto; top: -6px; }
+html.wd .ned-pop .lb { font-size: 13px; } html.wd .ned-pop.p-style { width: min(560px, 100%); } html.wd .ned-pop .fnt { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; -webkit-mask: none; mask: none; }
+html.wd .ned-pop .ins { grid-template-columns: repeat(3, 116px); } html.wd .ned-pop .ins button { height: 76px; font-size: 14px; }
+/* the pickers: a card in the middle */
+html.wd .ned-sh { left: 0; right: 0; bottom: auto; top: max(88px, 14vh); width: min(480px, calc(100% - 64px)); margin: 0 auto; padding: 22px 24px 26px; border-radius: 28px; box-shadow: 0 24px 70px rgba(43,22,58,.32); max-height: 72vh; }
+html.wd[data-theme="dark"] .ned-sh { background: #352E63; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 24px 70px rgba(0,0,0,.55); }
+html.wd .ned-sh .hb { display: none; } html.wd .ned-sh .lb { margin-top: 2px; font-size: 13px; } html.wd .ned-go { width: auto; padding: 14px 30px; margin: 16px 0 0 auto; }
+/* the colours over words picked with the mouse */
+html.wd .nbar { padding: 7px 7px 7px 14px; } html.wd .nbar .c { cursor: pointer; transition: transform .15s; } html.wd .nbar .an { cursor: pointer; }
+@media (hover: hover) { html.wd .nbar .c:hover { transform: scale(1.16); } html.wd .nbar .an:hover { background: rgba(255,255,255,.24); }
+  html.wd .ned-fb .b:hover, html.wd .ned-pop .sty button:not(.on):hover, html.wd .ned-pop .fnt button:not(.on):hover, html.wd .ned-pop .ins button:hover { background: rgba(var(--ink-rgb), .1); }
+  html.wd .ned-bk:hover { box-shadow: 0 4px 14px rgba(58,35,80,.18); } html.wd .ned-del:hover { background: rgba(200,80,94,.18); } html.wd .ned-done:hover { filter: brightness(1.06); } html.wd .ned-sh .res button:hover { background: rgba(var(--ink-rgb), .05); } }
+/* the short messages at the foot: no bar under them on a laptop */
+html.wdesk :is(.savednote, .undo.nundo) { bottom: calc(30px + var(--bottom, 0px)); } html.wtab .savednote { bottom: calc(112px + var(--bottom, 0px)); }
+/* a last section on its own takes the whole row; no empty circle beside a word without a painting */
+html.wd .view.pw .secs > .sec2:last-child:nth-child(odd) .shd { grid-column: 1 / -1; }
+html.wd .view.pw .wdbar .pw-mini .th:not([style]) { display: none; }

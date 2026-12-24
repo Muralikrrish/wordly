@@ -3,6 +3,8 @@
 "use strict";
 
 const Learn = (() => {
+  // A laptop, a desktop or an iPad (wide.js; owner, 24 Dec 2026): the same pages in columns (wide-play.css).
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 
   // ---- the review's timetable (ReviewPlan): the same rules as the app -------
@@ -143,6 +145,7 @@ const Learn = (() => {
         ${state === "ahead" ? "" : `<div class="plbody"><div class="plin">${rows}</div></div>`}</div>`;
     };
     view.innerHTML = Settings.subBar("Your first week") + `<div class="plpage"><p class="plline">${esc(line)}</p>${dots(p.done)}<div class="plcards">${WEEK.map(card).join("")}</div></div>`;
+    if (wide()) view._wide = { seed: 1391 };   // (its landscape, wide.js pano)
     Settings.painted(view, 150, "pwplan");   // painted world (13 Dec 2026)
     Settings.wireBack(view);
     const paint = () => view.querySelectorAll(".plcard").forEach((c) => {
@@ -153,7 +156,8 @@ const Learn = (() => {
     paint();
     view.querySelectorAll(".plcard").forEach((c) => {
       const i = Number(c.dataset.i);
-      c.querySelector(".plhead").onclick = () => { open = open === i ? -1 : i; paint(); };
+      // (a bigger screen: the open day stands large beside the others, so there is always one)
+      c.querySelector(".plhead").onclick = () => { if (wide() && open === i) return; open = open === i ? -1 : i; paint(); };
       c.querySelectorAll(".plw").forEach((a) => a.addEventListener("click", () => {
         readWord(i, a.dataset.w, a.dataset.t);
         Review.add(entryOf(a.dataset.w, a.dataset.t));
@@ -191,7 +195,9 @@ const Learn = (() => {
       ? `<div class="pgstreak pgpost" style="--pgsurf:${surf}"><div class="pgsky" aria-hidden="true"><svg viewBox="0 150 384 104" preserveAspectRatio="xMidYMax slice">${Sky.game({ ...P, g: surf }, { k: 0.72, sx: 292, sy: 196 })}</svg></div>
           <span class="pgk">DAYS IN A ROW</span><div class="pgsin"><div class="pgrun"><b>${run}</b><span>${note}</span></div>${weekHtml}</div></div>`
       : `<div class="pgstreak sheen" style="background:${gradient(seed)};--tick:${PALETTE[seed][1]}"><div class="kick">DAYS IN A ROW</div><div class="pgrun"><b>${run}</b><span>${note}</span></div>${weekHtml}</div>`;
-    view.innerHTML = Settings.subBar("Your progress") + `<div class="pgpage">
+    // (a bigger screen: rows of cards with even edges; how many come after the week's bars decides their widths)
+    const rest = [ahead.some(Boolean), q.answered, tricky.length, p.done < WEEK.length].filter(Boolean).length;
+    view.innerHTML = Settings.subBar("Your progress") + `<div class="pgpage${wide() ? ` rest${rest}` : ""}">
       ${streakCard}
       <div class="pgtiles">${[[Object.keys(explored()).length, "explored"], [rv.length - learned, "learning"], [learned, "learned"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>
       ${panel("Words opened this week", bars(week.map((d) => log[d] || 0), week.map((d) => dayOf(d, "short").slice(0, 2)), week.map((d) => dayOf(d, "long")), 6))}
@@ -199,9 +205,12 @@ const Learn = (() => {
         + (ahead[0] ? `<a class="pgbtn" data-press="0.96" href="#/review">Review now</a>` : "")) : ""}
       ${q.answered ? panel("Daily challenge", line("Words guessed right", `${q.right} of ${q.answered}`) + line("Days in a row", q.streak) + line("Best run", q.best)) : ""}
       ${tricky.length ? panel("Your trickiest words", tricky.map((e) => `<a class="plw pgw" href="#/word/${e.id}"><span>${esc(e.word)}</span><i>${pos(e.type)}</i>${RIGHT}</a>`).join("")) : ""}
-      ${p.done < WEEK.length ? panel("First-week plan", `<p>${p.done ? `${p.done} of 7 days done.` : "Five good words a day for seven days."}</p><a class="pgbtn" data-press="0.96" href="#/plan">${p.done ? "Carry on" : "Start the plan"}</a>`) : ""}
+      ${p.done < WEEK.length ? panel("First-week plan", `<p>${p.done ? `${p.done} of 7 days done.` : "Five good words a day for seven days."}</p>${wide() ? `<div class="pgnx"><b>${esc(WEEK[p.done].title)}</b><span>${esc(WEEK[p.done].blurb)}</span><div>${WEEK[p.done].words.map(([w]) => `<i>${esc(w)}</i>`).join("")}</div></div>` : ""}<a class="pgbtn" data-press="0.96" href="#/plan">${p.done ? "Carry on" : "Start the plan"}</a>`) : ""}
     </div>`;
+    if (wide()) view._wide = { seed: 1391 };   // (its landscape, wide.js pano)
     Settings.painted(view, 150, "pwprog");
+    const scene = wide() && P && view.querySelector(".pgsky");
+    if (scene) Wide.draw(scene, { ...P, g: surf }, 150, { base: 22, k: 0.95, sunx: 0.82, suny: 0.42, bx: 0.58, by: 0.42, seed: 97, open: [0, 0, 190, 70] });   // the card's own scene, at its natural size
     Settings.wireBack(view);
     enter([...view.querySelector(".pgpage").children], 70);
     view.querySelectorAll(".pgbars i").forEach((b) => b.animate([{ transform: "scaleY(0)" }, { transform: "none" }],

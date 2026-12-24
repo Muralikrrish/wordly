@@ -69,7 +69,9 @@
    sheets, the side menu, popups, notes) keeps to that column. Around it, the same calm backdrop on every
    page: the hour's deep colour (desk.js sets --desk), with a soft shade along the column's sides. Phones
    and tablets (touch) never match this, so they are exactly as before. Drag to scroll is in desk.js. */
-@media (hover: hover) and (pointer: fine) and (min-width: 441px) {
+/* (24 Dec 2026: only in a small window now; a bigger one has the wide layout, wide.js) */
+@media (hover: hover) and (pointer: fine) and (min-width: 441px) and (max-width: 699.98px), (hover: hover) and (pointer: fine) and (min-width: 441px) and (max-height: 499.98px),
+  (hover: hover) and (pointer: fine) and (min-width: 700px) and (max-width: 999.98px) and (max-height: 599.98px) {
   :root { --col: calc(var(--u) * 402); --gut: max(0px, calc((100vw - var(--col)) / 2)); --appw: var(--col); }
   /* no scroll bars: a phone has none, and the window's own would shift the column off centre */
   * { scrollbar-width: none; }

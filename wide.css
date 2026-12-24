@@ -1,0 +1,55 @@
+/* Wordly on bigger screens: the frame (wide.js has the sizes and the side menu; each page's own wide rules are in
+   wide-home.css, wide-word.css, wide-lists.css, wide-search.css, wide-play.css and wide-set.css). Every rule here
+   starts with html.wd (both), html.wdesk (laptop, desktop, iPad sideways) or html.wtab (iPad upright), so a phone
+   never sees any of it.
+     --wl   the side menu's width (0 on an upright iPad): the left edge of everything fixed to the screen
+     --wpad the page's side margins; --wmax the widest a page's content grows (it stays centred beyond that)
+   Nothing is stretched (owner, 24 Dec 2026: "make sure cards are not stretched too wide ... and also the text lines"):
+     --wread the longest line of reading text (33 times its own size: about 70 letters); --wcard the widest a card grows; --win the room inside a card, left and right
+   A bigger screen sits further away, so its text is bigger (owner, the same evening: "feel free to adjust the text size too"):
+     --wz    how much bigger than on the phone (the reader's own size in Settings times this; other text: calc(14.5px * var(--wz))); --wlh a little more air between lines */
+html { --wl: 0px; }
+html.wd { --wpad: 44px; --wmax: clamp(1180px, 62vw, 1400px); --wread: min(33em, 720px); --wz: 1.06; --wlh: 1.04; --wcard: 760px; --win: 30px; --wgut: max(var(--wpad), calc((100% - var(--wmax)) / 2)); }
+html.wdesk { --wl: 236px; --wpad: clamp(40px, 4.2vw, 88px); }
+@media (min-width: 1250px) { html.wdesk { --wz: 1.11; } }
+@media (min-width: 1700px) { html.wdesk { --wz: 1.17; } }
+html.wd #app { max-width: none; margin: 0 0 0 var(--wl); box-sizing: border-box; }
+/* a page's own colour runs to the very bottom (#app's 32 px would show the window's) */
+html.wd .view:is(.pwlib, .pwl, .pwcol) { margin-bottom: calc(-32px - var(--bottom)); padding-bottom: calc(32px + var(--bottom)); box-sizing: border-box; }
+/* a page's title under the sky: the same place and size on every page */
+html.wd .view.pwp h1.bigt.bigt { margin-top: calc(var(--hill) - 50px); padding: 0 var(--wgut) 0; font-size: calc(38px * var(--wz)); line-height: 1.18; letter-spacing: -.9px; }
+/* the pages that stand in the side menu need no way back */
+html.wdesk .view:is(.pwset, .pwprog) .subbar > [data-back], html.wdesk .view.pwnotes .cback { visibility: hidden; }
+/* the strip under a phone's clock: only over the page */
+html.wd body::before { left: var(--wl); }
+/* a slim scroll bar in the hour's colour */
+html.wdesk { scrollbar-width: thin; scrollbar-color: var(--wbar, rgba(20,48,90,.24)) transparent; }
+/* what floats over the page sits over its middle, not the window's */
+html.wd :is(.qtoast, .undo, .savednote, .tray, .tray2) { left: calc(50% + var(--wl) / 2); }
+/* the bottom bar: only where there is no side menu */
+html.wdesk .dock5:not(.snap) { display: none; }
+html.wdesk .pwmenu { display: none; }
+html.wdesk .explore-pad { height: 24px; }
+
+#wside { position: fixed; left: 0; top: 0; bottom: 0; width: var(--wl); box-sizing: border-box; z-index: 45; display: flex; flex-direction: column; padding: 22px 14px 14px; overflow: hidden auto; scrollbar-width: none;
+  background: linear-gradient(var(--wsbg0), var(--wsbg1)); color: var(--wsink); border-right: 1px solid var(--wsline); box-shadow: 0 0 34px var(--wssh); font-family: Outfit, sans-serif; user-select: none; -webkit-user-select: none; }
+#wside::-webkit-scrollbar { display: none; }
+#wside a { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#wside a:focus-visible { outline: 2px solid var(--wsacc); outline-offset: 2px; }
+.wslogo { display: flex; align-items: center; gap: 11px; padding: 0 8px; flex: none; } .wslogo img { width: 36px; height: 36px; border-radius: 11px; } .wslogo b { font: 700 22px/28px Outfit, sans-serif; letter-spacing: -.4px; }
+.wssr { flex: none; display: flex; align-items: center; gap: 9px; height: 46px; margin: 20px 0 14px; padding: 0 11px 0 13px; border-radius: 23px; background: var(--wsbox); color: var(--wsmut); box-shadow: 0 0 0 1px var(--wsline), 0 4px 14px var(--wsline); font-size: 14.5px; white-space: nowrap; transition: box-shadow .18s; }
+.wssr svg { flex: none; width: 19px; height: 19px; color: var(--wsacc); } .wssr span { flex: 1; min-width: 0; }
+.wssr kbd { flex: none; font: 600 12px/20px Outfit, sans-serif; min-width: 20px; text-align: center; border-radius: 7px; background: var(--wshov); }
+.wssr.on { background: var(--wshov); box-shadow: 0 0 0 1px var(--wsline); } .wssr.on kbd { display: none; }     /* (the page's own box is the one to type in) */
+#wside nav { display: grid; gap: 3px; flex: none; }
+#wside nav a { display: flex; align-items: center; gap: 13px; height: 45px; padding: 0 12px; border-radius: 15px; font: 600 16px/1 Outfit, sans-serif; transition: background-color .15s; }
+#wside nav svg { flex: none; width: 21px; height: 21px; }
+#wside nav a.on { background: var(--wson); color: var(--wsacc); box-shadow: 0 5px 16px var(--wsline); }
+#wside em { margin-left: auto; min-width: 23px; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 10px; background: #FFC24B; color: #2B1B54; font: normal 700 12px/20px Outfit, sans-serif; text-align: center; } #wside em[hidden] { display: none; }
+.wsrec { margin: 18px 0 0; min-height: 0; flex: 0 1 auto; overflow: hidden; } .wsrec small { display: block; margin: 0 12px 4px; font: 700 11.5px/18px Outfit, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--wsacc); }
+.wsrec a { display: block; padding: 0 12px; border-radius: 11px; font-size: 15px; line-height: 32px; color: var(--wsmut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsgap { flex: 1; min-height: 20px; }
+@media (hover: hover) { #wside nav a:not(.on):hover, .wsrec a:hover { background: var(--wshov); } .wsrec a:hover { color: var(--wsink); } .wssr:hover { box-shadow: 0 0 0 1.5px var(--wsacc); } }
+@media (max-height: 700px) { #wside { padding-top: 14px; } .wssr { margin: 12px 0 8px; } #wside nav a { height: 41px; } .wsrec { margin-top: 10px; } }
+@media (max-height: 610px) { .wsrec { display: none; } }
+@media (hover: hover) and (pointer: fine) { html.wd :is(a, button, [role=button]) { cursor: pointer; } }

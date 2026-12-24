@@ -6,6 +6,8 @@
 
 const Search = (() => {
   const { Spring, tween, ease } = Motion;
+  // A bigger screen (a laptop, a desktop, an iPad; wide.js, 24 Dec 2026): this screen fills the page beside the side menu.
+  const big = () => typeof Wide !== "undefined" && Wide.on;
 
   // ---- "Did you mean" (text/Spelling.kt, line for line) -------------------
   const spellingForm = (s) => s.trim().toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/\s+/g, " ");
@@ -201,7 +203,10 @@ const Search = (() => {
     const sh = wrap.querySelector(".xsheet"), dim = wrap.querySelector(".xdim");
     const H = () => sh.offsetHeight;
     // 0 = up, 1 = tucked away below the screen
-    const place = (v) => { wrap._v = v; sh.style.transform = `translateY(${(Math.max(-0.04, v) * H()).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, Math.min(1, 1 - v))); };
+    // (a bigger screen: a card in the middle, wide-search.css, that lifts and fades in; wrap._d = how far a finger has pulled it)
+    wrap._d = 0;
+    const place = wrap._place = big() ? (v) => { const k = Math.max(0, Math.min(1, 1 - v)); wrap._v = v;
+      sh.style.transform = `translateY(${(v * 60 + wrap._d).toFixed(1)}px) scale(${(0.95 + 0.05 * k).toFixed(4)})`; sh.style.opacity = dim.style.opacity = String(k); } : (v) => { wrap._v = v; sh.style.transform = `translateY(${(Math.max(-0.04, v) * H()).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, Math.min(1, 1 - v))); };
     const sp = wrap._sp = new Spring(1, { damping: 0.9, stiffness: 300, onUpdate: place });
     place(1);
     sp.to(0);
@@ -216,7 +221,11 @@ const Search = (() => {
     // and it tucks away. The shared swipe of every sheet (Settings.swipeClose): pointer events alone
     // snapped back on the iPhone whenever the drag started on the word or its meaning.
     let v0 = 0;
-    Settings.swipeClose(sh, () => closePeek(), {
+    Settings.swipeClose(sh, () => closePeek(), big() ? {
+      start: () => { sp.halt(); wrap._v = 0; },
+      move: (dy) => { wrap._d = dy < 0 ? dy / 4 : dy; place(0); },
+      back: () => { const d = wrap._d; tween({ duration: 240, easing: ease.fastOutSlowIn, update: (k) => { wrap._d = d * (1 - k); place(0); } }); },
+    } : {
       handle: ".xhd",
       start: () => { sp.halt(); v0 = wrap._v || 0; },
       move: (dy) => { let v = v0 + dy / H(); if (v < 0) v /= 4; place(v); },
@@ -243,6 +252,7 @@ const Search = (() => {
     const sh = wrap.querySelector(".xsheet"), dim = wrap.querySelector(".xdim"), from = wrap._v || 0, h = sh.offsetHeight;
     tween({ duration: 240, easing: ease.fastOutSlowIn, update: (k) => {
       const v = from + (1 - from) * k;
+      if (big()) return wrap._place(v);
       sh.style.transform = `translateY(${(v * h).toFixed(1)}px)`; dim.style.opacity = String(Math.max(0, 1 - v));
     }, done: () => { wrap.remove(); if (after) after(); } });
   }
@@ -621,6 +631,7 @@ const Search = (() => {
   // the page's color fades in there, so no words pass under the clock.
   scroller.addEventListener("scroll", () => {
     const y = scroller.scrollTop; bandEl.style.setProperty("--sy", Math.max(0, y) + "px");
+    if (big()) return edge();
     L.classList.toggle("sx-up", body.getBoundingClientRect().top < (S.rt ?? 0) + 16);
   }, { passive: true });
   const S = { open: false, focused: false, P: null, mode: "down", drawnQ: null, pushed: false, closeWatch: null, scenes: [], recentWords: [] };
@@ -634,13 +645,17 @@ const Search = (() => {
   // (16 Dec 2026: inside the layer --top is the safe area again, search2.css, as on every painted page: the
   // bar and everything under it start right under the small strip under the clock.)
   const HILL = { open: 182, down: 174, typing: 82 }, HMAX = 182;
+  // A bigger screen: the bar sits in the middle of a long landscape, which slides up while typing (24 Dec 2026).
+  const WHILL = () => (Wide.desk ? { open: 208, down: 208, typing: 122 } : { open: 236, down: 236, typing: 146 });
+  const hillAt = (m) => (big() ? WHILL()[m] - WHILL().open : HILL[m] - HMAX);
+  const kindNow = () => (big() ? (Wide.desk ? "desk" : "tab") : "");
   function topInset(real) {
     const probe = document.createElement("div"); probe.style.cssText = "position:absolute;visibility:hidden;height:var(--top)";
     (real ? document.body : L).append(probe); const t = probe.offsetHeight; probe.remove(); return t;
   }
   function paint() {
     const P = Sky.full(), lt = !P.dark, a = Sky.rgba;
-    S.P = P; S.rt = topInset(true);
+    S.P = P; S.rt = topInset(true); S.kind = kindNow();
     const V = {
       "--sxg0": P.gs[0], "--sxg1": P.gs[1], "--sxg2": P.gs[2],
       "--xfg": lt ? P.fg : "#FFFFFF", "--xmut": lt ? Sky.mixc(P.fg, P.g, 0.3) : "#CFC8EA", "--xacc": lt ? P.acc : "#FFC24B",
@@ -675,6 +690,14 @@ const Search = (() => {
   // (.sx-sc's mask, which stays put while the scene slides).
   const slide = (y) => bandEl.querySelectorAll("svg").forEach((v) => { v.style.transform = `translateY(${y}px)`; });
   function drawBand(P) {
+    if (big()) {
+      const hill = topInset() + WHILL().open, w = scroller.clientWidth || L.clientWidth;
+      for (const k in WHILL()) L.style.setProperty("--sxh-" + k, topInset() + WHILL()[k] + "px");
+      bandEl.style.height = hill + 40 + "px";
+      bandEl.innerHTML = Wide.pano(P, w, hill + 40, { base: 40, seed: 2027, k: 1.2, sunx: w < 1100 ? 0.7 : 0.86, suny: 0.36, bx: 0.13, by: 0.5 });
+      slide(hillAt(S.mode));
+      return;
+    }
     const W = L.clientWidth || Math.min(innerWidth, 640), s = W / 384, hy = topInset() + HMAX, H = hy + 70;
     let sc = Sky.scene(P.icon === "moon" ? { ...P, sx: -400 } : P);
     sc = sc.replace('<g transform="translate(92,196) scale(0.72)">', '<g class="sx-bln" transform="translate(58,282) scale(0.44)">')
@@ -684,7 +707,7 @@ const Search = (() => {
     bandEl.style.height = H + "px";
     const vb = `viewBox="0 ${(330 - hy / s).toFixed(1)} 384 ${(H / s).toFixed(1)}" preserveAspectRatio="xMidYMin slice"`, sky = Sky.edged(P, "", 330 - hy / s, s, topInset(true));
     bandEl.innerHTML = `<svg ${vb}>${sky}</svg><div class="sx-sc"><svg ${vb}>${sc}</svg></div>`;
-    slide(HILL[S.mode] - HMAX);
+    slide(hillAt(S.mode));
   }
   // A stretch of the hour's landscape, for a recent word that has no memory picture yet (as the
   // mock-up's cards: each row its own stretch, painted a little before or after now).
@@ -701,7 +724,18 @@ const Search = (() => {
     return `<svg viewBox="${x} ${(yb - h).toFixed(1)} ${w} ${h.toFixed(1)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${m ? `<g transform="translate(384 0) scale(-1 1)">${img}</g>` : img}</svg>`;
   }
 
+  // (a bigger screen's cards are larger: a whole little landscape, its balloon and house never cut off)
+  // [how much of it, sun x, sun y, balloon x (0: none), balloon y, a house, turned around, ground]
+  const SCENES = [[300, 0.24, 0.34, 0.72, 0.4, 1, 0, 18], [205, 0.7, 0.42, 0, 0, 0, 0, 26], [360, 0.82, 0.26, 0.34, 0.34, 0, 1, 34], [225, 0.2, 0.3, 0, 0, 1, 1, 22], [260, 0.5, 0.4, 0.2, 0.32, 1, 0, 30], [410, 0.3, 0.3, 0.62, 0.5, 1, 1, 20], [215, 0.78, 0.3, 0.3, 0.36, 0, 0, 20]];
+  function scenic(k, w, h) {
+    const [z, sunx, suny, bx, by, homes, turn, base] = SCENES[k % 7], s = Wide.pano(nearP(k % 8), w, h, { seed: 97 + (k % 997) * 131, base: base * w / z / 1.2, k: w / z, sunx, suny, bx, by, balloon: bx > 0, homes: !!homes });
+    return turn ? s.replace('style="display:block"', 'style="display:block;transform:scaleX(-1)"') : s;
+  }
+
   // ---- the states: open (keyboard up, nothing typed), typing, down (keyboard away) -----------
+  // (a bigger screen: nothing passes beside the bar either, and the bar moves up. Measured from the layout, not from
+  // where the cards are on the screen: they may still be gliding)
+  function edge() { L.classList.toggle("sx-up", body.offsetTop - scroller.scrollTop < (S.rt ?? 0) + (S.mode === "typing" ? 112 : 156)); }
   function setMode(m) {
     if (m === S.mode) return;
     const y0 = S.open ? body.getBoundingClientRect().top : 0;
@@ -709,7 +743,9 @@ const Search = (() => {
     L.classList.add("sx-" + m);
     const from = S.mode;
     S.mode = m;
-    slide(HILL[m] - HMAX);
+    pick(null);
+    slide(hillAt(m));
+    if (big()) edge();
     if (!S.open) return;
     // everything under the bar glides to its new place (the browser's animation engine, no layout per frame)
     const dy = y0 - body.getBoundingClientRect().top;
@@ -726,7 +762,7 @@ const Search = (() => {
     L.classList.toggle("sx-text", q.length > 0);
     L.classList.toggle("sx-xon", S.focused || q.length > 0);
     setMode(has ? "typing" : S.focused ? "open" : "down");
-    if (!has) { S.drawnQ = null; closePeek(true); if (res.firstChild) res.innerHTML = ""; return; }
+    if (!has) { if (big() && S.topQ != null) scroller.scrollTop = 0; S.drawnQ = S.topQ = null; closePeek(true); if (res.firstChild) res.innerHTML = ""; return; }
     if (!force && q === S.drawnQ) return;          // same query, cards already drawn
     S.drawnQ = q;
     closePeek(true);
@@ -736,9 +772,10 @@ const Search = (() => {
     const waiting = !Quick.ready(qn);
     Quick.prepare(qn).then((fresh) => { if (fresh && S.open && input.value === q) render(true); });
     const found = search(q);
-    scroller.scrollTop = 0;
+    if (!big() || q !== S.topQ) scroller.scrollTop = 0;   // (a bigger screen: only for new words, so coming back finds the list where it was)
+    S.topQ = q;
     if (!found.length && waiting) { res.innerHTML = ""; return; }
-    if (found.length) { res.innerHTML = found.map((e, i) => card(e, q, i)).join(""); fitRows(res); afterFonts(() => S.open && input.value === q && render(true)); return; }
+    if (found.length) { res.innerHTML = big() ? wideResults(found, q) : found.map((e, i) => card(e, q, i)).join(""); fitRows(res); if (big()) sayWide(found[0]); afterFonts(() => S.open && input.value === q && render(true)); return; }
     nothing(q);
   }
   // Search F's card: the word with the typed letters in coral (gold at night), its type in colour, three
@@ -750,8 +787,31 @@ const Search = (() => {
     const top = i === 0 && !near;
     return `<div class="rrow sxr${top ? " top" : ""}"><a class="rlink" data-press="0.98" href="#/word/${e.id}"><div class="wrow">${top ? `<div class="xk">Top match</div>` : ""}<div class="sxw"><span class="w">${w}</span><span class="t" style="color:${tcol(i)}">${pos(e.type)}</span></div><div class="g">${esc(e.preview || "")}</div></div></a></div>`;
   }
+  /* A bigger screen: the best match is a large card at the left (its painting whole, how to say it, its full
+     meaning) and the others stand beside it in columns; on an upright iPad it lies above them. */
+  const picOf = (e) => (typeof Painted !== "undefined" ? Painted.pic(e.word) : null);
+  const picHtml = (e, k, ratio = 0.75) => { const p = picOf(e); return `<span class="sx-pic${p ? " pic" : ""}">${p ? `<img src="data/pics/${p[0]}.webp" alt="" decoding="async">` : picsIn() ? scenic(k, 320, 320 * ratio) : ""}</span>`; };
+  function wideResults(found, q) {
+    const e = found[0], top = card(e, q, 0)
+      .replace('<div class="wrow">', () => `${picHtml(e, e.id, Wide.tab || found.length === 1 ? 0.75 : 0.5)}<div class="wrow">`)
+      .replace('<div class="g">', () => `<span class="xsay${/\s/.test(e.word.trim()) || e.id >= 1e7 ? "" : " w1"}"></span><div class="wg">`)
+      .replace("</div></div></a>", () => `</div><span class="wgo">Open the word ${ARROW}</span></div></a>`);
+    res.classList.toggle("solo", found.length === 1);
+    return top + (found.length > 1 ? `<div class="wres${found.length < 5 ? " few" : ""}">${found.slice(1).map((x, i) => card(x, q, i + 1)).join("")}</div>` : "");
+  }
+  // (how to say it is in the word's own file: fetched once the typing rests, not at every letter)
+  function sayWide(e) {
+    clearTimeout(S.sayT);
+    S.sayT = setTimeout(() => { const s = res.querySelector(".top .xsay"); if (S.open && s && e) fillSay(s, e); }, data.pron[e.id] ? 0 : 260);
+  }
   function nothing(q) {
     const near = closestWords(q);
+    if (near.length && big()) {
+      res.classList.remove("solo");
+      res.innerHTML = `<div class="sx-dym"><span>No exact match for “${esc(q.trim())}”.</span><b>Did you mean</b></div><div class="wres">${near.map((e, i) => card(e, null, i, true)).join("")}</div>`;
+      fitRows(res);
+      return;
+    }
     if (near.length) {
       res.innerHTML = `<div class="sx-dym"><span>No exact match for “${esc(q.trim())}”.</span><b>Did you mean</b></div>` + near.map((e, i) => card(e, null, i, true)).join("");
       fitRows(res);
@@ -779,17 +839,23 @@ const Search = (() => {
   // (Painted.pic gives null until the pictures list has loaded; a word without a picture gives undefined)
   const picsIn = () => typeof Painted === "undefined" || Painted.pic("\u0000") !== null;
   const keptAny = (id) => (typeof Lists !== "undefined" && Lists.keptAnywhere ? Lists.keptAnywhere(id) : isSaved(id));
+  // A bigger screen: the recent words are postcards in a grid, as many as fill whole rows (one row on a laptop, two where the screen is tall).
+  function recentRoom() {
+    const n = Math.max(3, Math.min(6, Math.floor((rec.clientWidth + 18) / 196))), have = recent().length;
+    rec.style.setProperty("--n", n);
+    return have >= 2 * n && innerHeight > 1000 ? 2 * n : n;
+  }
   function drawRecents() {
-    const list = recent().map((r) => data.byId.get(r.id)).filter(Boolean).slice(0, 3), looks = store.get("looks", {});
+    const list = recent().map((r) => data.byId.get(r.id)).filter(Boolean).slice(0, big() ? recentRoom() : 3), looks = store.get("looks", {});
     S.recentWords = list.map((e) => e.word.toLowerCase());
     L.classList.toggle("sx-norec", !list.length);
     if (!list.length) { rec.innerHTML = ""; return; }
     rec.innerHTML = `<div class="sx-head"><h2>Recent searches</h2><a class="sx-see" data-press="0.94" href="#/lists/recent">See all${SV(IC.chev, 2.6)}</a></div>
       <div class="sx-card sx-list">${list.map((e, i) => {
-        const n = (looks[e.id] || [1])[0], hot = n >= 3, p = typeof Painted !== "undefined" && Painted.pic(e.word);
-        return `<div class="sx-row" data-id="${e.id}"><a class="sx-rl" data-press="0.98" href="#/word/${e.id}"><span class="sx-pic">${p ? `<img src="data/pics/${p[0]}.webp" alt="" decoding="async">` : picsIn() ? land(i, 0.75) : ""}</span>
+        const n = (looks[e.id] || [1])[0], hot = n >= 3, love = hot || big(), p = typeof Painted !== "undefined" && Painted.pic(e.word);
+        return `<div class="sx-row" data-id="${e.id}"><a class="sx-rl" data-press="0.98" href="#/word/${e.id}"><span class="sx-pic">${p ? `<img src="data/pics/${p[0]}.webp" alt="" decoding="async">` : picsIn() ? (big() ? scenic(i, 260, 195) : land(i, 0.75)) : ""}</span>
           <span class="sx-tx"><span class="sx-l1"><b>${esc(e.word)}</b><i style="color:${tcol(i)}">${pos(e.type)}</i>${hot ? `<em>${lookTag(n)}</em>` : ""}</span><span class="sx-l2">${esc(e.preview || "")}</span></span></a>
-          ${hot ? `<button class="sx-heart${keptAny(e.id) ? " on" : ""}" type="button" aria-label="${keptAny(e.id) ? "Saved" : "Save"} ${esc(e.word)}">${SV(IC.heart, 2.2)}</button>`
+          ${love ? `<button class="sx-heart${keptAny(e.id) ? " on" : ""}" type="button" aria-label="${keptAny(e.id) ? "Saved" : "Save"} ${esc(e.word)}">${SV(IC.heart, 2.2)}</button>`
             : `<button class="sx-fill" type="button" aria-label="Put ${esc(e.word)} in the search box">${SV(IC.fill, 2.3)}</button>`}</div>`;
       }).join("")}</div>`;
     fitRecents();
@@ -869,8 +935,10 @@ const Search = (() => {
     const r = R.set[R.at];
     if (!r) { rid.innerHTML = ""; return; }
     const n = Math.min(r.word.length, R.shown[r.id] || 1), done = n >= r.word.length;
+    // (a bigger screen: arrows beside the dots, for a mouse)
+    const nx = (d, t) => (big() && R.set.length > 1 ? `<button class="sx-rn" type="button" data-d="${d}" aria-label="${t}">${SV(d < 0 ? '<path d="m15 6-6 6 6 6"/>' : IC.chev, 2.4)}</button>` : "");
     rid.innerHTML = `<div class="sx-card sx-rcard" data-id="${r.id}">
-      <div class="sx-rh"><span class="sx-rk">${SV(IC.bulb, 2.4)}A little riddle</span><span class="sx-dots" aria-hidden="true">${R.set.map((_, i) => `<i${i === R.at ? ' class="on"' : ""}></i>`).join("")}</span></div>
+      <div class="sx-rh"><span class="sx-rk">${SV(IC.bulb, 2.4)}A little riddle</span>${nx(-1, "The riddle before")}<span class="sx-dots" aria-hidden="true">${R.set.map((_, i) => `<i${i === R.at ? ' class="on"' : ""}></i>`).join("")}</span>${nx(1, "Another riddle")}</div>
       <div class="sx-q">${esc(r.ask)}</div>
       <div class="sx-rrow"><span class="sx-tiles" role="button" aria-label="Show one more letter"${r.word.length > 9 ? ` style="--tf:${Math.max(7, Math.floor(135 / r.word.length))}px"` : ""}>${[...r.word.toUpperCase()].map((c, i) => `<span${i < n ? ' class="on"' : ""}>${i < n ? c : ""}</span>`).join("")}</span>
         ${done ? `<a class="sx-show" data-press="0.94" href="#/word/${r.id}">Open</a>` : `<button class="sx-show" type="button" data-press="0.94">Show me</button>`}</div></div>`;
@@ -912,6 +980,12 @@ const Search = (() => {
       const skip = new Set(S.recentWords), today = Painted.todayId && Painted.todayId();
       const words = seeded(Object.keys(pics).sort(), dayNo() * 31 + 7).map((w) => (data.byNorm.get(w) || [])[0])
         .filter((e) => e && e.id !== today && !skip.has(e.word.toLowerCase()) && e.word.length <= 11);
+      if (big()) {   // (a bigger screen has room for their paintings, whole)
+        cur.innerHTML = `<div class="sx-head"><h2>Curious words to try</h2></div><div class="sx-ccs">${words.slice(0, 3).map((e, i) => `<a class="sx-cc" data-press="0.98" href="#/word/${e.id}">${picHtml(e, i)}<span class="sx-tx"><b>${esc(e.word)}</b><i style="color:${tcol(i)}">${pos(e.type)}</i></span></a>`).join("")}</div>`;
+        afterFonts(() => cur.querySelectorAll(".sx-tx b").forEach((b) => fitText(b, { min: 12 })));
+        cur.querySelectorAll(".sx-tx b").forEach((b) => fitText(b, { min: 12 }));
+        return;
+      }
       const ctx = document.createElement("canvas").getContext("2d");
       ctx.font = "600 15px Outfit";
       let room = (L.clientWidth || innerWidth) - 28;
@@ -974,6 +1048,7 @@ const Search = (() => {
   // Leaving the Search page: the screen stays over the old page until the next one has drawn, then fades.
   function leaveRoute() {
     if (!S.open) return;
+    S.keep = { q: input.value, y: scroller.scrollTop };
     if (document.activeElement === input) input.blur();
     const app = document.getElementById("app");
     let done = false, mo2 = null;
@@ -994,8 +1069,13 @@ const Search = (() => {
     view.classList.add("sxhost");
     view.dataset.top = P.gs[0];
     view.style.background = P.gs[0];
-    if (!S.open || S.closeWatch) openLayer({ query: q || null, focus: !S.open && !q && !touchKeyboard() });
+    if (!S.open || S.closeWatch) {
+      openLayer({ query: q || null, focus: !S.open && (!q || big()) && !touchKeyboard() });
+      if (big() && S.keep && S.keep.q === input.value) scroller.scrollTop = S.keep.y;
+    }
     else if (q && q !== input.value) { input.value = q; render(); }
+    // the window crossed from one size to another (wide.js draws the page again): so does this screen
+    if (S.kind !== kindNow()) { paint(); rid.innerHTML = cur.innerHTML = ""; drawRecents(); drawRiddle(); drawCurious(); render(true); }
     S.pushed = !!(history.state && history.state.s);
     view.cleanupSearch = leaveRoute;
   }
@@ -1071,7 +1151,55 @@ const Search = (() => {
     L.style.setProperty("--sxkb", k + "px");
   }
   if (vv) vv.addEventListener("resize", kbRoom);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !big()) { e.preventDefault(); input.blur(); } });
+  /* A keyboard on a bigger screen (24 Dec 2026): the arrows walk over the cards on screen (the results, or the recent
+     and curious words) and Enter opens the marked one, or the best match when none is marked. Esc clears the words
+     first, then leaves Search. Any letter typed goes to the box, wherever the last click was. */
+  let sel = null;
+  function pick(a) {
+    if (sel) sel.classList.remove("sx-sel");
+    sel = a || null;
+    if (!sel) return;
+    sel.classList.add("sx-sel");
+    const r = sel.getBoundingClientRect(), top = 116, foot = innerHeight - 24;
+    const by = r.top < top ? r.top - top : r.bottom > foot ? Math.min(r.bottom - foot, r.top - top) : 0;
+    if (by) scroller.scrollBy({ top: by, behavior: "smooth" });
+  }
+  function step(key) {
+    const typing = S.mode === "typing", list = [...L.querySelectorAll(typing ? ".sx-res a.rlink" : ".sx-rec a.sx-rl, .sx-cur a.sx-cc")].filter((a) => a.offsetParent);
+    if (!list.length) return false;
+    if (!sel || !sel.isConnected) { if (key !== "ArrowDown") return false; pick(list[0]); return true; }
+    const top = typing && res.querySelector(".top a.rlink"), rest = list.filter((a) => a !== top), ahead = key === "ArrowDown" || key === "ArrowRight";
+    if (sel === top) { if (!ahead) pick(null); else if (rest[0]) pick(rest[0]); return true; }
+    // the nearest card that way: straight on first, then the least to the side
+    const at = (a) => { const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = at(sel), up = key === "ArrowUp" || key === "ArrowDown", sign = ahead ? 1 : -1;
+    let best = null, cost = Infinity;
+    for (const a of rest) {
+      if (a === sel) continue;
+      const [ax, ay] = at(a), on = sign * (up ? ay - y : ax - x), off = Math.abs(up ? ax - x : ay - y);
+      if (on < 12 || (!up && off > 60)) continue;
+      const c = on + off * 2; if (c < cost) { cost = c; best = a; }
+    }
+    if (best) pick(best); else if (!ahead && top) pick(top);
+    return true;
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!S.open || !big() || pk || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".sheetover, .pover")) return;
+    const k = e.key, t = e.target, inBox = t === input;
+    if (!inBox && t.closest && t.closest("input, textarea, select, #wside")) return;
+    if (/^Arrow/.test(k)) { if (step(k)) e.preventDefault(); return; }
+    if (k === "Enter") {
+      if (!inBox && t.closest && t.closest("a, button")) return;          // (a button reached with Tab does its own work)
+      const a = sel && sel.isConnected ? sel : touchKeyboard() ? null : res.querySelector("a.rlink");
+      e.preventDefault();
+      if (a) a.click(); else input.blur();
+    } else if (k === "Escape") {
+      e.preventDefault();
+      if (!input.value) return void appBack();
+      if (S.pushed) history.back(); else leave();
+      setTimeout(() => S.open && !touchKeyboard() && input.focus({ preventScroll: true }), 80);
+    } else if (!inBox && k.length === 1 && k !== " " && k !== "/") input.focus({ preventScroll: true });
+  });
   function leave() { input.value = ""; input.blur(); S.focused = false; render(); }
   addEventListener("popstate", () => {
     if (!S.open || !isSearchHash()) return;
@@ -1107,6 +1235,8 @@ const Search = (() => {
       if (w) { input.value = w.word; input.focus({ preventScroll: true }); typed(); }
       return;
     }
+    const rn = t.closest(".sx-rn");
+    if (rn) { swipeRiddle(Number(rn.dataset.d)); return; }
     const h = t.closest(".sx-heart");
     if (h) { e.preventDefault(); e.stopPropagation(); heart(h); return; }
     const show = t.closest("button.sx-show");
@@ -1136,7 +1266,7 @@ const Search = (() => {
   let sw = null;
   rid.addEventListener("pointerdown", (e) => {
     const c = e.target.closest(".sx-rcard");
-    if (!c || e.button || e.target.closest(".sx-show")) return;
+    if (!c || e.button || e.target.closest(".sx-show, .sx-rn")) return;
     sw = { c, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false };
   });
   rid.addEventListener("pointermove", (e) => {

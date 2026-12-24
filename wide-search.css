@@ -1,0 +1,133 @@
+/* Wordly on bigger screens (wide.css has the frame): Search (search.js, "a bigger screen").
+   The layer fills the page beside the side menu: the bar in the middle of one long landscape; at rest the recent words
+   as postcards, then the riddle beside three curious words; while typing the best match as a large card with the other
+   results in columns next to it (above them on an upright iPad). The big card is a dialog in the middle. */
+html.wd #srch { left: var(--wl); max-width: none; margin: 0;
+  background: linear-gradient(var(--sxg0, #DCEDFF) 0 280px, var(--sxg1, #E2EAF8) 640px, var(--sxg2, #F3EADF) 100%); }
+html.wdesk #srch .sx-scroll { scrollbar-width: thin; scrollbar-color: var(--wbar, rgba(20,48,90,.24)) transparent; }
+html.wdesk #srch .sx-scroll::-webkit-scrollbar { display: revert; }
+html.wd #srch .sx-body { padding: 0 var(--wgut); }
+/* the words start under the hill, which slides up while typing (search.js WHILL) */
+html.wd #srch .sx-pad, html.wd #srch.sx-down .sx-pad { height: calc(var(--sxh-open, 208px) + 14px); }
+html.wd #srch.sx-typing .sx-pad { height: calc(var(--sxh-typing, 122px) + 20px); }
+html.wd #srch .sx-sc { -webkit-mask: none; mask: none; }
+/* scrolled: the page's colour fades in behind the bar, so no card shows beside it */
+html.wd #srch::after { z-index: 4; height: calc(var(--top) + 122px); background: linear-gradient(var(--sxg0, #DCEDFF) calc(var(--top) + 100px), transparent); }
+
+/* ---- the bar ---- */
+html.wd #srch .sx-top { left: max(var(--wpad), calc((100% - 700px) / 2)); right: max(var(--wpad), calc((100% - 700px) / 2)); height: 62px; top: calc(var(--top) + 72px); transition: top .36s cubic-bezier(.4, 0, .2, 1); }
+html.wd #srch:is(.sx-typing, .sx-up) .sx-top { top: calc(var(--top) + 28px); }
+html.wd #srch .sx-bar { border-radius: 31px; padding: 0 14px 0 11px; gap: 14px; }
+html.wd #srch .sx-bar input { font-size: 20px; } html.wd #srch .sx-bar input::placeholder { font-size: 19px; }
+html.wd #srch .sx-x { top: 5px; }
+/* "Enter to open", for a keyboard */
+@media (hover: hover) and (pointer: fine) {
+  html.wd #srch .sx-x { display: none; }
+  html.wd #srch.sx-xon .sx-bar { right: 0; }
+  html.wd #srch.sx-typing .sx-bar::after { content: "Enter to open"; flex: none; order: 1; padding: 0 11px; border-radius: 13px; background: var(--sxin); font: 600 13px/26px Outfit, sans-serif; color: var(--xmut); }
+  html.wd #srch .sx-bar :is(.sx-clr, .sx-die) { order: 2; }
+  html.wd #srch .sx-bar:hover { box-shadow: inset 0 1px 1px var(--sxbarhi), 0 0 0 .75px var(--sxbarrim), 0 12px 30px var(--sxbarsh), 0 0 0 3.5px var(--sxhalo); }
+  html.wd #srch :is(.sx-die, .sx-clr, .sx-heart, .sx-rn) { transition: filter .15s, transform .15s; }
+  html.wd #srch :is(.sx-die, .sx-clr, .sx-heart, .sx-rn):hover { transform: scale(1.1); }
+  html.wd #srch .sx-show:hover { filter: brightness(1.05); }
+  html.wd #srch .sx-see:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* ---- the recent words: postcards ---- */
+html.wd #srch .sx-head { height: 28px; margin-bottom: 12px; padding: 0 4px; }
+html.wd #srch .sx-head h2 { font-size: calc(21px * var(--wz)); line-height: calc(28px * var(--wz)); }
+html.wd #srch .sx-see { font-size: calc(15.5px * var(--wz)); }
+html.wd #srch .sx-list { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 18px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+html.wd #srch :is(.sx-row, .sx-cc) { position: relative; display: block; height: auto; padding: 6px 6px 0; border-radius: 22px; background: var(--xglass); color: inherit; text-decoration: none;
+  box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 8px 22px var(--xsh2); transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), box-shadow .22s; }
+html.wd #srch .sx-row + .sx-row::before { content: none; }
+html.wd #srch .sx-rl { display: block; height: auto; }
+html.wd #srch :is(.sx-row, .sx-cc) .sx-pic { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 17px; box-shadow: none; }
+html.wd #srch :is(.sx-row, .sx-cc) .sx-tx { display: block; padding: 9px 8px 12px; }
+html.wd #srch .sx-l1 { flex-wrap: wrap; gap: 0 7px; padding-right: 32px; }
+html.wd #srch .sx-l1 b { flex: 1 0 100%; font-size: calc(17.5px * var(--wz)); line-height: calc(23px * var(--wz)); }
+html.wd #srch .sx-l1 i { font-size: calc(14px * var(--wz)); line-height: calc(19px * var(--wz)); }
+html.wd #srch .sx-l2 { margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; font-size: calc(14.6px * var(--wz)); line-height: calc(20px * var(--wz)); }
+html.wd #srch .sx-heart { position: absolute; right: 10px; top: 0; margin-top: calc(75% + 9px); width: 36px; height: 36px; background: none; }   /* (beside the word, just under the picture: 75% of the width) */
+html.wd #srch .sx-heart.on { background: var(--sxheart); }
+
+/* ---- the riddle, and the curious words with their paintings ---- */
+html.wd #srch .sx-more { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 28px; margin-top: 30px; align-items: stretch; }
+html.wd #srch.sx-typing .sx-more { display: none; }
+html.wd #srch :is(.sx-rid, .sx-cur) { margin: 0; }
+html.wd #srch .sx-rid { display: grid; }
+html.wd #srch .sx-rcard { display: flex; flex-direction: column; padding: 22px 24px 24px; border-radius: 26px; box-sizing: border-box; }
+html.wd #srch .sx-rcard.sx-wait { height: 100%; min-height: 200px; }
+html.wd #srch .sx-rh { gap: 8px; } html.wd #srch .sx-rk { flex: 1; font-size: calc(12px * var(--wz)); line-height: calc(16px * var(--wz)); }
+html.wd #srch .sx-rn { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--sxin); color: var(--xfg); }
+html.wd #srch .sx-rn svg { width: 17px; height: 17px; }
+html.wd #srch .sx-q { margin: auto 0; padding: 14px 0; font-size: calc(22px * var(--wz)); line-height: calc(31px * var(--wz)); min-height: 0; text-wrap: pretty; }
+html.wd #srch .sx-rrow { margin-top: 0; flex-wrap: wrap; gap: 14px; }
+html.wd #srch .sx-tiles { flex: 0 1 auto; gap: 5px; } html.wd #srch .sx-tiles span { flex: 0 1 31px; width: 31px; height: 38px; border-radius: 9px; --tf: 18px; }
+html.wd #srch .sx-show { padding: 10px 18px; border-radius: 20px; font-size: calc(15px * var(--wz)); }
+html.wd #srch .sx-ccs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+html.wd #srch .sx-cc .sx-tx b { display: block; font: 700 calc(17.5px * var(--wz))/calc(23px * var(--wz)) Outfit, sans-serif; color: var(--xfg); overflow: hidden; text-overflow: ellipsis; }
+html.wd #srch .sx-cc .sx-tx i { font: italic 400 calc(14px * var(--wz))/calc(19px * var(--wz)) "Outfit SX", Outfit, sans-serif; }
+html.wtab #srch .sx-more { grid-template-columns: minmax(0, 1fr); }
+html.wdesk #srch .sx-end { height: 40px; }
+@media (max-width: 1249px) { html.wdesk #srch .sx-more { grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); gap: 20px; } html.wdesk #srch .sx-ccs { gap: 14px; } html.wdesk #srch .sx-cc .sx-tx { padding: 9px 6px 12px; } html.wdesk #srch .sx-cc .sx-tx b { font-size: calc(16.5px * var(--wz)); } html.wdesk #srch .sx-rcard { padding: 20px 22px 22px; }
+  html.wdesk #srch .sx-rrow { gap: 10px; } html.wdesk #srch .sx-show { padding: 10px 14px; } html.wdesk #srch .sx-q { font-size: calc(21px * var(--wz)); line-height: calc(29px * var(--wz)); } }
+
+/* ---- while typing: the best match large, the others in columns ---- */
+html.wd #srch.sx-typing .sx-res { display: grid; gap: 18px; align-items: start; }
+html.wdesk #srch.sx-typing .sx-res { grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr); gap: 24px; }
+html.wd #srch .sx-res > .sx-dym, html.wd #srch .sx-res > .empty2, html.wd #srch .sx-res > .sx-dym + .wres { grid-column: 1 / -1; }
+html.wd #srch .wres { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+html.wd #srch .sx-res > .wres:last-child { min-width: 0; }
+html.wdesk #srch .wres.few { grid-template-columns: minmax(0, 620px); } html.wd #srch .sxr .g { max-width: var(--wread); }
+html.wd #srch .sxr { border-radius: 22px; transition: transform .2s cubic-bezier(.3, 1.3, .5, 1), box-shadow .2s; }
+html.wd #srch .wres .sxr .rlink, html.wd #srch .wres .sxr { height: 100%; box-sizing: border-box; }
+html.wd #srch .sxr .wrow { padding: 15px 20px 16px; }
+html.wd #srch .sxr .sxw { font-size: calc(19px * var(--wz)); line-height: calc(24px * var(--wz)); }
+html.wd #srch .sxr .g { font-size: calc(15px * var(--wz)); line-height: calc(21px * var(--wz)); }
+html.wd #srch .sxr.top { padding: 7px; border-radius: 28px; }
+html.wd #srch .sxr.top .sx-pic { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; border-radius: 21px; box-shadow: none; }
+html.wd #srch .sxr.top .sx-pic.pic { aspect-ratio: 4 / 3; }
+html.wd #srch .sxr.top .wrow { padding: 18px 20px 18px; }
+html.wd #srch .sxr.top .xk { font-size: calc(12px * var(--wz)); line-height: calc(16px * var(--wz)); margin-bottom: 4px; }
+html.wd #srch .sxr.top .sxw { font-size: calc(30px * var(--wz)); line-height: calc(37px * var(--wz)); letter-spacing: -.5px; }
+html.wd #srch .sxr.top .t { font-size: calc(17px * var(--wz)); letter-spacing: 0; }
+html.wd #srch .xsay.w1 { display: block; min-height: 42px; }
+html.wd #srch .sxr.top .sayit { margin: 0; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 14px 6px 12px; border-radius: 17px; background: var(--xchip); font: 400 calc(15.5px * var(--wz))/calc(22px * var(--wz)) Outfit, sans-serif; color: var(--xfg); }
+html.wd #srch .sxr.top .sayit svg { width: 17px; height: 17px; } html.wd #srch .sxr.top .sayit b { font-weight: 700; color: inherit; }
+html.wd #srch .wg { margin-top: 10px; max-width: var(--wread); font: 400 calc(16px * var(--wz))/calc(24px * var(--wz)) Outfit, sans-serif; color: var(--xmut); }
+html.wd #srch .wgo { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 11px 20px; border-radius: 22px; background: var(--xacc); color: var(--xcoralink); font: 600 calc(15.5px * var(--wz))/calc(20px * var(--wz)) Outfit, sans-serif; }
+html.wd #srch .wgo svg { width: 17px; height: 17px; }
+/* a laptop: it stays beside the others while they scroll */
+html.wdesk #srch .sxr.top { position: sticky; top: calc(var(--top) + 112px); }
+html.wdesk #srch .sx-res.solo { grid-template-columns: minmax(0, var(--wcard)); justify-content: center; }
+/* an upright iPad (and a lone match): the picture beside the words */
+html.wtab #srch .sxr.top .rlink, html.wdesk #srch .solo .sxr.top .rlink { display: grid; grid-template-columns: 5fr 7fr; align-items: center; }
+html.wtab #srch .sxr.top .sx-pic, html.wdesk #srch .solo .sxr.top .sx-pic { align-self: center; aspect-ratio: 4 / 3; }
+html.wd #srch .sx-dym { padding: 2px 4px; } html.wd #srch .sx-dym span { font-size: calc(17px * var(--wz)); line-height: calc(24px * var(--wz)); }
+html.wd #srch .empty2 { padding-top: 70px !important; }
+
+/* the card under the pointer lifts; the one the arrow keys are on wears a ring */
+@media (hover: hover) {
+  html.wd #srch :is(.sx-row, .sx-cc):hover, html.wd #srch .wres .sxr:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 var(--xrim), inset 0 0 0 1px var(--xring), 0 16px 34px var(--xsh2); }
+}
+html.wd #srch :is(.sx-row, .sxr):has(.sx-sel), html.wd #srch .sx-cc.sx-sel { box-shadow: inset 0 1px 0 var(--xrim), 0 0 0 3px var(--xacc), 0 16px 34px var(--xsh2); }
+html.wd #srch :is(a, button):focus-visible { outline: 2.5px solid var(--xacc); outline-offset: 2px; }
+html.wd #srch .sx-sel { outline: none !important; }
+
+/* ---- the big card: a dialog in the middle of the page ---- */
+html.wd :is(#srch .xpk, .xpk.solo) .xsheet { left: calc(50% + var(--wl) / 2); right: auto; top: 50%; bottom: auto; width: min(480px, calc(100vw - var(--wl) - 48px)); max-width: none; margin: 0; translate: -50% -50%; box-sizing: border-box;
+  max-height: calc(100dvh - 40px); padding: 14px 0 24px; border-radius: 34px; box-shadow: 0 30px 80px rgba(0, 0, 0, .36); transform: none; }
+html.wd :is(#srch .xpk, .xpk.solo) .xhd { display: none; }
+html.wd :is(#srch .xpk, .xpk.solo) .xart { height: 200px; }
+html.wd :is(#srch .xpk, .xpk.solo) .xart.pic { height: auto; }
+html.wd :is(#srch .xpk, .xpk.solo) .xsb { padding: 18px 28px 0; }
+html.wd :is(#srch .xpk, .xpk.solo) .xgo { display: flex; width: fit-content; min-width: 220px; margin: 20px auto 2px; padding: 0 26px; }
+@media (max-height: 800px) { html.wd :is(#srch .xpk, .xpk.solo) .xsheet { width: 420px; } }
+/* the way out is the menu or the bottom bar: one round X, the one that clears */
+html.wd #srch .sx-x { display: none; } html.wd #srch.sx-xon .sx-bar { right: 0; }
+/* the top match on an iPad: the picture keeps the same room on every side */
+html.wtab #srch .sxr.top .rlink, html.wdesk #srch .solo .sxr.top .rlink { padding: 13px; gap: 24px; align-items: start; }
+html.wtab #srch .sxr.top .wrow, html.wdesk #srch .solo .sxr.top .wrow { padding: 2px 12px 4px 0; }
+html.wtab #srch .sxr.top .sx-pic, html.wdesk #srch .solo .sxr.top .sx-pic { align-self: start; }
+html.wd #srch.sx-typing .sx-bar::after { color: var(--xfg, var(--xink, inherit)); }

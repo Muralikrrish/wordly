@@ -17,6 +17,9 @@ const Quiz = (() => {
   const ladderPoints = (pick) => ({ 0: 3, 1: 2, 2: 1 }[pick] ?? 0);
   const dailyNumber = (day) => Math.max(1, day - EPOCH + 1);
   const today = () => epochDay();
+  // On a laptop, a desktop or an iPad (wide.js; owner, 24 Dec 2026) the same pages are laid out for the room there is
+  // (wide-play.css). Everything asked of wide() here is only that: a phone always gets false.
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
 
   const ARROW = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>`;
   const CLOSE = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
@@ -495,7 +498,7 @@ const Quiz = (() => {
     return `<i class="${on ? "on" : miss ? "miss" : ""}"></i>`; }).join("")}</div>`;
   const xbtn = (label, act, { main = false, icon = "" } = {}) =>
     `<button class="${main ? "xbtn" : "xbtn2"}" data-press="0.94" data-act="${act}">${icon}${esc(label)}</button>`;
-  const xteaser = (sum) => sum.next ? `<div class="xtz"><div class="xtk">WORD ${sum.dailyAnswered + 1} OF ${sum.dailySize}</div><div class="xtc">“${esc(sum.next.clue)}”</div></div>` : "";
+  const xteaser = (sum) => sum.next ? `<div class="xtz"><div class="xtk">WORD ${sum.dailyAnswered + 1} OF ${sum.dailySize}</div><div class="xtc">“${esc(sum.next.clue)}”</div>${wide() ? `<div class="xtb" aria-hidden="true">${[...sum.next.text].map((c) => (/[a-z]/.test(c) ? "<i></i>" : "<s></s>")).join("")}</div>` : ""}</div>` : "";
   function postcardHub(view, sum) {
     const P = Sky.full(), lt = !P.dark, a = Sky.rgba, mixc = Sky.mixc;
     const surf = lt ? "#FFFFFF" : mixc(P.gs[1], "#FFFFFF", 0.08), ink = lt ? Sky.hour().ink : "#FFFFFF";
@@ -560,6 +563,8 @@ const Quiz = (() => {
     // the game's own scene on top of the postcard, its ground the card's own colour
     const sky = view.querySelector(".xsky");
     const draw = () => {
+      // (a bigger screen: the long landscape, as wide and as tall as the card leaves room for, never a blown-up hill)
+      if (wide()) { const w = sky.clientWidth, h = sky.clientHeight; if (w && h) sky.innerHTML = Wide.pano({ ...P, g: surf }, w, h, { base: 24, k: Math.max(1, Math.min(1.6, h / 215)), sunx: w < 560 ? 0.84 : 0.62, suny: 0.36, bx: w < 560 ? 0.6 : 0.36, by: 0.4, open: [0, 0, 190, 70] }); return; }
       const w = sky.clientWidth || 370, s = w / 384, Hh = 172;
       sky.innerHTML = `<svg viewBox="0 ${(252 - (Hh - 10) / s).toFixed(1)} 384 ${(Hh / s).toFixed(1)}" preserveAspectRatio="xMidYMin slice">${Sky.game({ ...P, g: surf }, { k: 0.72, sx: 175, sy: 196 })}</svg>`;
     };
@@ -567,8 +572,10 @@ const Quiz = (() => {
     let lastW = sky.clientWidth;
     const re = () => { if (sky.clientWidth !== lastW) { lastW = sky.clientWidth; draw(); } };
     addEventListener("resize", re);
+    const ro = wide() && typeof ResizeObserver !== "undefined" ? new ResizeObserver(draw) : null;
+    if (ro) ro.observe(sky);
     const prev = view.cleanup;
-    view.cleanup = () => { removeEventListener("resize", re); if (prev) prev(); };
+    view.cleanup = () => { removeEventListener("resize", re); if (ro) ro.disconnect(); if (prev) prev(); };
     [".xhead", ".xpost", ".xstreakc", ".xstats", ".xprac", ".qhow"].forEach((c, i) => entrance(view.querySelector(c), [0, 40, 110, 170, 230, 290][i]));
     startFlames();
     view.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", (e) => {
@@ -672,6 +679,7 @@ const Quiz = (() => {
     view.classList.toggle("pwq-day", day);
     view.classList.toggle("pwq-light", P.hInk !== "#FFFFFF");   // the heading over the sky: dark ink on a light sky
     const V = { "--qg": g, "--qfg": P.hInk, "--qdeep": deep };
+    if (wide()) { V["--qg1"] = P.gs[1]; V["--qg2"] = P.gs[2]; }   // (a big page's ground softens downward, as the other pages' does)
     if (day) {
       // the hour's accent for small words on white, taken toward the ink until it reads (4.5:1)
       let acc = P.acc; for (let i = 1; i <= 10 && Sky.con(acc, "#FFFFFF") < 4.5; i++) acc = Sky.mixc(P.acc, P.fg, i / 10);
@@ -707,9 +715,21 @@ const Quiz = (() => {
     fit();
     vv && vv.addEventListener("resize", fit); vv && vv.addEventListener("scroll", fit);
     view.cleanup = () => { closeResSheet(true); document.documentElement.classList.remove("pw-q"); vv && vv.removeEventListener("resize", fit); vv && vv.removeEventListener("scroll", fit); kb && kb.blur(); detachInput(); if (session()) session().scroll = root.querySelector(".qpage")?.scrollTop || 0; };
-    if (s.finished) root.appendChild(results(s));
+    if (s.finished) { root.appendChild(results(s)); if (wide()) wideSky(Math.round(root.clientHeight * 0.36), true); }
     else root.appendChild(roundView(s, returning));
     startFlames();
+  }
+  // A bigger screen: the hour's long landscape across the page, h px down to where its front hill ends (drawn again
+  // by itself when the page's width changes, wide.js draw). bare: behind the results' cards, where a balloon would
+  // only look out from under them. (The seeds are landscapes whose clouds stay off the heading and the points.)
+  function wideSky(h, bare) {
+    const sky = playView && playView.querySelector(".qsky");
+    if (!sky) return;
+    const P = Sky.full(), g = gameHour(playView), key = `${P.sky[0]}|${g}|${h}|${!!bare}`;
+    playView.style.setProperty("--qy", h + "px"); playView.style.setProperty("--qsky", P.sky[0]);
+    if (sky.dataset.k === key) return;
+    sky.dataset.k = key; sky.style.background = P.sky[0];
+    Wide.draw(sky, { ...P, g }, h, { base: 24, k: Math.max(1, Math.min(1.7, h / 215)), sunx: bare ? 0.94 : 0.8, suny: bare ? 0.36 : 0.44, bx: Wide.desk ? 0.66 : 0.52, by: 0.44, balloon: !bare, seed: Wide.desk ? 767 : 22 });
   }
   // Round → results (and "Next round" → its first question): a 380 ms crossfade.
   function crossfade(build) {
@@ -726,10 +746,16 @@ const Quiz = (() => {
     setTimeout(() => { next.style.opacity = ""; }, 600);
     // The sky fades with the question (the results sit on the plain ground, as before) and comes back
     // with the next round's first question.
-    const sky = root.querySelector(":scope > .qsky"), to = next.classList.contains("qres") ? 0 : 1;
+    // (a bigger screen keeps the landscape behind the results' cards)
+    const sky = root.querySelector(":scope > .qsky"), to = next.classList.contains("qres") && !wide() ? 0 : 1;
     if (sky && String(to) !== (sky.style.opacity || "1")) {
       sky.animate([{ opacity: 1 - to }, { opacity: to }], { duration: 380, easing: "cubic-bezier(.4,0,.2,1)" });
       sky.style.opacity = String(to);
+    }
+    if (wide() && sky && next.classList.contains("qres")) {   // the round's landscape melts into the results' own
+      const was = sky.cloneNode(true); sky.after(was);
+      wideSky(parseInt(playView.style.getPropertyValue("--qy"), 10) || Math.round(root.clientHeight * 0.36), true);
+      was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }); setTimeout(() => was.remove(), 390);
     }
     startFlames();
   }
@@ -754,6 +780,8 @@ const Quiz = (() => {
   const modeLabel = (s) => ({ daily: s.review ? "DAILY CHALLENGE  ·  REVIEW" : "DAILY CHALLENGE", retake: "DAILY CHALLENGE  ·  RETAKE",
     practice: "PRACTICE", preview: "TODAY'S PRACTICE  ·  REVIEW", pretake: "PRACTICE  ·  RETAKE", set: setName.toUpperCase() || "PLAY THESE" }[s.mode]);
 
+  // The line over the heading: the hour's game, or the round's name.
+  const gameLabel = (s, PW) => PW && s.mode === "daily" && !s.review ? ((h) => h >= 5 && h < 12 ? "THIS MORNING'S GAME" : h >= 12 && h < 17 ? "TODAY'S GAME" : h >= 17 && h < 20 ? "THIS EVENING'S GAME" : "TONIGHT'S GAME")(Sky.hour().h) : modeLabel(s);
   function roundView(s, returning) {
     const el = document.createElement("div");
     el.className = "qround";
@@ -765,6 +793,12 @@ const Quiz = (() => {
     el.innerHTML += `<div class="qstage"></div>
       <div class="qnext"><div class="qnrow"></div></div>`;
     el.querySelector("[data-close]").onclick = leave;
+    // A laptop has width to spare and little height: the heading moves up beside the close button (wide-play.css).
+    if (PW && wide() && Wide.desk) {
+      const x = el.querySelector("[data-close]"), l = document.createElement("div");
+      l.className = "qwl"; x.before(l); l.append(x);
+      l.insertAdjacentHTML("beforeend", `<div class="qwh"><div class="qk">${gameLabel(s, PW)}</div><div class="qtitle">Guess the secret word</div></div>`);
+    }
     const stage = el.querySelector(".qstage"), nextBar = el.querySelector(".qnext");
     const segs = [...el.querySelectorAll(".segs i")];
     const paintTop = () => {
@@ -777,10 +811,17 @@ const Quiz = (() => {
       segs.forEach((g, i) => { const r = isRight(s, i); g.style.background = r === true ? RIGHT : r === false ? WRONG : i === s.index ? "rgba(var(--accent-rgb),.55)" : "rgba(var(--ink-rgb),.10)"; });
       el.querySelector(".qcount").textContent = `${s.index + 1}/${s.questions.length}`;
     };
+    const LIT = { M: ["#FFDDB0", "#FCB4A8", "#3A2350"], D: ["#D2EEFB", "#8FCBF4", "#18304F"], S: ["#FFD683", "#FF975A", "#3B1640"], N: ["#E9EBFF", "#B4BCF4", "#171B56"] };
     // The painted ground sits just above the meaning card, wherever the screen puts it.
     const placeSky = () => {
       const sky = playView && playView.querySelector(".qsky"), card = page && page.querySelector(".scard2");
       if (!sky || !card) return;
+      if (wide()) {   // the long landscape, the card standing on its front hill; the button's light as below
+        const root = sky.parentElement, lit = LIT[Sky.now()];
+        for (const [n, v] of [["--qlit1", lit[0]], ["--qlit2", lit[1]], ["--qlitink", lit[2]], ["--qlitglow", Sky.rgba(lit[1], 0.38)]]) playView.style.setProperty(n, v);
+        wideSky(Math.round(card.getBoundingClientRect().top - root.getBoundingClientRect().top + (page.scrollTop || 0) + 34));
+        return;
+      }
       const root = sky.parentElement, y = Math.round(card.getBoundingClientRect().top - root.getBoundingClientRect().top + (page.scrollTop || 0) - 24);
       // the sky of the hour; the game on a deep ground of the hour's own colour, so the white
       // letter tiles and the keyboard always read clearly (12 Dec 2026)
@@ -794,7 +835,7 @@ const Quiz = (() => {
       const key = `${P.sky[0]}|${g}|${y}|${root.clientWidth}|${k.toFixed(3)}|${Math.round(tb)}`;
       // the Next button and the current word's dot are lit by the hour (user's pick, 12 Dec 2026): sunrise
       // peach in the morning, clear sky blue at midday, sunset gold in the evening, soft moonlight at night
-      const lit = { M: ["#FFDDB0", "#FCB4A8", "#3A2350"], D: ["#D2EEFB", "#8FCBF4", "#18304F"], S: ["#FFD683", "#FF975A", "#3B1640"], N: ["#E9EBFF", "#B4BCF4", "#171B56"] }[Sky.now()] || ["#9CEBD3", "#7BE0C3", g];
+      const lit = LIT[Sky.now()] || ["#9CEBD3", "#7BE0C3", g];
       for (const [n, v] of [["--qlit1", lit[0]], ["--qlit2", lit[1]], ["--qlitink", lit[2]], ["--qlitglow", Sky.rgba(lit[1], 0.38)]]) playView.style.setProperty(n, v);
       sky.style.background = P.sky[0];   // a tall phone shows more sky above the scene
       // (and never behind the heading: on a short screen it sets lower still, its outer ring 4 px under the words)
@@ -863,6 +904,31 @@ const Quiz = (() => {
       }
     }
     function previous() { if (s.index > 0) { closeResSheet(true); s.index--; show(-1); } }
+    if (PW && wide()) {
+      // With a keyboard: Enter (or the right arrow) goes on once the word is answered, the left arrow goes back while
+      // looking through the answers. (The Enter that checks the word is taken by the letters: recallInput.)
+      const key = (e) => {
+        if (!el.isConnected) return removeEventListener("keydown", key);
+        if (session() !== s || s.finished || !answeredNow(s)) return;
+        if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".pover, .sheetover, .xpk")) return;
+        if (e.target && e.target.closest && e.target.closest("a, button, input, textarea")) return;
+        if (e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); next(); }
+        else if (e.key === "ArrowLeft" && s.review) { e.preventDefault(); previous(); }
+      };
+      addEventListener("keydown", key);
+      // The window made taller, shorter, wider: the letters, the card and the landscape find their places again.
+      if (typeof ResizeObserver !== "undefined") {
+        let sz = "";
+        new ResizeObserver(() => {
+          const k = `${el.clientWidth}x${el.clientHeight}`;
+          if (!page || !el.isConnected || k === sz) return;
+          const first = !sz; sz = k; if (first) return;
+          if (page._paint) page._paint();
+          if (!page.classList.contains("typing")) { const sc = page.querySelector(".scard2"); if (sc) sc.style.marginTop = ""; if (page._stayF) page._stayF(); }
+          placeSky();
+        }).observe(el);
+      }
+    }
     show(0, true);
     if (returning && page) requestAnimationFrame(() => { page.scrollTop = s.scroll || 0; });
     else if (!answeredNow(s)) setTimeout(() => { if (session() === s && !answeredNow(s) && document.activeElement !== kb) raiseKeyboard(); }, 450);
@@ -925,7 +991,7 @@ const Quiz = (() => {
     pg.className = "qpage";
     const pickNow = () => s.picks[idx];
     const PW = !!(playView && playView.classList.contains("pwq"));
-    const when = PW && s.mode === "daily" && !s.review ? ((h) => h >= 5 && h < 12 ? "THIS MORNING'S GAME" : h >= 12 && h < 17 ? "TODAY'S GAME" : h >= 17 && h < 20 ? "THIS EVENING'S GAME" : "TONIGHT'S GAME")(Sky.hour().h) : modeLabel(s);
+    const when = gameLabel(s, PW);
     pg.innerHTML = (PW ? `<div class="qin"><div class="qk">${when}</div><div class="qtitle">Guess the secret word</div>
       <div class="scard2"><div class="qmk">THE MEANING</div>`
       : `<div class="qin"><div style="height:10px"></div><div class="qk">${modeLabel(s)}</div><div style="height:4px"></div>
@@ -1032,7 +1098,7 @@ const Quiz = (() => {
   // any number of lines allows): { t, lines: [[[from, to], ...], ...] } as letter positions per part.
   function tileLines(word, W, cap = 30) {
     const ps = partsOf(word), best = {};
-    for (let t = 32; t >= 16; t -= 0.25) {
+    for (let t = Math.max(32, cap); t >= 16; t -= 0.25) {   // (cap: 30, or bigger on a big screen)
       const L = packLines(ps, W, t);
       if (L && !(L.length in best)) best[L.length] = t;
     }
@@ -1155,14 +1221,15 @@ const Quiz = (() => {
       const answered = pick() != null, solved = answered && isCorrect(pick());
       const W = (host.clientWidth || Math.min(innerWidth, 640) - 40) - (playView && playView.classList.contains("pwq") ? 20 : 0);
       const PWT = !!(playView && playView.classList.contains("pwq"));
-      const gap = PWT ? 3 : n > 11 ? 4 : 6;
+      const WD = PWT && wide(), big = WD ? Math.round(Math.max(40, Math.min(60, innerHeight * 0.064))) : 0;   // a big screen's letters follow the window's height
+      const gap = WD ? 6 : PWT ? 3 : n > 11 ? 4 : 6;
       // A long word: lines broken only between its parts (tileLines), nearly the page's full width.
-      const lay = n >= LONG_WORD && /^[a-z]+$/.test(answer) ? tileLines(answer, (host.clientWidth || Math.min(innerWidth, 640) - 40) - 4) : null;
+      const lay = n >= LONG_WORD && /^[a-z]+$/.test(answer) ? tileLines(answer, (host.clientWidth || Math.min(innerWidth, 640) - 40) - 4, WD ? Math.min(big, 48) : undefined) : null;
       const perRowMax = Math.max(14, Math.floor((W + gap) / (20 + gap)));
       const rows = lay ? [] : tileRows(answer, perRowMax);
       const widest = lay ? 0 : Math.max(...rows.map(([a, b]) => b - a));
-      const tile = lay ? lay.t : Math.min(PWT ? 36 : 42, (W - gap * (widest - 1)) / widest), tall = lay && PWT ? 1.36 : PWT ? 1.43 : 1.25;
-      const rad = Math.min(PWT ? 8 : 9, tile * 0.32), fs = Math.min(PWT ? 19 : 20, Math.max(12, tile * (PWT ? 0.68 : 0.5)));
+      const tile = lay ? lay.t : Math.min(WD ? big : PWT ? 36 : 42, (W - gap * (widest - 1)) / widest), tall = WD ? 1.2 : lay && PWT ? 1.36 : PWT ? 1.43 : 1.25;
+      const rad = Math.min(WD ? 13 : PWT ? 8 : 9, tile * (WD ? 0.25 : 0.32)), fs = WD ? Math.round(tile * 0.52) : Math.min(PWT ? 19 : 20, Math.max(12, tile * (PWT ? 0.68 : 0.5)));
       const e = entry(), f = free(), rv = revealed();
       const activeAt = !answered && f.length ? f[typed.length] : -1;
       const tileAt = (i) => {
@@ -1208,7 +1275,7 @@ const Quiz = (() => {
       if (keysEl) keysEl.querySelector("[data-check]").disabled = !e.every((x) => x != null);
       fitClue();
     }
-    if (pg) pg._fit = () => fitClue();
+    if (pg) { pg._fit = () => fitClue(); pg._paint = () => paint(); }
     // A long meaning shrinks (18 px down to 12) until the page fits without scrolling.
     function fitClue() {
       if (!pg || !pg.classList.contains("typing")) return;
@@ -1219,6 +1286,7 @@ const Quiz = (() => {
       if (PWF && sc) sc.style.marginTop = "";
       let fs = PWF ? 21 : 18;
       cl.style.fontSize = ""; cl.style.lineHeight = "";
+      const WDF = PWF && wide(); if (WDF) fs = Math.round(parseFloat(getComputedStyle(cl).fontSize)) || fs;
       while (fs > 12 && pg.scrollHeight > pg.clientHeight + 1) {
         fs -= 1;
         cl.style.fontSize = fs + "px"; cl.style.lineHeight = Math.round(fs * (PWF ? 1.38 : 1.45)) + "px";
@@ -1228,7 +1296,9 @@ const Quiz = (() => {
       // sky, user 12 Dec 2026) and the meaning. It stays put once answered.
       if (PWF && keysEl && pg.isConnected && sc) {
         const free = keysEl.getBoundingClientRect().top - host.getBoundingClientRect().bottom - 25;
-        if (free > 0) sc.style.marginTop = (parseFloat(getComputedStyle(sc).marginTop) + Math.floor(free)) + "px";
+        // (a tall window: the card no lower than two fifths of the way down, the rest left between the hint and the keys)
+        const most = WDF ? Math.max(0, pg.clientHeight * 0.4 - (sc.getBoundingClientRect().top - pg.getBoundingClientRect().top + pg.scrollTop)) : Infinity;
+        if (free > 0) sc.style.marginTop = (parseFloat(getComputedStyle(sc).marginTop) + Math.floor(Math.min(free, most))) + "px";
         pg.dispatchEvent(new CustomEvent("qfit"));
       }
     }
@@ -1274,6 +1344,7 @@ const Quiz = (() => {
     requestAnimationFrame(() => fitText(nb, { min: 11 }));
     definition(q.eid).then((d) => {
       if (d && d[0]) el.querySelector(".lintro").innerHTML = `<div class="dprose">${d[0]}</div>`;
+      if (wide()) { const pg = el.closest(".qpage"); if (pg && pg._stayF) pg._stayF(); }   // (its height follows its words there: stayFit)
     }).catch(() => {});
     return el;
   }
@@ -1291,6 +1362,11 @@ const Quiz = (() => {
     const room = Math.floor(pr.height - barH - 14 - top), fits = room >= 120;
     card.classList.add("stay");
     card.style.height = Math.max(120, room) + "px";
+    if (wide()) {   // a tall window: no taller than its words
+      card.classList.remove("whole");
+      const t = card.querySelector(".lintro"), need = card.offsetHeight - t.clientHeight + t.scrollHeight + 26;
+      if (need <= room) { card.classList.add("whole"); card.style.height = Math.max(120, need) + "px"; }
+    }
     const gap = card.parentElement && card.parentElement.nextElementSibling;
     if (gap) gap.style.height = barH + 14 + "px";
     pg.classList.toggle("qstay", fits);
@@ -1362,8 +1438,13 @@ const Quiz = (() => {
           : `<div style="height:14px"></div><button class="tact" data-press="0.94" data-retake>${ic("ic_retake", 17)}${s.mode === MODE_DAILY ? "Retake for practice" : s.mode === MODE_PREVIEW || s.mode === MODE_SET ? "Retake these questions" : "Retake again"}</button>`}</div>
       <div style="height:28px"></div><div class="rwords"><div class="rwk">WORDS IN THIS ROUND</div>
         ${s.questions.map((q, i) => { const ok = isRight(s, i) === true; return `<button class="rw" data-press="0.98" data-i="${i}"><span class="rwi" style="background:${ok ? "rgba(var(--right-rgb),.16)" : "rgba(var(--wrong-rgb),.16)"};color:${ok ? RIGHT : WRONG}">${ok ? CHECK : CLOSE}</span>
-          <span class="rww">${esc(q.word)}</span><span class="rwt">${pos(q.type)}</span><span class="rwa">${ARROW}</span></button>`; }).join("")}</div>
+          <span class="rww">${esc(q.word)}</span>${wide() ? `<small class="rwc">${esc(q.clue)}</small>` : ""}<span class="rwt">${pos(q.type)}</span><span class="rwa">${ARROW}</span></button>`; }).join("")}</div>
       <div style="height:28px"></div></div></div>${celebrate && score * 10 >= total * 7 ? `<canvas class="confetti"></canvas>` : ""}`;
+    if (wide()) {   // two cards: the score, and the round's words beside it (below it on an upright iPad)
+      const b = el.querySelector(".rbody"), w = b.querySelector(".rwords"), c = document.createElement("div");
+      c.className = "rwl"; while (b.firstElementChild !== w) c.append(b.firstElementChild);
+      b.prepend(c);
+    }
     el.querySelector("[data-close]").onclick = leave;
     el.querySelector("[data-done]").onclick = exit;
     const sh = el.querySelector("[data-share]");
@@ -1555,12 +1636,14 @@ const Quiz = (() => {
     const days = answerDays().slice(0, LOG_DAYS);
     const day = days.includes(wordsDay) ? wordsDay : days[0] ?? day0;
     view.innerHTML = `<div class="subbar"><button class="icon-btn" data-back aria-label="Back">${BACKARROW}</button><h1>Your words</h1></div><div class="qwords"></div>`;
+    if (wide()) view._wide = { seed: 1391 };   // (its landscape, wide.js pano)
     Settings.painted(view, 150, "pwwords", ["#2E7FE0", "#8CCBFF"]);   // painted world (13 Dec 2026); "learning" stays blue, apart from "mastered" green
     window.__miniTitle && window.__miniTitle();
     view.querySelector("[data-back]").onclick = () => appBack();
     const host = view.querySelector(".qwords");
     if (!days.length) {
       host.innerHTML = `<div class="empty"><h2>No words yet</h2>${msgLines("Words from your challenges gather here.\nYou'll see how well you know each one.")}</div>`;
+      if (wide()) host.firstElementChild.insertAdjacentHTML("beforeend", `<a class="wplay" data-press="0.96" href="#/quiz">${SUNPLAY}Play today's game</a>`);
       return;
     }
     const stats = wordStatsOn(day).map((x, i) => [x, i]).sort((a, b) => a[0].status - b[0].status || a[1] - b[1]).map((x) => x[0]);
@@ -1648,6 +1731,6 @@ const Quiz = (() => {
   /** The meaning clue for an entry (once the bank is loaded), or undefined. */
   const clueOf = (eid) => bank && bank.find((q) => q.eid === eid)?.clue;
 
-  return { banner, wireBanner, hubPage, playPage, wordsPage, loadBank, planDaily, shareResult, stats, clueOf, summarize, playSet, playable,
+  return { play, banner, wireBanner, hubPage, playPage, wordsPage, loadBank, planDaily, shareResult, stats, clueOf, summarize, playSet, playable,
     LONG_WORD, PART_GAP, PARTS_GAP, tileLines, lineMark };
 })();

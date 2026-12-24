@@ -221,12 +221,15 @@ const Notes = (() => {
   }
 
   // ---- the word page --------------------------------------------------------------------------------
+  const wideOn = () => typeof Wide !== "undefined" && Wide.on;    // a laptop, a desktop, an iPad (wide.js, 24 Dec 2026)
   let cur = null;   // { view, body, e, key, sections, tab }
   function mount(view, body, e, sections) {
     clearPick();
     cur = { view, body, e, key: keyOf(e), sections, focus: null };
     const intro = body.querySelector(".dprose.intro");
     if (intro) paintIn(intro, "intro");
+    const so = body.querySelector(".wdopen .body > .dprose");      // (wide: the summary standing open at the side, word.js)
+    if (so) paintIn(so, sections[Number(so.closest(".sec2").dataset.i)][0]);
     card();
     pen();
     if (TOUCH) wirePick(view);
@@ -319,7 +322,9 @@ const Notes = (() => {
     const card = cur.view.querySelector(".ncard"); if (!card) return;
     const en = card.querySelector(`.xd[data-n="${id}"]`); if (!en) return;
     const y = scrollY + card.getBoundingClientRect().top - innerHeight * 0.3;
-    scrollTo({ top: y, behavior: "smooth" });
+    // (a laptop: the card stands beside the meaning and is mostly in sight already; then the page keeps still)
+    const cb = card.getBoundingClientRect(), seen = wideOn() && cb.top >= 60 && cb.bottom <= innerHeight - (Wide.desk ? 10 : 110);
+    if (!seen) scrollTo({ top: y, behavior: "smooth" });
     slideTo(card, en, true);
     // the ring comes once the page and the deck have stopped gliding (never mid-scroll), at most 1.2 s later
     en.classList.remove("flash");
@@ -396,8 +401,11 @@ const Notes = (() => {
     const f = rs[0], l = rs[rs.length - 1], w = bar.offsetWidth || 300, h = bar.offsetHeight || 48;
     const gap = pick ? 28 : 16;          // (clear of the handles' round ends)
     let top = l.bottom + gap, up = false;
-    if (top + h > innerHeight - 96) { top = f.top - h - gap; up = true; }
-    const cx = (Math.min(f.left, l.left) + Math.max(f.right, l.right)) / 2, left = Math.max(10, Math.min(innerWidth - w - 10, cx - w / 2));
+    // (a bigger screen: within the page, clear of the side menu; a laptop has no bar at its foot to keep clear of)
+    const wd = wideOn(), side = wd ? document.getElementById("app").getBoundingClientRect().left : 0, wide = wd ? document.documentElement.clientWidth : innerWidth;
+    if (top + h > innerHeight - (wd && Wide.desk ? 20 : 96)) { top = f.top - h - gap; up = true; if (wd && top < 74) { top = Math.min(innerHeight - h - 20, Math.max(74, l.bottom + gap)); up = top < f.top; } }
+    const ends = wd ? rs : [f, l];         // (wide lines: the middle of all the words picked)
+    const cx = (Math.min(...ends.map((x) => x.left)) + Math.max(...ends.map((x) => x.right))) / 2, left = Math.max(side + 10, Math.min(wide - w - 10, cx - w / 2));
     bar.style.left = `${left}px`; bar.style.top = `${top}px`;
     bar.classList.toggle("up", up); bar.style.setProperty("--ax", `${Math.max(18, Math.min(w - 18, cx - left))}px`);
   }
@@ -625,7 +633,7 @@ const Notes = (() => {
     const h = all.filter((n) => n.kind === "h").length, j = all.length - h;
     if (!all.length) {
       el.className = "ncard nempty";
-      el.innerHTML = `<div class="nhd" data-press="0.975"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>Highlight words above, or write your own</small></span><button class="add">+ Add</button></div>`;
+      el.innerHTML = `<div class="nhd" data-press="0.975"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${wideOn() ? "Select words in the meaning to highlight them, or write a note of your own" : "Highlight words above, or write your own"}</small></span><button class="add">+ Add</button></div>`;
       return;
     }
     // the deck keeps its place when it is drawn again (a note saved, a sync): the same note stays in front
@@ -634,7 +642,7 @@ const Notes = (() => {
     el.className = "ncard ndeck";
     const sub = [h ? `${h} highlight${h > 1 ? "s" : ""}` : "", j ? `${j} journal note${j > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
     el.innerHTML = `<div class="nhd"><span class="ic">${sv(I.book, 18)}</span><span class="tt">My notes<small>${sub}</small></span>
-      <button class="add" aria-label="Write a note">+ Add</button></div>
+      ${wideOn() && all.length > 1 ? `<span class="xnav"><button data-go="-1" aria-label="The note before">${sv(I.back, 17, 2.4)}</button><button data-go="1" aria-label="The next note">${sv(I.back, 17, 2.4)}</button></span>` : ""}<button class="add" aria-label="Write a note">+ Add</button></div>
       <div class="xrow" role="list" aria-label="Your notes">${all.map(deckCard).join("")}<div class="xd xnew" data-press="0.97" data-press-el=".xc" role="button"><div class="xc">${sv(I.plus, 20, 2.4)}<span>New note</span><small>Write anything about ${escH(cur.e.word)}</small></div></div></div>
       ${all.length > 1 ? `<div class="xdots" aria-hidden="true">${all.map(() => "<i></i>").join("")}</div>` : ""}`;
     el.querySelectorAll(".nrich").forEach((tx) => { shorten(tx); dress(tx); });
@@ -713,6 +721,7 @@ const Notes = (() => {
     if (now) d.classList.add("now");
     d.dataset.i = i;
     const W = 7, s0 = n <= W ? 0 : Math.max(0, Math.min(n - W, i - 3)), s1 = s0 + Math.min(n, W) - 1;
+    const go = el.querySelectorAll(".xnav button"); if (go.length) go[0].disabled = i <= 0;
     [...d.children].forEach((x, k) => {
       x.className = k === i ? "on" : k < s0 || k > s1 ? "gone" : (k === s0 && s0 > 0) || (k === s1 && s1 < n - 1) ? "sm" : "";
     });
@@ -721,6 +730,12 @@ const Notes = (() => {
   function onCard(ev) {
     const el = ev.currentTarget;
     if (ev.target.closest(".add")) { tick(); return edit(null); }
+    const go = ev.target.closest(".xnav button");             // a mouse's way through the deck (wide screens)
+    if (go) {
+      const cs = [...el.querySelectorAll(".xd")], row = el.querySelector(".xrow"), step = cs[1].offsetLeft - cs[0].offsetLeft || 1;
+      const to = cs[Math.max(0, Math.min(cs.length - 1, Math.round(row.scrollLeft / step) + Number(go.dataset.go)))];
+      tick(6); if (to) slideTo(el, to, true); return;
+    }
     if (ev.target.closest(".nhd")) { if (el.classList.contains("nempty")) { tick(6); edit(null); } return; }
     if (ev.target.closest(".xnew")) { tick(); return edit(null); }
     if (ev.target.closest("a")) return;                      // a linked word or a web link: follow it
@@ -788,7 +803,8 @@ const Notes = (() => {
       px.className = "ned-px"; px.tabIndex = -1; px.setAttribute("aria-hidden", "true"); px.autocomplete = "off";
       document.body.appendChild(px); px.focus({ preventScroll: true }); ed.px = px;
     }
-    el.animate([{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2, 0, 0, 1)" }).onfinish = () => {
+    // (a bigger screen: the sheet of paper lifts into place, it doesn't travel up the whole window)
+    el.animate(wideOn() ? [{ opacity: 0, transform: "translate3d(0, 34px, 0)" }, { opacity: 1, transform: "none" }] : [{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: wideOn() ? 300 : 420, easing: "cubic-bezier(.2, 0, 0, 1)" }).onfinish = () => {
       if (!ed || ed.el !== el || !ed.px) return;
       const px = ed.px; ed.px = null;
       if (document.activeElement === px) { doc.focus({ preventScroll: true }); caretEnd(doc); }
@@ -813,7 +829,8 @@ const Notes = (() => {
     // every line made into a list (spans with font-family: var(...)).
     if (typeof Settings !== "undefined" && Settings.reading) {
       const rd = Settings.reading();
-      Object.assign(doc.style, { fontFamily: SLANT, fontSize: `${rd.size}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
+      const wz = wideOn() ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wz")) || 1 : 1;     // (letters as big as the page's own: wide.css)
+      Object.assign(doc.style, { fontFamily: SLANT, fontSize: `${+(rd.size * wz).toFixed(2)}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
       doc.style.setProperty("--nlh", (rd.font.lh * rd.line).toFixed(4));   // (Tamil paragraphs: a touch more, notes.css .nta)
       if (rd.letter) doc.style.letterSpacing = `${rd.letter}em`;
       if (rd.word) doc.style.wordSpacing = `${rd.word}px`;
@@ -898,7 +915,7 @@ const Notes = (() => {
       const s = getSelection(); if (!s.rangeCount || !doc.contains(s.focusNode)) return;
       const r = caretBox(s); if (!r) return;
       const L = el.getBoundingClientRect(), y0 = r.top - L.top, y1 = r.bottom - L.top;
-      const lo = sc.offsetTop + 10, hi = (el.classList.contains("typing") ? fb.offsetTop + (ed.pop ? ed.pop.offsetTop : 0) : el.clientHeight) - 14;
+      const lo = sc.offsetTop + 10, hi = wideOn() ? el.clientHeight - 28 : (el.classList.contains("typing") ? fb.offsetTop + (ed.pop ? ed.pop.offsetTop : 0) : el.clientHeight) - 14;
       const by = y1 > hi ? y1 - hi : y0 < lo ? y0 - lo : 0;
       if (by) sc.scrollTop += by;          // at once (a smooth scroll started on every key fell behind the typing)
     }
@@ -906,6 +923,15 @@ const Notes = (() => {
     // The bin sits in the top bar, in sight however long the note is (owner, 23 Dec 2026: at the note's foot it was
     // a long way down). One tap: the note goes, and an Undo pill brings it back.
     bin.onclick = () => { clearTimeout(t); store(); tick(14); const kept = load().includes(n); if (kept) remove(n); n.gone = true; close(); if (kept) undoPill(n); };
+    // a keyboard's Esc puts away what is open: a tool's card, a picker, then the note itself
+    // (heard on the whole page: a note only being read holds no cursor, so the key would not reach it)
+    if (wideOn()) document.addEventListener("keydown", function esc(ev) {
+      if (!ed || ed.el !== el || !el.isConnected) return document.removeEventListener("keydown", esc, true);
+      if (ev.key !== "Escape" || ev.isComposing) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (ed.pop) return closePop(); const dim = ed.sheet && el.querySelector(".ned-dim"); if (dim) return dim.click();
+      document.removeEventListener("keydown", esc, true); close();
+    }, true);
     el.querySelector(".ned-done").onclick = () => close();
     el.querySelector(".ned-bk").onclick = () => close();
     ed.store = store; ed.fb = fb; ed.after = after; ed.reveal = reveal;
@@ -1000,7 +1026,7 @@ const Notes = (() => {
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     document.documentElement.classList.remove("ned-open");
     if (Math.abs(scrollY - sy) > 1) scrollTo(0, sy);       // iPhone may have moved the page under the editor
-    el.animate([{ transform: el.style.transform || "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 320, easing: "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
+    el.animate(wideOn() ? [{ opacity: 1, transform: el.style.transform || "none" }, { opacity: 0, transform: "translate3d(0, 26px, 0)" }] : [{ transform: el.style.transform || "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: wideOn() ? 200 : 320, easing: wideOn() ? "ease-in" : "cubic-bezier(.3, 0, .8, .15)", fill: "forwards" }).onfinish = () => el.remove();
     if (pushed) { closing = true; history.back(); }
     if (!n.gone && load().includes(n) && cur) cur.focus = n.id;    // the deck comes back with the note just written in front
     repaint();
@@ -1340,7 +1366,7 @@ const Notes = (() => {
     if (!returning) mixOrder = null;           // a new shuffle each time the page is opened afresh
     const { svg, IC } = Library, D = Library.DIE, L = Lists;
     const has = load().length > 0;
-    const { night, html: topHtml } = L.paintedTop(view, { art: "notes", label: "Your notebook", title: "My notes", blurb: "Every word you have written about", die: has });
+    const { night, html: topHtml } = L.paintedTop(view, { art: "notes", label: "Your notebook", title: "My notes", blurb: "Every word you have written about", die: has }); view.classList.add("pwnotes");
     const full = store.get("fullPreviews", false);
     const searchable = new Set(load().map((n) => n.key)).size > 5;
     view.insertAdjacentHTML("beforeend", `${topHtml}
@@ -1387,6 +1413,15 @@ const Notes = (() => {
       view.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.s === sortNow()));
       if (animate) [...out.querySelectorAll(".crow2, .nnone")].slice(0, 40).forEach((r, i) => L.rise(r, Math.min((i + 1) * 70, 1200)));
     }
+    // On a bigger screen the search box is always there, at the end of the sort row (which stays under the slim bar).
+    if (inp && L.wide()) {
+      sortw.querySelector(".lsortrow").append(view.querySelector(".nfs"));
+      const find = () => { render(false); const y = out.getBoundingClientRect().top + scrollY - (top + L.barsOf(sortw)); if (scrollY > y) scrollTo(0, y); };
+      inp.addEventListener("input", find);
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") inp.blur(); else if (ev.key === "Escape" && inp.value) { inp.value = ""; find(); } });
+      clr.setAttribute("aria-label", "Clear search");
+      clr.onclick = () => { inp.value = ""; find(); inp.focus(); };
+    } else
     // Search (owner, 20 Dec 2026: no row of its own): a round search button beside Surprise me and Play these; tapped,
     // that row turns into the search box (the keyboard comes in the same tap), the sync card and the heading step
     // aside and the row rises under the slim bar, so the cards found sit right under it; the cross brings the buttons back.
@@ -1423,7 +1458,7 @@ const Notes = (() => {
         mixOrder = null;
       } else if (s === sortNow()) return;
       setSort(s); tick();
-      const y = out.getBoundingClientRect().top + scrollY - (top + 112);   // back to the first card, under the pinned row
+      const y = out.getBoundingClientRect().top + scrollY - (top + L.barsOf(sortw));   // back to the first card, under the pinned row
       if (scrollY > y) scrollTo(0, y);
       render(true);
     }));
@@ -1446,6 +1481,7 @@ const Notes = (() => {
     Lists.longList(out, { n: ws.length, row: (i) => `<div class="srow">${noteCard(ws[i], colours.get(ws[i].e.id))}</div>`, key: `notestab|${Lists.orderOf(ws.map((x) => x.key + x.t))}`, ...(Motion.back ? { at: Lists.placeOf(true) } : { stay }) });
     page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { if (b.dataset.s === sort) return; setSort(b.dataset.s); tick(); drawList(page); }));
     fullToggle(page.querySelector(".lfull"), out);
+    if (Lists.wide()) dispatchEvent(new Event("scroll"));     // (drawn again part-way down: the new sort row is pinned as the old one was)
   }
 
   return { mount, paintSection, drawList, page, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,

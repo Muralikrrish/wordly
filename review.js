@@ -6,6 +6,9 @@
 const Review = (() => {
   const SESSION = 20;
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  // A laptop, a desktop or an iPad (wide.js; owner, 24 Dec 2026): the card in the middle of a wide landscape, its
+  // buttons under it (wide-play.css). A phone always gets false.
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
   const all = () => store.get("review", {});           // {"word|type": {w, t, s, d, a}}
   const keyOf = (w, t) => w.toLowerCase() + "|" + t;
 
@@ -162,8 +165,9 @@ const Review = (() => {
             // A long word (13 letters or more): its tiles on two or three lines, broken only between
             // the word's parts, as in the game ("Long words - A", the user's pick, 13 Dec 2026).
             const Q = typeof Quiz !== "undefined" && Quiz.tileLines ? Quiz : null;
-            const lay = ok && Q && n >= Q.LONG_WORD ? Q.tileLines(e.word, Sky.appW() - 40) : null;
-            const one = ok && !lay && n <= 15, tw = Math.min(34, Math.floor((Sky.appW() - 36 - (n - 1) * 5) / n));
+            const WD = wide(), room = WD ? Math.min(Sky.appW() - 88, 640) + 40 : Sky.appW();   // (a big screen: as wide as the card, no wider)
+            const lay = ok && Q && n >= Q.LONG_WORD ? Q.tileLines(e.word, room - 40, WD ? 40 : undefined) : null;
+            const one = ok && !lay && n <= 15, tw = Math.min(WD ? 44 : 34, Math.floor((room - 36 - (n - 1) * 5) / n));
             const run = (a, b) => Array.from({ length: b - a }, (_, j) => a + j).map((k) => `<i class="${k ? "" : "on"}">${k ? "" : esc(e.word[0].toUpperCase())}</i>`).join("");
             tiles = (lay ? `<div class="rvtiles rvlines" data-tw="${lay.t}" style="--tw:${lay.t}px;flex-direction:column;align-items:center;gap:8px">${lay.lines.map((line, k) =>
               `<div style="display:flex;align-items:center;gap:${Q.PARTS_GAP}px">${line.map(([a, b]) => `<span style="display:flex;gap:${Q.PART_GAP}px">${run(a, b)}</span>`).join("")}${k < lay.lines.length - 1 ? Q.lineMark(view._pwP && !view._pwP.dark ? Sky.rgba(view._pwP.fg, 0.4) : "#ffffff66") : ""}</div>`).join("")}</div>`
@@ -197,7 +201,7 @@ const Review = (() => {
         view.style.setProperty("--rcard", dark && P ? Sky.mixc(P.gs[1], "#FFFFFF", 0.10) : "#FFFFFF");
         view.style.setProperty("--rpill", dark || !P ? "rgba(255,255,255,.10)" : Sky.rgba(P.fg, 0.06));
       }
-      gameLook(!!(stk && stk.querySelector(".rvtop")));
+      gameLook(!!(stk && stk.querySelector(".rvtop")) || (wide() && typeof Sky !== "undefined" && !!body.querySelector(".rvdone")));   // (a big screen keeps the landscape behind "All done" too)
       fitClue();
       const ease = "cubic-bezier(.4,0,.2,1)";
       const c = body.querySelector(".rvcard");
@@ -214,7 +218,10 @@ const Review = (() => {
       }
       // Show meaning: the meaning unfolds downward under the word (expandVertically + fade).
       const o = body.querySelector(".rvopen");
-      if (o && animate === "reveal") {
+      if (c && animate === "reveal" && wide()) {
+        // (a bigger screen: the card opens wide with the picture beside the word, so it comes forward as one piece)
+        c.animate([{ opacity: 0.2, transform: "scale(.965)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" });
+      } else if (o && animate === "reveal") {
         const h = o.scrollHeight;
         o.style.overflow = "hidden";
         o.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 320, easing: ease })
@@ -252,7 +259,7 @@ const Review = (() => {
       if (lines) { lines.style.setProperty("--tw", tw + "px"); lines.style.marginTop = ""; }
       const fixed = getComputedStyle(bar).position === "fixed";
       const last = body.querySelector(".rvth") || body.querySelector(".rvtiles") || body.querySelector(".rvcard");
-      const room = () => (fixed ? innerHeight - bar.offsetHeight : innerHeight) - 14;
+      const room = () => (fixed ? innerHeight - bar.offsetHeight : innerHeight) - (wide() && Wide.tab ? 104 : 14);   // (an upright iPad: clear of the bottom bar)
       // Measured within this page by layout position, not on the screen: a newly opened page is still
       // moving in under the old one while the two cross over, which made every meaning shrink to the
       // smallest size, or not enough (13 Dec 2026).
@@ -306,6 +313,15 @@ const Review = (() => {
       const topIn = (el) => { let t = 0; for (let x = el; x; x = x.offsetParent) t += x.offsetTop; return t; };
       const fit = () => {
         const card = body.querySelector(".rvcard"), title = body.querySelector(".rvt");
+        if (wide()) {   // the long landscape, the card standing on its front hill
+          const c = card || body.querySelector(".rvdone"); if (!c || !sky.isConnected) return;
+          const h = Math.round(topIn(c) - topIn(view) + (card ? 34 : 120)), key = `${P.sky[0]}|${g}|${h}|wide`;
+          view.style.setProperty("--rvy", h - 10 + "px"); view.style.setProperty("--rvsky", P.sky[0]);
+          if (sky.dataset.k === key) return;
+          sky.dataset.k = key; sky.style.background = P.sky[0];
+          Wide.draw(sky, { ...P, g }, h, { base: 24, k: Math.max(1, Math.min(1.7, h / 215)), sunx: 0.8, suny: 0.44, bx: 0.3, by: Wide.desk ? 0.56 : 0.66, seed: Wide.desk ? 767 : 2320 });
+          return;
+        }
         if (!card || !sky.isConnected) return;
         const v0 = topIn(view), y = Math.round(topIn(card) - v0 - 24), tb = title ? topIn(title) - v0 + title.offsetHeight : 0, w = view.clientWidth, s = w / 384;
         view.style.setProperty("--rvy", y + "px");   // (by day the ground's top colour runs to just under the sky's hill, then softens, as on every painted page)
@@ -327,6 +343,21 @@ const Review = (() => {
     Settings.wireBack(view);
     const body = view.querySelector(".rvbody");
     draw("enter");
+    if (wide()) {
+      // With a keyboard (owner, 24 Dec 2026): Space or Enter shows the word, then 1, 2 and 3 are the three answers, left to
+      // right (Not yet, Almost, Knew it).
+      const key = (e) => {
+        if (!view.isConnected || view.dataset.leaving) return removeEventListener("keydown", key);
+        if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".pover, .sheetover, .xpk")) return;
+        if (e.target && e.target.closest && e.target.closest("a, button, input, textarea")) return;
+        const b = e.key === " " || e.key === "Enter" ? body.querySelector("[data-a=show]") : { 1: 1, 2: 1, 3: 1 }[e.key] ? body.querySelector(`[data-a=${["no", "almost", "yes"][e.key - 1]}]`) : null;
+        if (!b) return;
+        e.preventDefault(); b.click();
+      };
+      addEventListener("keydown", key);
+      const prev = view.cleanup;
+      view.cleanup = () => { removeEventListener("keydown", key); if (prev) prev(); };
+    }
   }
 
   const TICK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`;

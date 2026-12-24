@@ -309,7 +309,7 @@ const NoteSync = (() => {
       const none = !Notes.count();
       slot.innerHTML = acct
         ? `<button class="nsc on ${state}" type="button" data-press="0.98">${face(acct, 40)}<span class="nsc-t"><b>Kept safe with Google</b><small>${escH(acct.email)} · ${escH(status())}</small></span><span class="nsc-chev">${sv(I.chev, 18)}</span></button>`
-        : `<button class="nsc" type="button" data-press="0.98"><span class="nsc-ic">${sv(I.cloud, 24)}</span><span class="nsc-t"><b>${none ? "Have notes on another phone?" : "Keep your notes safe"}</b><small>${none ? "Sign in to bring them back" : "Sign in to keep them on all your phones"}</small></span><span class="nsc-go">Sign in</span></button>`;
+        : `<button class="nsc" type="button" data-press="0.98"><span class="nsc-ic">${sv(I.cloud, 24)}</span><span class="nsc-t"><b>${none ? (typeof Wide !== "undefined" && Wide.on ? "Have notes on another device?" : "Have notes on another phone?") : "Keep your notes safe"}</b><small>${none ? "Sign in to bring them back" : (typeof Wide !== "undefined" && Wide.on ? "Sign in to keep them on all your devices" : "Sign in to keep them on all your phones")}</small></span><span class="nsc-go">Sign in</span></button>`;
       slot.firstElementChild.onclick = () => { tick(8); if (acct) account(); else offer(none); };
     };
     draw(); subs.add(draw);

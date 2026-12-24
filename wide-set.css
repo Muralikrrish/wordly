@@ -1,0 +1,183 @@
+/* Wordly on bigger screens (wide.css has the frame): Settings, Font, Layout, More and the other small pages, the look-up
+   card, and the shared sheet (settings.js sheet, painted, widePreview; menu.js moreWide, aboutWide).
+   Two columns on a laptop, one centred column (--sgut) on an upright iPad; the page's title starts where they start. */
+html.wd .view.pwx { --sgut: var(--wgut); }
+html.wd .view.pwx:is(.pwset, .pwfont, .pwlay, .pwabout, .pwpriv, .pwsay, .pwnfv) .subbar { padding-left: var(--sgut); padding-right: var(--sgut); }
+/* the way back: the same pill with its name as on the list pages */
+html.wd .view.pwx:is(.pwset, .pwfont, .pwlay, .pwabout, .pwpriv, .pwsay, .pwnfv) .subbar > .icon-btn[data-back] { display: flex; align-items: center; justify-content: center; gap: 8px; width: auto; height: 44px; margin: 0; padding: 0 19px 0 14px; border-radius: 22px; font: 600 calc(15px * var(--wz))/1 Outfit, sans-serif; }
+html.wd .view.pwx:is(.pwset, .pwfont, .pwlay, .pwabout, .pwpriv, .pwsay, .pwnfv) .subbar > .icon-btn[data-back]::after { content: "Back"; }
+html.wd .view.pwx .wset { position: relative; padding: 8px var(--sgut) 56px; }
+html.wdesk .view.pwx .wset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(57%, var(--wcard))); gap: 0 32px; align-items: start; }
+html.wd .view.pwx .wset :is(.slabel, .sglabel) { padding: 16px 6px 10px; font-size: calc(13px * var(--wz)); }
+html.wd .view.pwx .wset .pwc { padding: 20px 24px; }
+/* the phone's text, grown with the screen (--wz): one calm scale on all these pages */
+html.wd .view.pwx .stx b { font-size: calc(17.5px * var(--wz)); line-height: 1.3; } html.wd .view.pwx .stx small { font-size: calc(14.5px * var(--wz)); line-height: 1.35; }
+html.wd .view.pwx .sltitle { font-size: calc(17.5px * var(--wz)); } html.wd .view.pwx .chipin { font-size: calc(14px * var(--wz)); } html.wd .view.pwx .rlab span { font-size: calc(16px * var(--wz)); }
+html.wd .view.pwx .sknight b { font-size: calc(15.5px * var(--wz)); line-height: 1.35; } html.wd .view.pwx .sknight small { font-size: calc(14px * var(--wz)); line-height: 1.4; }
+html.wd .view.pwsay .sg h3 { font-size: calc(19px * var(--wz)); line-height: 1.3; }
+html.wd .view.pwsay :is(.sghero p, .sgrule small, .sgnote p, .sgp) { font-size: calc(15.5px * var(--wz)); line-height: 1.5; max-width: var(--wread); }
+html.wd .view.pwsay .sghero small { font-size: calc(14px * var(--wz)); } html.wd .view.pwsay .sgline { font-size: calc(21px * var(--wz)); padding: 11px 18px 11px 14px; border-radius: 18px; }
+html.wd .view.pwsay :is(.sgrule b, .sgnote b) { font-size: calc(16.5px * var(--wz)); line-height: 1.35; }
+html.wd .view.pwsay .sgchip { font-size: calc(18px * var(--wz)); min-width: 60px; } html.wd .view.pwsay .sgas { font-size: calc(15.5px * var(--wz)); line-height: 1.35; } html.wd .view.pwsay .sgex { font-size: calc(14.5px * var(--wz)); line-height: 1.4; }
+html.wd .view.pwabout .aver { font-size: calc(13.5px * var(--wz)); } html.wd .view.pwabout .aby { font-size: calc(15.5px * var(--wz)); } html.wd .view.pwpriv .pupd { font-size: calc(13.5px * var(--wz)); }
+html.wd .view.pwx .pwc { border-radius: 24px; }
+html.wd .view.pwset .wset .sgroup { margin: 0 !important; gap: 12px; }
+html.wd .view.pwset .sitem { padding: 16px 20px; border-radius: 24px; }
+html.wd .view.pwset .sitem::after { border-radius: 24px; }
+
+@media (max-width: 1249px) { html.wdesk .view.pwx .wset { grid-template-columns: minmax(0, 12fr) minmax(0, 13fr); gap: 0 24px; } html.wdesk .view.pwset .wpk-s i:not(.on) small { visibility: hidden; } }
+/* the preview beside the choices stays in view */
+html.wdesk .view.pwx .wset > .wb { grid-column: 2; grid-row: 1 / span 2; }
+html.wdesk .view.pwx:is(.pwfont, .pwlay) .wset > .wb { position: sticky; top: 74px; }
+html.wdesk .view.pwx .wset > :is(.wa, .wc) { grid-column: 1; }
+
+/* ---- your word page (widePreview) ---- */
+html.wd .wpv { display: block; position: relative; overflow: hidden; border-radius: 28px; background: var(--spvbg, #fff); color: var(--pfg); text-decoration: none; box-shadow: 0 14px 40px rgba(var(--pfg-rgb), .12); }
+html.wd .pwp-dark .wpv { box-shadow: inset 0 0 0 1px #ffffff14, 0 16px 40px rgba(0, 0, 0, .3); }
+html.wd .wpv-sky svg { display: block; }
+html.wd .wpv-in { padding: 8px 14px 22px; }
+html.wd .wpv-w { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; padding: 0 var(--read-margin, 16px); transition: padding .2s cubic-bezier(.4, 0, .2, 1); }
+html.wd .wpv-w b { max-width: 100%; font: 700 calc(38px * var(--wz))/calc(46px * var(--wz)) Outfit, sans-serif; letter-spacing: -1px; color: var(--pfg); }
+html.wd .wpv-w i { font: italic 400 calc(18px * var(--wz)) "Outfit SX", Outfit, sans-serif; color: var(--pacc); }
+html.wd .pwp-dark .wpv-w i { color: #FFC24B; }
+html.wd .wpv-tx { margin-top: 10px; color: var(--pfg); transition: padding .2s cubic-bezier(.4, 0, .2, 1); }
+html.wd .wpv-tx::after { content: ""; display: block; clear: both; }
+html.wd .wpv-d { max-width: var(--wread); }
+html.wd .wpv-d > :last-child { margin-bottom: 0; }
+html.wd .wpv-pic { float: right; width: 42%; height: auto; aspect-ratio: 4 / 3; margin: 6px 0 14px 24px; border-radius: 20px; box-shadow: 0 8px 22px rgba(var(--pfg-rgb), .16); }
+/* (not enough room for words beside the painting: it stands by the word instead) */
+@media (max-width: 1249px) { html.wdesk .wpv-in { position: relative; } html.wdesk .wpv-pic { position: absolute; right: calc(14px + var(--read-margin, 16px)); top: 8px; width: 148px; margin: 0; border-radius: 17px; }
+  html.wdesk .wpv-in:has(.wpv-pic) .wpv-w { min-height: 104px; padding-right: calc(166px + var(--read-margin, 16px)); align-content: center; } html.wdesk .wpv-tx { margin-top: 16px; } }
+/* (taller than the window: the card stays inside it and its text fades out) */
+html.wdesk .view.pwx:is(.pwfont, .pwlay) .wpv { display: flex; flex-direction: column; max-height: calc(100dvh - 132px); }
+html.wdesk .view.pwx:is(.pwfont, .pwlay) :is(.wpv-sky, .wpv-w, .wpv-ch) { flex: none; }
+html.wdesk .view.pwx:is(.pwfont, .pwlay) .wpv-in { display: flex; flex-direction: column; min-height: 0; } html.wdesk .view.pwx:is(.pwfont, .pwlay) .wpv-tx { min-height: 0; overflow: hidden; }
+html.wd .wpv-ch { position: relative; } html.wd .wpv-in.cut .wpv-ch::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 18px); height: 48px; background: linear-gradient(transparent, var(--spvbg, #fff)); }
+html.wd .wpv-ch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding: 0 var(--read-margin, 16px); }
+html.wd .wpv-ch span { padding: 6px 13px; border-radius: 15px; background: rgba(var(--pfg-rgb), .06); font: 600 calc(13px * var(--wz))/calc(18px * var(--wz)) Outfit, sans-serif; color: rgba(var(--pfg-rgb), .78); }
+html.wd .pwp-dark .wpv-ch span { background: #ffffff14; color: #E9DDF0; }
+
+/* ---- Settings: each row shows what it holds ---- */
+html.wd .view.pwset .wset .sitem { flex-wrap: wrap; }
+html.wd .view.pwset .wpk { flex: 1 0 100%; margin-top: 16px; }
+html.wd .view.pwset .wpk-f { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 15px; border-radius: 16px; background: rgba(var(--pfg-rgb), .05); box-sizing: border-box; }
+html.wd .view.pwset .wpk-f b { font-weight: 400; font-size: calc(24px * var(--wz)); line-height: calc(32px * var(--wz)); color: var(--pfg); }
+html.wd .view.pwset .wpk-f small { font: 500 calc(14px * var(--wz)) Outfit, sans-serif; color: var(--muted); white-space: nowrap; }
+html.wd .view.pwset .wpk-s { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 10px; }
+html.wd .view.pwset .wpk-s > i { display: block; min-width: 0; font-style: normal; text-align: center; }
+html.wd .view.pwset .wpk-s > i > :is(svg, .skfour) { width: 100%; height: 62px; border-radius: 13px; overflow: hidden; }
+html.wd .view.pwset .wpk-s > i > svg { display: block; }
+html.wd .view.pwset .wpk-s .skfour { display: grid; grid-template-columns: repeat(4, 1fr); } html.wd .view.pwset .wpk-s .skfour i { overflow: hidden; } html.wd .view.pwset .wpk-s .skfour svg { width: 100%; height: 100%; display: block; }
+html.wd .view.pwset .wpk-s > i.on > :is(svg, .skfour) { box-shadow: 0 0 0 2.5px var(--spvring, #fff), 0 0 0 4.5px #2E7FE0; }
+html.wd .view.pwset.pwp-dark .wpk-s > i.on > :is(svg, .skfour) { box-shadow: 0 0 0 2.5px var(--pg1), 0 0 0 4.5px #8CCBFF; }
+html.wd .view.pwset .wpk-s small { display: block; margin-top: 8px; font: 500 calc(12.5px * var(--wz))/calc(16px * var(--wz)) Outfit, sans-serif; color: var(--muted); white-space: nowrap; }
+html.wd .view.pwset .wpk-s i.on small { font-weight: 700; color: var(--pfg); }
+
+/* ---- Font: the typefaces, each in its own letters ---- */
+html.wd .view.pwx .wset .wfaces { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; padding: 16px 14px 14px; }
+html.wd .wfaces small { display: block; padding: 0 12px 6px; font: 600 calc(13px * var(--wz))/calc(18px * var(--wz)) Outfit, sans-serif; color: var(--muted); }
+html.wd .wface { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 42px; padding: 0 10px 0 12px; border-radius: 14px; font-size: calc(16.5px * var(--wz)); color: var(--pfg); text-align: left; transition: background-color .15s; }
+html.wd .wface span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+html.wd .wface i { flex: none; width: 19px; height: 19px; display: none; color: var(--accent); } html.wd .wface i svg { width: 19px; height: 19px; display: block; }
+html.wd .wface.on { background: rgba(var(--accent-rgb), .13); } html.wd .wface.on i { display: block; }
+@media (max-width: 1249px) { html.wdesk .wface { font-size: calc(15.5px * var(--wz)); } }
+@media (max-height: 800px) { html.wdesk .wface { height: 37px; } html.wdesk .view.pwx .wset .wfaces { padding: 13px 14px 11px; } }
+html.wd .view.pwfont .rwrap { margin-top: 24px; }
+
+/* ---- Layout ---- */
+html.wd .view.pwx .wset .skbox { padding: 20px 22px; }
+html.wd .view.pwx .wset .skgrid { gap: 16px; } html.wd .view.pwx .wset .skp { height: 92px; border-radius: 18px; }
+html.wd .view.pwx .wset .skn { font-size: calc(14px * var(--wz)); }
+
+/* ---- More ---- */
+html.wdesk .view.pwx .wmore { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html.wdesk .view.pwx .wmore > .wb { grid-row: 1; }
+html.wd .view.pwx .wset .wtry { margin-top: 12px; padding: 20px 20px 22px; }
+html.wd .wtry > b { display: block; padding: 0 4px; font: 700 calc(17px * var(--wz))/calc(22px * var(--wz)) Outfit, sans-serif; color: var(--pfg); }
+html.wd .wtry > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+html.wd .wtryb { display: block; padding: 14px 12px 13px 16px; border-radius: 18px; background: var(--pchip); text-align: left; color: var(--pfg); transition: background-color .15s; }
+html.wd .wtryb .spk { display: block; width: 24px; height: 24px; margin-left: -2px; color: var(--pacc); }
+html.wd .wtryb > span { display: block; margin-top: 8px; } html.wd .wtryb > span > b { display: block; }
+html.wd .wtryb > span > b { font: 600 calc(17px * var(--wz))/calc(24px * var(--wz)) Outfit, sans-serif; } html.wd .wtryb .sayt { font: 400 calc(16px * var(--wz))/calc(24px * var(--wz)) Outfit, sans-serif; letter-spacing: .3px; color: rgba(var(--pfg-rgb), .72); } html.wd .wtryb .sayt b { color: var(--pfg); }
+html.wd .wtryb.talk .w1 { animation: sayw 700ms linear infinite; } html.wd .wtryb.talk .w2 { animation: sayw 700ms linear -525ms infinite; }
+
+/* ---- About ---- */
+html.wd .view.pwabout .about { padding: 16px var(--sgut) 56px; display: grid; gap: 20px; }
+html.wdesk .view.pwabout .about { grid-template-columns: minmax(0, 1fr) minmax(0, min(57%, var(--wcard))); gap: 32px; align-items: stretch; }
+html.wd .view.pwabout .abcard { margin: 0; padding: 40px 30px 34px; justify-content: center; }
+html.wd .view.pwabout .adisc { width: 116px; height: 116px; } html.wd .view.pwabout .adisc svg { width: 68px; height: 68px; }
+html.wd .view.pwabout .awm { font-size: 44px; margin-top: 6px; }
+html.wd .view.pwabout .atag { font-size: calc(19px * var(--wz)); line-height: calc(27px * var(--wz)); max-width: 280px; text-wrap: balance; }
+html.wd .view.pwabout .aby { margin-top: 16px; }
+html.wd .view.pwabout .abright { display: flex; flex-direction: column; gap: 14px; }
+html.wd .view.pwabout .abwords { flex: 1; padding: 30px 32px; text-align: left; }
+html.wd .view.pwabout .abwords .abody { max-width: var(--wread); font-size: calc(17.5px * var(--wz)); line-height: calc(28px * var(--wz)); }
+html.wd .view.pwabout .abwords .abnote { font-size: calc(15px * var(--wz)); line-height: calc(23px * var(--wz)); text-wrap: balance; }
+html.wd .view.pwabout .apriv { margin: 0; padding: 16px 20px; border-radius: 24px; }
+
+/* ---- the privacy policy: its parts in two columns on a laptop ---- */
+html.wd .view.pwpriv .priv { padding: 10px var(--sgut) 40px; }
+html.wdesk .view.pwpriv .priv { columns: 2; column-gap: 24px; }
+html.wdesk .view.pwpriv .pupd { display: block; width: fit-content; column-span: all; }
+html.wd .view.pwpriv .pupd { margin: 2px 0 16px; }
+html.wd .view.pwpriv .pvcard { break-inside: avoid; padding: 22px 28px 24px; margin-bottom: 16px; }
+html.wd .view.pwpriv .priv h3 { font-size: calc(18.5px * var(--wz)); line-height: calc(25px * var(--wz)); }
+html.wd .view.pwpriv .priv p { max-width: var(--wread); font-size: calc(15.5px * var(--wz)); line-height: calc(24.5px * var(--wz)); }
+html.wd .view.pwpriv .pvcard.first p { font-size: calc(16.5px * var(--wz)); line-height: calc(26px * var(--wz)); }
+
+html.wtab .view.pwpriv .priv p { font-size: calc(16.5px * var(--wz)); line-height: 1.55; } html.wtab .view.pwpriv .pvcard.first p { font-size: calc(17px * var(--wz)); }
+html.wd .view.pwx :is(.priv p, .abody, .sgnote p, .sgrule small, .sghero p, .sgp) { text-wrap: pretty; }
+html.wtab .view.pwsay :is(.sghero p, .sgrule small, .sgnote p, .sgp) { font-size: calc(16.5px * var(--wz)); }
+
+/* ---- the pronunciation guide: how it works at the left, the sounds at the right ---- */
+html.wd .view.pwsay .sg { padding: 6px var(--sgut) 56px; }
+html.wdesk .view.pwsay .sg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(62%, var(--wcard))); gap: 32px; align-items: start; }
+html.wd .view.pwsay .sg h3 { padding: 26px 4px 12px; } html.wdesk .view.pwsay .wb > h3:first-child { padding-top: 10px; }
+html.wd .view.pwsay .sghero { margin-top: 10px; padding: 22px 24px 20px; }
+html.wd .view.pwsay .sgrules { padding: 22px 24px 6px; }
+html.wd .view.pwsay .sgnote { padding: 18px 24px 20px; }
+html.wd .view.pwsay .sgp { padding: 0 4px; }
+html.wd .view.pwsay .sgcard { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; padding: 10px; }
+@media (max-width: 1249px) { html.wdesk .view.pwsay .sg { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 24px; } html.wdesk .view.pwsay .sgcard { grid-template-columns: 1fr; } }
+html.wd .view.pwsay .sgrow { border-radius: 16px; padding: 10px 12px; } html.wd .view.pwsay .sgrow + .sgrow::before { content: none; }
+
+/* ---- Not found ---- */
+html.wd .view.pwnfv .empty.pwnf { width: min(440px, 100% - 2 * var(--wpad)); box-sizing: border-box; margin: calc(var(--hill) - 150px) auto 0; padding: 44px 30px 40px; border-radius: 30px; }
+html.wd .view.pwnfv.pwp-dark .empty.pwnf { background: color-mix(in srgb, var(--pg1) 88%, #fff); }
+html.wd .view.pwnfv .empty.pwnf h2 { font-size: calc(30px * var(--wz)); margin-bottom: 22px; }
+
+/* ---- the look-up card: a dialog over the landscape ---- */
+html.wd .view.pwlook .lkscrim { left: var(--wl); }
+html.wd .view.pwlook .lkcard { left: calc(50% + var(--wl) / 2); right: auto; top: 50%; bottom: auto; translate: -50% -50%; width: min(540px, calc(100vw - var(--wl) - 72px)); max-width: none; max-height: calc(100dvh - 60px); overflow-y: auto; margin: 0; border-radius: 34px; padding: 8px 8px 6px; box-sizing: border-box; }
+html.wd .view.pwlook .lkw { font-size: 36px; line-height: 43px; }
+html.wd .view.pwlook .lkwin { width: 152px; height: 114px; border-radius: 22px; }
+html.wd .view.pwlook .lkmean { max-height: 340px; }
+html.wd .view.pwlook .lkprev { font-size: calc(17px * var(--wz)); line-height: calc(26px * var(--wz)); }
+
+/* ---- the shared sheet: a card in the middle, with a round close button ---- */
+html.wd .sheetover { align-items: center; padding: 20px 20px 20px calc(var(--wl) + 20px); box-sizing: border-box; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+html.wd .sheetover .sheet { position: relative; width: 100%; max-width: 500px; max-height: calc(100dvh - 40px); box-sizing: border-box; padding: 26px 0 24px; border-radius: 34px; box-shadow: 0 30px 80px rgba(0, 0, 0, .34); overflow: hidden; outline: 0; }
+html.wd .sheetover .sheet .grab { display: none; }
+html.wd .sheetover .shx { position: absolute; right: 16px; top: 16px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--container); color: var(--ink); transition: transform .15s; }
+html.wd .shx svg { width: 18px; height: 18px; }
+html.wd .sheetover :is(.sht2, .sayx h2) { padding-right: 56px; } html.wd .sheetover .sht2 { padding-left: 30px; }
+html.wd .sayx { padding: 0 30px 6px; }
+html.wd .sayx .sayx-line { font-size: calc(21px * var(--wz)); }
+html.wd .shp { padding: 0 34px 2px; } html.wd .shp .shpt { padding: 4px 40px 0; }
+html.wd .shpimg { height: min(520px, calc(100dvh - 260px)); }
+html.wd .shp .shpb { justify-content: center; } html.wd .shp .shpb .pbtn { flex: 0 1 170px; }
+
+@media (hover: hover) {
+  html.wd .view.pwx .sitem, html.wd .view.pwabout .apriv, html.wd a.wpv { transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), box-shadow .22s; }
+  html.wd .view.pwx .sitem:hover, html.wd .view.pwabout .apriv:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(var(--pfg-rgb), .13); }
+  html.wd .view.pwx.pwp-dark .sitem:hover, html.wd .view.pwabout.pwp-dark .apriv:hover { background: #ffffff1f; box-shadow: 0 12px 28px rgba(0, 0, 0, .25); }
+  html.wd a.wpv:hover { transform: translateY(-3px); box-shadow: 0 22px 50px rgba(var(--pfg-rgb), .18); }
+  html.wd .wface:not(.on):hover, html.wd .view.pwsay .sgrow:hover, html.wd .wtryb:hover { background: rgba(var(--pfg-rgb), .07); }
+  html.wd .view.pwx .skc:hover .skp { filter: brightness(1.05) saturate(1.06); }
+  html.wd .view.pwsay .sgline:hover, html.wd .view.pwx .restore:hover { filter: brightness(1.04); }
+  html.wd .shx:hover { transform: scale(1.08); }
+}
+html.wd .view.pwx :is(button, a, [role=button]):focus-visible, html.wd .sheetover :is(button, a, [role=button]):focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
+/* the second thought starts below the painting */
+html.wtab .wpv-d > p:nth-of-type(2) { clear: right; }
+html.wdesk .view.pwsay .sg > .wa { position: sticky; top: 74px; }

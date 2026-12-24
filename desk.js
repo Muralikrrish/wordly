@@ -14,6 +14,9 @@
 const Desk = (() => {
   const PC = matchMedia("(hover: hover) and (pointer: fine)");
   const on = () => PC.matches;
+  // On a wide page (wide.js) the mouse works as on any site: the wheel scrolls and dragging over words selects them;
+  // only the rows that go sideways still follow a drag.
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
 
   // ---- the backdrop beside the column: the hour's deep colour, a little deeper still ----
   function backdrop() {
@@ -49,6 +52,7 @@ const Desk = (() => {
   // page's header lets the page move under it, as on the iPhone.
   function chain(target, ax) {
     const out = [];
+    if (ax === "y" && wide()) return out;
     for (let el = target; el && el.nodeType === 1; el = el.parentElement) {
       if (el === document.body || el === document.documentElement) break;
       const cs = getComputedStyle(el), ta = cs.touchAction;

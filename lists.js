@@ -73,15 +73,23 @@ const Lists = (() => {
        n, row(i)  how many rows, and one row's html        wire(piece)  called once a piece holds its rows
        key        what the heights are kept under, so coming back finds the very same place (the list and its order)
        at         where the page is about to be scrolled to (coming back)
-       stay       or: where it is, for a list drawn again under the reader's eyes; it is there again afterwards */
+       stay       or: where it is, for a list drawn again under the reader's eyes; it is there again afterwards
+     On a bigger screen (24 Dec 2026) the cards stand side by side, row by row (wide-lists.css): a piece then ends only
+     where a row ends, whether two or three stand in it (head(i): a letter stands over row i, and starts a new row). */
   const PIECE = 16, tall = new Map();
   const NEAR = 2400, FAR = 6000;            // px beyond the screen: filled this near, emptied again this far
   const ANCHORS = typeof CSS !== "undefined" && CSS.supports && CSS.supports("overflow-anchor", "auto");   // (the browser keeps the place itself)
   const usual = [150, 260];                 // a card's height with short and with full previews, as last seen
-  function longList(out, { n, row, key, wire = null, at = 0, stay = null }) {
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
+  // How far down the first card stands under the pinned bars: the slim bar and the sort row (taller there).
+  const barsOf = (sortw) => (wide() ? 65 + sortw.offsetHeight : 112);
+  const mouse = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function longList(out, { n, row, key, wire = null, at = 0, stay = null, head = null }) {
     out.longList && out.longList.stop();
-    const pieces = [], byEl = new Map();
-    let H, live = true, wide = innerWidth;
+    const pieces = [], byEl = new Map(), cuts = [];       // cuts: each piece's first row
+    if (wide()) { for (let i = 0, c = -1; i < n; i++) { c = head && head(i) ? 0 : c + 1; if (!i || (c % 6 === 0 && i - cuts[cuts.length - 1] >= PIECE)) cuts.push(i); } }
+    else for (let i = 0; i < n; i += PIECE) cuts.push(i);
+    let H, live = true, width = innerWidth;
     if (stay !== null) at = stay;
     const kept = () => {                    // the heights for this list, its previews (short or full) and the page's width
       const k = `${key}|${out.classList.contains("full") ? 1 : 0}|${innerWidth}`;
@@ -90,12 +98,12 @@ const Lists = (() => {
         H = Object.assign([], { likely: [] });
         // drawn again in place (a word removed, or put back): the pieces are as tall as they just were
         const end = k.slice(key.length), was = stay === null ? null : [...tall.keys()].filter((o) => o.split("|")[0] === key.split("|")[0] && o.endsWith(end)).pop();
-        if (was) { const o = tall.get(was); for (let i = 0; i < Math.floor(n / PIECE); i++) if (o[i] || o.likely[i]) H.likely[i] = o[i] || o.likely[i]; }
+        if (was) { const o = tall.get(was); for (let i = 0; i < (wide() ? cuts.length - 1 : Math.floor(n / PIECE)); i++) if (o[i] || o.likely[i]) H.likely[i] = o[i] || o.likely[i]; }
       }
       tall.delete(k); tall.set(k, H);
       if (tall.size > 12) tall.delete(tall.keys().next().value);
     };
-    const count = (p) => Math.min(PIECE, n - p.i * PIECE);
+    const count = (p) => (cuts[p.i + 1] ?? n) - cuts[p.i];
     const guess = () => {
       let h = 0, c = 0;
       for (const p of pieces) if (H[p.i]) { h += H[p.i]; c += count(p); }
@@ -112,7 +120,7 @@ const Lists = (() => {
     function fill(p) {
       if (p.on) return;
       p.on = true;
-      const from = p.i * PIECE, a = [];
+      const from = cuts[p.i], a = [];
       for (let i = from; i < from + count(p); i++) a.push(row(i));
       p.el.innerHTML = a.join("");
       p.el.style.height = "";
@@ -148,7 +156,7 @@ const Lists = (() => {
       live = false; near.disconnect(); far.disconnect(); sizes && sizes.disconnect();
       removeEventListener("resize", turned);
     }
-    const turned = () => { if (!out.isConnected) stop(); else if (wide !== innerWidth) { wide = innerWidth; again(); } };
+    const turned = () => { if (!out.isConnected) stop(); else if (width !== innerWidth) { width = innerWidth; again(); } };
     const read = () => pieces.forEach((p) => { if (p.on) { const h = p.el.getBoundingClientRect().height; if (h) H[p.i] = h; } });
     // Full previews turned on or off, or the phone turned: the empty pieces take their new height
     function again() {
@@ -159,7 +167,7 @@ const Lists = (() => {
     }
     kept();
     const box = document.createDocumentFragment();
-    for (let i = 0; i * PIECE < n; i++) {
+    for (let i = 0; i < cuts.length; i++) {
       const el = document.createElement("div"), p = { i, el, on: false };
       el.className = "lpiece"; pieces.push(p); byEl.set(el, p); box.appendChild(el);
     }
@@ -169,7 +177,7 @@ const Lists = (() => {
     // The ones on the screen (or where it is about to be) at once, before anything is drawn. With a height above that
     // place not known yet, every piece down to it is filled, so the place is exact.
     const start = out.getBoundingClientRect().top + scrollY;
-    for (const p of pieces) { if (start + p.i * PIECE * each0 > at + room * 1.6) break; if (!H[p.i] && !H.likely[p.i]) fill(p); }
+    for (const p of pieces) { if (start + cuts[p.i] * each0 > at + room * 1.6) break; if (!H[p.i] && !H.likely[p.i]) fill(p); }
     read();
     const each = guess();
     let y = start;
@@ -199,6 +207,15 @@ const Lists = (() => {
   /* Full previews on or off (`change`): the card at the top of the screen stays there. (Safari does not see to that
      itself; the cards above it grew or shrank and the page slid away.) */
   function keepPlace(out, under, change) {
+    // (side by side the browser may hold on to the wrong card: the first whole one on the screen is held by hand)
+    if (wide()) {
+      const at = [...out.querySelectorAll(".lcard")].find((x) => x.getBoundingClientRect().top > under - 4), y = at && at.getBoundingClientRect().top;
+      out.style.overflowAnchor = "none";
+      change();
+      if (at && out.getBoundingClientRect().top < under) { const d = at.getBoundingClientRect().top - y; if (Math.abs(d) > .5) scrollBy(0, d); }
+      setTimeout(() => { out.style.overflowAnchor = ""; }, 120);
+      return;
+    }
     const c = ANCHORS || out.getBoundingClientRect().top >= under ? null : [...out.querySelectorAll(".lcard")].find((x) => x.getBoundingClientRect().bottom > under);
     const was = c && c.getBoundingClientRect().top;
     change();
@@ -242,7 +259,7 @@ const Lists = (() => {
     Library.dress(view, r.P);
     const html = `<div class="ctopbar"><div class="cslim" aria-hidden="true"><span class="cmini">${Library.colArt(art, night)}</span><b data-fit="0.55">${esc(title)}</b></div>
         <button class="lbglass cback" data-back aria-label="Back" data-press="0.92">${svg(IC.back, 2.3)}</button>${die ? `<button class="cdie" aria-label="Surprise me" data-press="0.92">${Library.DIE(19)}</button>` : ""}</div>
-      <div class="chero" aria-hidden="true" style="background:${Library.skyTop(art, night)}"><div class="chart">${Library.colArt(art, night, "xMidYMax slice", true)}</div>
+      <div class="chero" aria-hidden="true" style="background:${Library.skyTop(art, night)}${wide() ? `;--cband:${Library.bandH()}px` : ""}"><div class="chart">${wide() ? "" : Library.colArt(art, night, "xMidYMax slice", true)}</div>
         <svg class="cwave" viewBox="0 0 402 40" preserveAspectRatio="none"><path d="M0 18 C60 34 120 6 196 20 S330 34 402 12 V40 H0Z"/></svg></div>
       <div class="cinfo"><div class="clab">${esc(String(label).toUpperCase())}</div><h1 class="cname" data-fit="0.6">${esc(title)}</h1>${blurb ? `<p class="ctag">${esc(blurb)}</p>` : ""}</div>`;
     return { P: r.P, night, html };
@@ -250,13 +267,20 @@ const Lists = (() => {
   // Folds the top once the name has gone under the bar (and puts the page's colour under the clock);
   // `also` runs on every scroll frame too.
   function wireTop(view, art, night, also) {
+    // (a bigger screen: the scene as wide as the page, at its own size, Library.bandArt; what the page does stands beside its name)
+    if (wide()) {
+      const c = view.querySelector(".cinfo"), b = view.querySelector(".cbtns, .fsearch"), h = document.createElement("div");
+      Library.bandArt(view.querySelector(".chart"), art, night, view._pwP.g);
+      h.className = "wchd"; c.before(h); h.append(c); if (b) h.append(b);
+    }
     const top = Library.probeTop(), name = view.querySelector(".cname"), pgTop = view.dataset.top, skyTop = Library.skyTop(art, night);
     view.dataset.top = skyTop;   // under the clock: the scene's sky while the painted top shows
     let queued = false;
     const fold = () => {
       queued = false;
       if (!view.isConnected || !name) return;
-      const f = name.getBoundingClientRect().bottom < top + 69;   // (the slim bar is the safe area + 65 tall)
+      // (the slim bar is the safe area + 65 tall; a bigger screen: as soon as the name's small label would slip under the Back button)
+      const f = wide() ? (view.querySelector(".clab") || name).getBoundingClientRect().top < top + 70 : name.getBoundingClientRect().bottom < top + 69;
       if (f !== view.classList.contains("cfold")) {
         view.classList.toggle("cfold", f);
         view.dataset.top = f ? pgTop : skyTop;
@@ -332,11 +356,12 @@ const Lists = (() => {
       const tick = `<span class="cseen">${svg(IC.check, 3)}Seen</span>`;
       const letterOf = (e) => { const ch = e.word.normalize("NFD")[0]; return /\p{L}/u.test(ch) ? ch.toUpperCase() : "#"; };
       const order = rows.map((e) => e.id), colours = Cards.seeds(order);
+      const newLetter = lettered ? (i) => !i || letterOf(rows[i - 1]) !== letterOf(rows[i]) : null;
       longList(out, {
-        n: rows.length, key: `${shufKey}|${sort}|${orderOf(order)}`, ...(first ? { at: placeOf(returning) } : { stay }),
+        n: rows.length, key: `${shufKey}|${sort}|${orderOf(order)}`, head: newLetter, ...(first ? { at: placeOf(returning) } : { stay }),
         row(i) {
-          const e = rows[i], letter = lettered ? letterOf(e) : null;
-          const head = lettered && (!i || letterOf(rows[i - 1]) !== letter) ? `<div class="lhead">${esc(letter)}</div>` : "";
+          const e = rows[i];
+          const head = lettered && newLetter(i) ? `<div class="lhead">${esc(letterOf(e))}</div>` : "";
           const card = Cards.html(e, colours.get(e.id), rootHtml(e, family ? rootIn(e.word) : null));
           return `${head}<div class="crow2">${seen.has(seenKey(e)) ? card.replace(/(<span class="t">[^<]*<\/span>)/, `$1${tick}`) : card}</div>`;
         },
@@ -357,7 +382,7 @@ const Lists = (() => {
       } else if (s === sort) return;
       sort = s; sortChoice = s;
       // back to the first word, just under the pinned sort row
-      const y = out.getBoundingClientRect().top + scrollY - (top + 112);
+      const y = out.getBoundingClientRect().top + scrollY - (top + barsOf(sortw));
       if (scrollY > y) scrollTo(0, y);
       render(true);
     }));
@@ -368,7 +393,7 @@ const Lists = (() => {
       const seenG = [...out.querySelectorAll(".lcard .wrow .g")].filter((g) => { const q = g.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; });
       const before = seenG.map((g) => g.offsetHeight);
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-      keepPlace(out, top + 112, () => { out.classList.toggle("full", on); out.longList.again(); });
+      keepPlace(out, top + barsOf(sortw), () => { out.classList.toggle("full", on); out.longList.again(); });
       store.set("fullPreviews", on);
       seenG.forEach((g, i) => { const h = g.offsetHeight; if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" }); });
     };
@@ -391,14 +416,20 @@ const Lists = (() => {
     const cols = (await collections()).filter((c) => c.group === group);
     const [blurb] = SECTION[group] || [""];
     const rows = [];
-    for (let i = 0; i < cols.length; i += 2) {
+    /* On a bigger screen the cards fill their rows evenly, so no card is left alone in a corner: seven stand as four and
+       three. Each card carries how much of a row (60 parts) it takes with 3, 4 and 5 to a row (wide-lists.css picks). */
+    if (wide()) {
+      const spans = [3, 4, 5].map((k) => { const n = cols.length, r = Math.ceil(n / k), out = []; for (let i = 0; i < r; i++) { const m = Math.floor(n / r) + (i < n % r ? 1 : 0); for (let j = 0; j < m; j++) out.push(60 / m); } return out; });
+      cols.forEach((c, i) => rows.push(collectionCard(c, i).replace("<a ", "<a data-r ").replace('style="', `style="--s3:${spans[0][i]};--s4:${spans[1][i]};--s5:${spans[2][i]};`)));
+    }
+    else for (let i = 0; i < cols.length; i += 2) {
       const pair = cols.slice(i, i + 2);
       rows.push(`<div class="crow" data-r>${pair.map((c, j) => collectionCard(c, i + j)).join("")}${pair.length === 1 ? "<span></span>" : ""}</div>`);
     }
     // painted like the collection pages (13 Dec 2026): the section's own scene on top, then its collections
     const art = Library.artFor({ id: "", group });
     const { night, html } = paintedTop(view, { art, label: "Word collections", title: group, blurb });
-    view.insertAdjacentHTML("beforeend", `${html}<div class="cgrid csec">${rows.join("")}</div><div style="height:40px"></div>`);
+    view.insertAdjacentHTML("beforeend", `${html}<div class="cgrid csec${wide() && cols.length < 9 ? " few" : ""}">${rows.join("")}</div><div style="height:40px"></div>`);
     wireBack(view);
     view.querySelectorAll("[data-r]").forEach((el) => tracker.add(el));
     wireTop(view, art, night);
@@ -426,9 +457,11 @@ const Lists = (() => {
       for (const t of themes) {
         html += `<div class="glabel" data-r style="padding:18px 22px 9px">${esc(t)}</div>`;
         const fs = shown.filter((f) => f.theme === t);
+        const famCard = (f) => `<a class="famcard" data-press href="#/family/${f.id}" style="background:${gradient(famSeed(families, f.id))}">
+            <b>${esc(f.root)}</b><i>${esc(f.meaning)}</i><span class="sp"></span><small>${esc(String(f.examples || "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean).join(" · "))}</small></a>`;
+        if (wide()) { html += `<div class="wfam">${fs.map((f) => famCard(f).replace("<a ", "<a data-r ")).join("")}</div>`; continue; }
         for (let i = 0; i < fs.length; i += 2) {
-          html += `<div class="crow" data-r style="padding:0 20px">${fs.slice(i, i + 2).map((f) => `<a class="famcard" data-press href="#/family/${f.id}" style="background:${gradient(famSeed(families, f.id))}">
-            <b>${esc(f.root)}</b><i>${esc(f.meaning)}</i><span class="sp"></span><small>${esc(String(f.examples || "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean).join(" · "))}</small></a>`).join("")}${fs.length - i === 1 ? "<span></span>" : ""}</div>`;
+          html += `<div class="crow" data-r style="padding:0 20px">${fs.slice(i, i + 2).map(famCard).join("")}${fs.length - i === 1 ? "<span></span>" : ""}</div>`;
         }
       }
       list.innerHTML = html;
@@ -447,6 +480,16 @@ const Lists = (() => {
       { seed: famSeed(families, f.id), icon: "ic_col_root", family: f, ...opts });
   }
 
+  // Escape puts away what stands over the page, topmost first (a computer's keyboard, 24 Dec 2026).
+  function onEscape(o, close) {
+    if (!wide()) return;
+    const f = (e) => {
+      if (!o.isConnected) return removeEventListener("keydown", f, true);
+      if (e.key !== "Escape" || [...document.querySelectorAll(".pover, .sheetover, .dmenu")].pop() !== o) return;
+      e.preventDefault(); e.stopPropagation(); removeEventListener("keydown", f, true); close();
+    };
+    addEventListener("keydown", f, true);
+  }
   // ---- prompts (ExitPrompt.kt ConfirmPrompt, WordLists.kt name card) ---------
   // A card that springs up (0.72, 320) over the dimmed, softly blurred page.
   function prompt({ icon: ic, mark = false, title, message, field = null, initial = "", stay, goLabel, danger = false, onGo }) {
@@ -468,6 +511,7 @@ const Lists = (() => {
     const input = o.querySelector(".pfield"), err = o.querySelector(".perr");
     let tried = false;
     const close = () => { tween({ duration: 180, update: (k) => prog.onUpdate(1 - k), done: () => o.remove() }); };
+    onEscape(o, close);
     const check = () => {
       if (!input) return true;
       const p = field(input.value);
@@ -579,10 +623,13 @@ const Lists = (() => {
         moved = false; swallowClick = false;
       }
     }, true);
+    const x = rowEl.querySelector(".wrm");
+    if (x) x.onclick = (e) => { e.preventDefault(); if (busy) return; busy = true; openRow = null; takeOut(rowEl, onRemove); };
     btn.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       if (busy || openRow !== me) return;
       busy = true; openRow = null;
+      if (wide()) return takeOut(rowEl, onRemove);
       settle(-rowEl.offsetWidth, () => {
         const h = rowEl.offsetHeight;
         tween({ duration: 220, easing: ease.fastOutSlowIn, update: (k) => { rowEl.style.height = `${h * (1 - k)}px`; }, done: onRemove });
@@ -590,8 +637,26 @@ const Lists = (() => {
     });
   }
   const colours = new Map();      // the words' card colours, kept while the app is open
+  // (with a mouse there is nothing to swipe: a round button beside the speaker shows as the mouse comes over the card)
   const swipeRow = (e) => `<div class="srow" data-id="${e.id}"><div class="sbg"><button class="sbtn" aria-label="Remove ${esc(e.word)}">${ICONS.ic_trash}</button></div>
-    <div class="sfg">${Cards.html(e, colours.get(e.id))}</div></div>`;
+    <div class="sfg">${Cards.html(e, colours.get(e.id))}</div>${wide() && mouse() ? `<button class="wrm" title="Remove from this list" aria-label="Remove ${esc(e.word)} from this list">${ICONS.ic_trash}</button>` : ""}</div>`;
+  const removeHint = () => (wide() && mouse() ? "Point at a word to remove it" : "Swipe a word to the left to remove it");
+  /* A card taken out of a grid (a bigger screen): it fades where it stands, then the cards after it glide into their
+     new places. `redraw` takes the word out and draws the list again. */
+  function takeOut(rowEl, redraw) {
+    const box = rowEl.closest(".view"), at = new Map(), seen = (q) => q.bottom > -200 && q.top < innerHeight + 200;
+    rowEl.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }], { duration: 170, easing: "ease-in", fill: "forwards" }).onfinish = () => {
+      box.querySelectorAll(".srow").forEach((r) => { const q = r.getBoundingClientRect(); if (r !== rowEl && seen(q)) at.set(r.dataset.id, q); });
+      redraw();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      box.querySelectorAll(".srow").forEach((r) => {
+        const q = r.getBoundingClientRect(), was = at.get(r.dataset.id);
+        if (!seen(q)) return;
+        if (!was) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+        else if (Math.abs(was.left - q.left) + Math.abs(was.top - q.top) > 1) r.animate([{ translate: `${was.left - q.left}px ${was.top - q.top}px` }, { translate: "0 0" }], { duration: 380, easing: "cubic-bezier(.22,1,.36,1)" });
+      });
+    };
+  }
 
   // The Undo pill: slides up from the bottom; a bar counts down 4.5 s.
   function undoPill(host, word, onUndo) {
@@ -607,6 +672,15 @@ const Lists = (() => {
     u.querySelector("button").onclick = () => { t.cancel(); u.remove(); onUndo(); };
   }
 
+  // My lists and Recent on a bigger screen: a calmer height for their sky, so the words start in the first screen.
+  // (called before the painting, for the band, and after it, for the title's place)
+  function wideSky(view) {
+    if (!wide()) return;
+    view._wide = {}; view.style.setProperty("--hill", Wide.hill + "px");
+    // (coming back near the end of a short list: the title takes its place only after the scroll is put back, app.js, so the page is long enough at once)
+    const y = placeOf(Motion.back);
+    if (y) { view.style.minHeight = `${y + innerHeight}px`; setTimeout(() => { view.style.minHeight = ""; }, 700); }
+  }
   const LINES = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h10"/></svg>`;
   function listsPage(view, tab) {
     if (tab === "recent") return recentPage(view);
@@ -619,11 +693,11 @@ const Lists = (() => {
       <p class="lsub">Words you saved and lists you made</p><div class="lchips"></div><div class="lpage"></div>`;
     // painted world: the colour cards under the sky — a big sky, the title and a friendly line just under the hill (user's Design A, 12 Dec 2026)
     if (typeof Sky !== "undefined") {
-      Sky.paint(view, 47, "pwl");   // the hill 236 px down (330 - 47 - 47); it was 196 (hill 87)
+      wideSky(view); Sky.paint(view, 47, "pwl"); wideSky(view);   // the hill 236 px down (330 - 47 - 47); it was 196 (hill 87)
       const P = view._pwP;
       if (P) view.style.setProperty("--lsub", P.dark ? "#CFC8EA" : Sky.mixc(P.fg, P.g, 0.32));
     }
-    wireBack(view);
+    wireBack(view); view._pin = null;
     const chips = view.querySelector(".lchips"), page = view.querySelector(".lpage");
     const order = () => [SAVED, NOTES, ...(wishlist().length ? [WISH] : []), ...L.lists().map((l) => l.id)];
     function chip(id, label, count, icon) {
@@ -643,21 +717,30 @@ const Lists = (() => {
       if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
     }
     let firstPlace = placeOf(Motion.back);      // (coming back to it: the cards where the reader left off are there at once)
+    /* On a laptop the sort row stands at the end of the lists' own row while there is room for both. With more lists it
+       goes back under them, and they stand in as many rows as they need (a mouse cannot swipe along a row). */
+    function oneRow() {
+      if (!wide()) return;
+      const so = Wide.desk && page.querySelector(".lsortrow:first-child"), sum = (el, gap) => [...el.children].reduce((s, x) => s + x.offsetWidth + gap, -gap);
+      const w = so ? sum(so, 12) + 16 : 0, room = view.clientWidth - 2 * parseFloat(getComputedStyle(chips).paddingLeft) - w;
+      view.style.setProperty("--sow", `${w}px`); view.classList.toggle("onerow", !!so && sum(chips, 10) <= room);
+    }
     function drawPage() {
       if (newestFirst === null) newestFirst = store.get("savedNewestFirst", true);
-      if (listId === WISH) return drawWish();
-      if (listId === NOTES) return Notes.drawList(page);
+      if (listId === WISH) { drawWish(); return oneRow(); }
+      if (listId === NOTES) { Notes.drawList(page); return oneRow(); }
       const rows = rowsOf(listId), stay = scrollY;
       const name = listId === SAVED ? "Saved words" : (own ? own.name : "");
       if (!rows.length) {
         page.innerHTML = Search_empty(listId === SAVED ? "No saved words yet" : `Nothing in “${name}” yet`,
           listId === SAVED ? "Tap the bookmark on any word to keep it here for later." : `Open any word, tap its bookmark and pick “${name}” to add it here.`);
-        return;
+        return oneRow();
       }
       Cards.seeds(rows.map((r) => r.e.id), colours);
       const full = store.get("fullPreviews", false);
       page.innerHTML = `<div class="lsortrow"><div class="seg"><button data-n="1" class="${newestFirst ? "on" : ""}">${newestFirst ? `<span class="ck">${CHECK}</span>` : ""}Newest</button><button data-n="0" class="${newestFirst ? "" : "on"}">${newestFirst ? "" : `<span class="ck">${CHECK}</span>`}Alphabetical</button></div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${LINES}Full previews</button></div>
-        <div class="srows${full ? " full" : ""}"></div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
+        <div class="srows${full ? " full" : ""}"></div><div class="shint">${removeHint()}</div><div style="height:96px"></div>`;
+      oneRow();
       page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { newestFirst = b.dataset.n === "1"; store.set("savedNewestFirst", newestFirst); drawPage(); }));
       // Full previews (user's pick, 12 Dec 2026): every card shows its whole preview, to read straight through
       // a list; tapped again, the short cards. Remembered. The cards in view open (or close) smoothly.
@@ -685,6 +768,7 @@ const Lists = (() => {
         })),
       });
       firstPlace = null;
+      if (wide() && view._pin) view._pin();     // (drawn again part-way down: the new sort row is pinned as the old one was)
     }
     function drawWish() {
       const w = wishlist();
@@ -728,6 +812,7 @@ const Lists = (() => {
         m.innerHTML = `<button data-a="rename"><span class="mi">${EDIT}</span>Rename “${esc(l.name)}”</button><button data-a="delete" class="del"><span class="mi">${ICONS.ic_trash}</span>Delete list</button>`;
         Settings.skin(m);
         document.body.appendChild(m);
+        if (wide()) { const q = btn.getBoundingClientRect(); m.style.top = `${q.bottom + 6}px`; m.style.right = `${Math.max(12, document.documentElement.clientWidth - q.right)}px`; onEscape(m, () => m.remove()); }
         m.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "scale(1)" }], { duration: 160, easing: "cubic-bezier(.4,0,.2,1)" });
         const off = (e) => { if (!m.contains(e.target)) { m.remove(); removeEventListener("pointerdown", off, true); } };
         setTimeout(() => addEventListener("pointerdown", off, true), 0);
@@ -749,7 +834,9 @@ const Lists = (() => {
       view.style.setProperty("--lchh", `${chips.offsetHeight}px`);
       const c = chips.getBoundingClientRect().top <= lim + 0.5;
       const so = page.querySelector(".lsortrow");
-      const s = !!so && so.getBoundingClientRect().top <= chips.getBoundingClientRect().bottom + 0.5;
+      // (on a laptop the sort row stands in the lists' own row, wide-lists.css: it is pinned when they are)
+      const row1 = wide() && !!so && so.getBoundingClientRect().top < chips.getBoundingClientRect().bottom - 20;
+      const s = row1 || (wide() && !c) ? c : !!so && so.getBoundingClientRect().top <= chips.getBoundingClientRect().bottom + 0.5;
       // (at rest the sort row already sits right under the chips, so "pinned" alone is not enough for
       // the soft edge: it shows only once the words below have actually slid under the row; 14 Dec 2026)
       const nx = so && so.nextElementSibling, under = !!nx && nx.getBoundingClientRect().top < so.getBoundingClientRect().bottom - 0.5;
@@ -759,8 +846,11 @@ const Lists = (() => {
     };
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(pin); } };
     view._pinOff && view._pinOff();        // (the page redraws itself after a new list or a delete)
+    view._pin = pin;
     addEventListener("scroll", onScroll, { passive: true });
-    view._pinOff = () => removeEventListener("scroll", onScroll);
+    const onSize = () => { oneRow(); onScroll(); };
+    if (wide()) addEventListener("resize", onSize);
+    view._pinOff = () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onSize); };
     if (!view._pinChained) { const prevClean = view.cleanup; view.cleanup = () => { view._pinOff && view._pinOff(); prevClean && prevClean(); }; view._pinChained = true; }
     setTimeout(pin, 0); setTimeout(pin, 350);
   }
@@ -775,7 +865,7 @@ const Lists = (() => {
     const rows = recent().map((r) => ({ ...r, e: data.byId.get(r.id) })).filter((r) => r.e);
     view.innerHTML = `<div class="lglow"></div>${subBar("Recent")}<div class="lpage"></div>`;
     // painted like My lists (the hour's sky, the big title just under the hill; 14 Dec 2026), as on Android
-    if (typeof Sky !== "undefined") Sky.paint(view, 47, "pwl");
+    if (typeof Sky !== "undefined") { wideSky(view); Sky.paint(view, 47, "pwl"); wideSky(view); }
     wireBack(view);
     const page = view.querySelector(".lpage");
     if (!rows.length) {
@@ -787,11 +877,13 @@ const Lists = (() => {
     let html = "", last = null;
     Cards.seeds(rows.map((r) => r.e.id), colours);
     for (const r of rows) { const l = label(r.ts); if (l !== last) { html += `<div class="dlabel">${l}</div>`; last = l; } html += swipeRow(r.e); }
-    page.innerHTML = `<div class="srows">${html}</div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
+    page.innerHTML = `<div class="srows${wide() ? " wflat" : ""}">${html}</div><div class="shint">${removeHint()}</div><div style="height:96px"></div>`;
     page.querySelectorAll(".srow").forEach((r) => swipeable(r, () => {
       const e = data.byId.get(Number(r.dataset.id));
+      const y = scrollY;
       removeRow("recent", e.id);
       recentPage(view);
+      if (wide()) scrollTo(0, y);
       undoPill(view, e.word, () => { undo(); recentPage(view); });
     }));
   }
@@ -819,7 +911,8 @@ const Lists = (() => {
     const fadeIn = o.animate([{ background: "rgba(0,0,0,0)" }, { background: "rgba(0,0,0,.32)" }], { duration: 250 });
     const dim = (k) => { if (fadeIn.playState === "running") fadeIn.cancel(); o.style.background = `rgba(0,0,0,${(0.32 * k).toFixed(3)})`; };
     o.style.background = "rgba(0,0,0,.32)";
-    sheet.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 350, easing: "cubic-bezier(.2,0,0,1)" });
+    if (wide()) sheet.animate([{ opacity: 0, transform: "translateY(26px) scale(.95)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
+    else sheet.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 350, easing: "cubic-bezier(.2,0,0,1)" });
     const ticks = (root) => root.querySelectorAll(".ckd").forEach((c) => {
       // The tick: fills with the list's colour, the check springs in (0.45, 520).
       const s = new Spring(Number(c.dataset.on), { damping: 0.45, stiffness: 520, onUpdate: (p) => {
@@ -865,10 +958,12 @@ const Lists = (() => {
       o.style.pointerEvents = "none";
       // (from wherever a swipe down left it)
       const from = getComputedStyle(sheet).transform;
-      sheet.animate([{ transform: from === "none" ? "translateY(0)" : from }, { transform: "translateY(100%)" }], { duration: 250, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      if (wide()) sheet.animate([{ opacity: 1, transform: from }, { opacity: 0, transform: from === "none" ? "translateY(18px) scale(.97)" : `${from} translateY(60px)` }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      else sheet.animate([{ transform: from === "none" ? "translateY(0)" : from }, { transform: "translateY(100%)" }], { duration: 250, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
       o.animate([{ background: getComputedStyle(o).backgroundColor }, { background: "rgba(0,0,0,0)" }], { duration: 250, fill: "forwards" }).onfinish = () => { o.remove(); then && then(); };
     };
     o.addEventListener("click", (e) => { if (e.target === o) close(); });
+    onEscape(o, close);
     // Swipe it down to close it, the same as every sheet (Settings.swipeClose).
     Settings.swipeClose(sheet, close, { dim });
     o.querySelector('[data-a="done"]').onclick = () => close();
@@ -881,6 +976,6 @@ const Lists = (() => {
 
   return { collectionPage, sectionPage, familiesPage, familyPage, listsPage, saveSheet, keptAnywhere, prompt, askNewList, L,
     // for the My notes page (notes.js), dressed as a collection's page
-    longList, orderOf, placeOf, keepPlace,
+    longList, orderOf, placeOf, keepPlace, wide, barsOf,
     paintedTop, wireTop, rise, LINES, SEARCH, CLOSE, wireBack };
 })();

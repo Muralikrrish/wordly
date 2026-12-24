@@ -202,16 +202,38 @@ const Menu = (() => {
   addEventListener("hashchange", () => { if (openness > 0 && !anim) paint(0); });
 
   // ---- More (MoreScreen) -----------------------------------------------------------
+  // A bigger screen (24 Dec 2026): the pages here use the room beside the side menu.
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
+  // More, on a bigger screen: Learn at the left with a few words to hear, Wordly's own rows at the right.
+  const TRY = [["Colonel", "KUR-nuhl"], ["Choir", "KWY-ur"], ["Debris", "duh-BREE"]];
+  const moreWide = (tileHtml) => `<div class="wset wmore"><section class="wa"><div class="sglabel">Learn</div><div class="sgroup">
+      ${tileHtml({ title: "Pronunciation guide", subtitle: "How to read any word's pronunciation", icon: Word.SPEAKER.replace('class="spk"', 'class="spk" width="21" height="21"'), seed: 5, act: "say" })}</div>
+      <div class="pwc wtry"><b>Hear a few tricky ones</b><div>${TRY.map(([w, p]) => `<button class="wtryb" type="button" data-w="${w}" data-p="${p}" aria-label="Hear ${w}">${Word.SPEAKER}<span><b>${w}</b><span class="sayt">${Word.sayItHtml(p)}</span></span></button>`).join("")}</div></div></section>
+      <section class="wb"><div class="sglabel">Wordly</div><div class="sgroup">
+      ${tileHtml({ title: "Feedback", subtitle: "Tell us what you think", icon: ic(ICONS.ic_mail, 21), seed: 1, act: "feedback" })}
+      ${tileHtml({ title: "Rate this app", subtitle: "On Google Play", icon: ic(I.star, 21), seed: 6, act: "rate" })}
+      ${tileHtml({ title: "Share this app", subtitle: "Send Wordly to a friend", icon: ic(ICONS.ic_share, 21), seed: 9, act: "share" })}
+      ${tileHtml({ title: "About", subtitle: "What Wordly is, and who makes it", icon: ic(I.info, 21), seed: 3, act: "about" })}</div></section></div>`;
+  // The words of that card: a click says one, and only that one's waves move while it plays.
+  function hearWords(view) {
+    let playing = null;
+    const all = view.querySelectorAll("[data-w]"), show = () => all.forEach((b) => b.classList.toggle("talk", b === playing && (Word.speech.preparing || Word.speech.speaking)));
+    Word.speech.listeners.add(show);
+    const was = view.cleanup; view.cleanup = () => { Word.speech.listeners.delete(show); was && was(); };
+    all.forEach((b) => (b.onclick = () => { playing = b; Word.speak(b.dataset.w, b.dataset.p); }));
+  }
   function morePage(view) {
     const { tileHtml, wireTiles, subBar, wireBack } = Settings;
-    view.innerHTML = subBar("More") + `<div class="sglabel" style="margin-top:14px">Learn</div><div class="sgroup">
+    if (wide()) view._wide = { seed: 640, bx: 0.64 };
+    view.innerHTML = subBar("More") + (wide() ? moreWide(tileHtml) : `<div class="sglabel" style="margin-top:14px">Learn</div><div class="sgroup">
       ${tileHtml({ title: "Pronunciation guide", subtitle: "How to read any word's pronunciation", icon: Word.SPEAKER.replace('class="spk"', 'class="spk" width="21" height="21"'), seed: 5, act: "say" })}</div>
       <div class="sglabel" style="margin-top:26px">Wordly</div><div class="sgroup">
       ${tileHtml({ title: "Feedback", icon: ic(ICONS.ic_mail, 21), seed: 1, act: "feedback" })}
       ${tileHtml({ title: "Rate this app", icon: ic(I.star, 21), seed: 6, act: "rate" })}
       ${tileHtml({ title: "Share this app", icon: ic(ICONS.ic_share, 21), seed: 9, act: "share" })}
-      ${tileHtml({ title: "About", icon: ic(I.info, 21), seed: 3, act: "about" })}</div><div style="height:36px"></div>`;
+      ${tileHtml({ title: "About", icon: ic(I.info, 21), seed: 3, act: "about" })}</div><div style="height:36px"></div>`);
     Settings.painted(view, 104, "pwset"); view.classList.add("pwmore");   // painted world, like Settings (13 Dec 2026)
+    if (wide()) hearWords(view);
     wireBack(view);
     wireTiles(view, (a) => {
       if (a === "about") return go("#/about");
@@ -220,7 +242,7 @@ const Menu = (() => {
       if (a === "share") {
         const text = `Check out Wordly, a dictionary and vocabulary builder that explains words clearly:\n${WEB_LINK()}`;
         if (navigator.share) shareSafely({ title: "Wordly: Vocabulary Builder", text }).catch(() => {});
-        else navigator.clipboard?.writeText(text);
+        else navigator.clipboard?.writeText(text).then(() => { if (wide()) copied(); }).catch(() => {});
         return;
       }
       if (a === "feedback") {
@@ -235,8 +257,26 @@ const Menu = (() => {
     });
   }
   const open_ = (url) => window.open(url, "_blank", "noopener");
+  // (a computer without a share menu copies the link: say so)
+  function copied() {
+    document.querySelectorAll(".qtoast").forEach((t) => t.remove());
+    const t = document.createElement("div"); t.className = "qtoast"; t.textContent = "Link copied. Paste it anywhere";
+    document.body.appendChild(t);
+    t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: "both" });
+    setTimeout(() => t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "both" }).finished.then(() => t.remove()), 2400);
+  }
 
   // ---- About (AboutScreen) -------------------------------------------------------------
+  // On a bigger screen the one tall card becomes two: the mark, name and version at the left, the words at the right,
+  // with the privacy row under them (24 Dec 2026).
+  function aboutWide(view) {
+    const about = view.querySelector(".about"), card = view.querySelector(".abcard"), words = document.createElement("div"), right = document.createElement("section");
+    words.className = "abwords pwc"; right.className = "abright";
+    words.append(...card.querySelectorAll(".abody, .pwhr"));
+    right.append(words, view.querySelector(".apriv"));
+    card.append(view.querySelector(".aby")); card.after(right);
+    about.querySelectorAll(":scope > div[style]").forEach((x) => x.remove());
+  }
   function aboutPage(view) {
     // Painted world (13 Dec 2026): Wordly's card under the sky, the privacy policy a row of its own.
     const SHIELD = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>`;
@@ -248,6 +288,7 @@ const Menu = (() => {
       <i class="pwhr"></i><div class="abody abnote">Quick definitions for words Wordly doesn't explain yet come from Open English WordNet (globalwordnet.github.io), licensed under CC BY 4.0.</div></div>
       <a class="apriv" href="#/privacy"><span class="stile2">${SHIELD}</span><span class="stx"><b>Privacy policy</b></span><span class="schev"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></span></a>
       <div class="aby">Made by Muralidharan</div><div style="height:36px"></div></div>`;
+    if (wide()) aboutWide(view);
     Settings.painted(view, 150, "pwabout");
     Settings.wireBack(view);
     Motion.syncFlow(view.querySelector(".wm"));
@@ -336,6 +377,7 @@ const Menu = (() => {
 
   function sayGuidePage(view) {
     // Painted world (13 Dec 2026): white cards under the sky; vowels in violet, vowels with an r in rose, consonants in green.
+    // (A bigger screen, 24 Dec 2026: how it works and the notes in one column, the sounds in the other: see the end of this page's drawing.)
     const card = (rows, tone) => `<div class="sgcard pwc" data-tone="${tone}">${rows.map(([s, as, w, p]) => `<div class="sgrow" role="button" data-w="${esc(w)}" data-p="${esc(p)}" aria-label="Hear ${esc(w)}">
       <span class="sgchip">${esc(s)}</span><span class="sgtx"><span class="sgas">${esc(as)}</span><span class="sgex"><span class="sgw">${esc(w)}</span><span class="sayt">${Word.sayItHtml(p)}</span></span></span>${Word.SPEAKER}</div>`).join("")}</div>`;
     view.innerHTML = Settings.subBar("Pronunciation guide") + `<div class="sg">
@@ -345,6 +387,13 @@ const Menu = (() => {
       <h3>Vowel sounds</h3>${card(VOWELS, "v")}<h3>Vowels with an r</h3>${card(R_VOWELS, "r")}
       <h3>Consonants worth knowing</h3><p class="sgp">Most consonants sound just as they look. These are the ones to know:</p>${card(CONSONANTS, "c")}
       <h3>Good to know</h3>${NOTES.map(([t, b]) => `<div class="sgnote pwc"><b>${esc(t)}</b><p>${esc(b).replace(/\b[A-Za-z]+(?:-[A-Za-z]+)+\b/g, (m) => `<span style="white-space:nowrap">${m}</span>`)}</p></div>`).join("")}<div style="height:40px"></div></div>`;
+    if (wide()) {
+      const sg = view.querySelector(".sg"), a = document.createElement("section"), b = document.createElement("section");
+      a.className = "wa"; b.className = "wb";
+      const kids = [...sg.children], h = (t) => kids.findIndex((x) => x.tagName === "H3" && x.textContent === t), from = h("Vowel sounds"), to = h("Good to know");
+      b.append(...kids.slice(from, to)); a.append(...kids.slice(0, from), ...kids.slice(to, -1));
+      sg.replaceChildren(a, b);
+    }
     Settings.painted(view, 150, "pwsay");
     Settings.wireBack(view);
     // Only the row just tapped shows its waves moving.
@@ -369,6 +418,8 @@ const Menu = (() => {
       <div class="pbtns shpb"><button class="pbtn" data-press="0.94" data-a="close">Close</button>
         <button class="pbtn on" data-press="0.94" data-a="share" disabled>${ic(ICONS.ic_share, 18)}Share</button></div></div>`);
     let card = null;
+    // (a computer that cannot share a picture saves it instead: the button says so)
+    if (wide() && !navigator.share) el.querySelector('[data-a="share"]').lastChild.textContent = "Save picture";
     // A long word or saying in the title gets smaller until all of it shows (it was cut off at both
     // edges, or ended in "…").
     const tt = el.querySelector(".shpt");

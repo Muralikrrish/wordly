@@ -1,0 +1,213 @@
+/* Wordly on bigger screens (wide.css has the frame): the Library, collections, families, lists and My notes
+   (owner, 24 Dec 2026: Design 1; the same evening: no card or line of text stretched, text a little bigger).
+   The colours are the pages' own (library.css, wordpaint.css); here is only the shape: how many stand in a
+   row, how big the words are (--wz, wide.css), and what a mouse does.
+     --n  words in a row      --cols  collections in a row      --recs  postcards      --pics  pictures to start with */
+html.wd { --n: 2; --cols: 3; --recs: 6; --pics: 5; }
+@media (max-width: 779px) { html.wtab { --recs: 5; --pics: 4; } }
+@media (min-width: 1100px) { html.wdesk { --cols: 4; --recs: 7; --pics: 6; } }
+@media (min-width: 1280px) { html.wdesk { --recs: 8; } }
+@media (min-width: 1400px) { html.wdesk { --cols: 5; --recs: 9; --pics: 7; } }
+@media (min-width: 1500px) { html.wdesk { --recs: 10; --pics: 8; } }
+
+/* ---- the Library ---- */
+html.wd .view.pwlib .lbhead { padding: calc(var(--top) + var(--hill) + 24px) var(--wgut) 0; }
+html.wd .view.pwlib .lbhead h1 { font-size: calc(38px * var(--wz)); line-height: 1.16; letter-spacing: -.9px; }
+html.wd .view.pwlib .lbhead p { font-size: calc(15px * var(--wz)); line-height: 1.38; }
+html.wd .view.pwlib .lbbar b { left: var(--wgut); }
+html.wd .view.pwlib .lbh { padding: 0 var(--wgut); margin-top: 0; }
+html.wd .view.pwlib .lbhead + .lbh { margin-top: 18px; }
+html.wd .view.pwlib .lbh h2 { font-size: calc(19px * var(--wz)); line-height: 1.3; }
+html.wd .view.pwlib .lbh a { font-size: calc(14.5px * var(--wz)); }
+/* your lists: a grid in line with the collections, so a tenth list is as easy to reach as the first */
+html.wd .view.pwlib .lbmine { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; overflow: visible; padding: 10px var(--wgut) 26px; }
+html.wtab .view.pwlib .lbmine { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+html.wd .lbc.sm { width: auto; min-width: 0; }
+html.wd .lbc.sm .lbart { height: 96px; }
+html.wd .view.pwlib .lbnew { width: auto; height: auto; min-height: 132px; align-self: stretch; font-size: calc(14px * var(--wz)); line-height: 1.3; gap: 5px; transition: background-color .18s, border-color .18s; }
+/* recent searches: as many postcards as fill the width; the rest slide in */
+html.wd .view.pwlib .lbrec { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--recs) - 1) * 13px) / var(--recs)); gap: 13px; margin: 0 calc(var(--wgut) - 12px); padding: 10px 12px 28px; scroll-padding: 0 12px; scroll-snap-type: x proximity; align-items: stretch; }
+html.wd .view.pwlib .lbp { width: auto; min-width: 0; scroll-snap-align: start; padding: 6px 6px 10px; }
+html.wd .view.pwlib .lbp .lbpi { height: auto; aspect-ratio: 4 / 3; }
+html.wd .view.pwlib .lbp b { font-size: calc(14px * var(--wz)); line-height: 1.28; margin-top: 7px; text-align: center; }
+/* the collections */
+html.wd .view.pwlib .lbgrid { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; padding: 10px var(--wgut) 0; }
+html.wd .lbc { padding: 7px 7px 13px; }
+html.wd .lbc .lbart { height: 122px; border-radius: 16px; }
+html.wd .lbc b { font-size: calc(16px * var(--wz)); line-height: 1.24; margin: 11px 8px 0; }
+html.wd .lbc small { font-size: calc(13px * var(--wz)); line-height: 1.32; margin: 3px 8px 0; }
+
+/* ---- the painted top of a collection, a section, the word families and My notes ---- */
+html.wd .view.pwcol .chero { height: calc(var(--top) + var(--cband, 250px)); }
+html.wd .view.pwcol .chart { top: 0; aspect-ratio: auto; -webkit-mask: none; mask: none; }
+html.wd .view.pwcol .cwave { display: none; }     /* (the scene's own last hill is the page's colour) */
+/* the way back: a pill with its name, in line with the page */
+html.wd .view.pwcol .cback { left: var(--wgut); width: auto; display: flex; align-items: center; gap: 8px; padding: 0 19px 0 14px; border-radius: 23px; font: 600 calc(15px * var(--wz))/1 Outfit, sans-serif; }
+html.wd .view.pwcol .cback::after { content: "Back"; }
+html.wd .view.pwcol .cback svg { width: 21px; height: 21px; }
+html.wd .view.pwcol.cfold .cback { left: var(--wgut); width: auto; border-radius: 21px; }
+html.wd .view.pwcol .cslim { padding-left: calc(var(--wgut) + 122px); padding-right: calc(var(--wgut) + 60px); }
+html.wdesk .view.pwnotes .cslim { padding-left: calc(var(--wgut) + 60px); }
+/* (its name stands in the slim bar now) */
+html.wd .view.pwcol .cinfo { transition: opacity .18s; } html.wd .view.pwcol.cfold .cinfo { opacity: 0; }
+html.wd .view.pwcol .cdie { right: var(--wgut); }
+/* the name, and what the page does beside it */
+html.wd .view.pwcol .wchd { position: relative; margin-top: -10px; padding: 0 var(--wgut); }
+html.wd .view.pwcol .cinfo { padding: 0; min-width: 0; }
+html.wd .view.pwcol .clab { font-size: calc(12.3px * var(--wz)); line-height: 1.2; }
+html.wd .view.pwcol .cname { font-size: calc(40px * var(--wz)); line-height: 1.18; letter-spacing: -1px; }
+html.wd .view.pwcol .ctag { max-width: var(--wread); font-size: calc(16px * var(--wz)); line-height: 1.42; }
+html.wd .view.pwcol .cbtns { flex: none; gap: 12px; padding: 16px 0 0; }
+html.wd .view.pwcol .cbtns button { flex: none; padding: 0 28px 0 23px; font-size: calc(16px * var(--wz)); }
+html.wd .view.pwcol .cbtns .csrch { display: none; }
+html.wdesk .view.pwcol .wchd { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+html.wdesk .view.pwcol .cinfo { flex: 1 1 auto; }
+html.wdesk .view.pwcol .cbtns { padding: 0 0 3px; }
+
+/* ---- start with these: a full row ---- */
+html.wd .view.pwcol .cst { padding: 24px var(--wgut) 0; }
+html.wd .view.pwcol :is(.cst h2, .call) { font-size: calc(19px * var(--wz)); line-height: 1.3; }
+html.wd .view.pwcol .cst p { font-size: calc(14px * var(--wz)); line-height: 1.36; }
+html.wd .view.pwcol .cpics { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--pics) - 1) * 14px) / var(--pics)); gap: 14px; margin: 0 calc(var(--wgut) - 12px); padding: 9px 12px 28px; scroll-padding: 0 12px; scroll-snap-type: x proximity; }
+html.wd .view.pwcol .cpic { width: auto; min-width: 0; scroll-snap-align: start; padding: 7px 7px 10px; }
+html.wd .view.pwcol .cpim { height: auto; aspect-ratio: 4 / 3; }
+html.wd .view.pwcol .cpic b { font-size: calc(15px * var(--wz)); line-height: 1.26; margin-top: 8px; }
+html.wd .view.pwcol .cpic i { font-size: calc(12.8px * var(--wz)); line-height: 1.3; }
+
+/* ---- all the words: two to a row, read across ---- */
+html.wd .view.pwcol .call { margin: 24px var(--wgut) 0; }
+html.wd .view.pwcol .cpics + .call { margin-top: -8px; }
+html.wd .view.pwcol .csortw { padding: 7px var(--wgut) 9px; }
+html.wd .view.pwcol .cfill { display: none; }
+html.wd .view.pwl .lsortrow { gap: 12px; }
+html.wd .view.pwl .lsortrow :is(.seg, .lfull) { height: 40px; border-radius: 20px; }
+html.wd .view.pwl .lsortrow .seg { flex: none; }
+html.wd .view.pwl .lsortrow .seg button { flex: none; padding: 0 20px; border-radius: 17px; font-size: calc(14.5px * var(--wz)); }
+html.wd .view.pwl .lsortrow .lfull { padding: 0 18px 0 15px; font-size: calc(14px * var(--wz)); white-space: nowrap; }
+html.wd .view.pwcol .clist { padding: 1px calc(var(--wgut) - 8px) 0; }
+html.wd .view.pwl :is(.lpiece, .srows.wflat) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+html.wd .view.pwl .lpiece:empty { display: block; }
+html.wd .view.pwl :is(.crow2, .sfg) { padding: 7px 8px; min-width: 0; box-sizing: border-box; height: 100%; }
+html.wd .view.pwl .srow { min-width: 0; }
+html.wd .view.pwl .srow:has(> .sfg[style*="translateX"]) { clip-path: inset(7px 8px round 24px); }     /* (swiped aside: it slides out behind a card's own round edge) */
+html.wd .view.pwl .srow:has(> .lcard) { box-sizing: border-box; margin: 0; padding: 7px 8px; }     /* (the My notes tab: its cards stand in the rows themselves) */
+html.wd .view.pwl .lcard { box-sizing: border-box; height: 100%; padding: 10px 22px 12px; }
+@media (min-width: 1280px) { html.wdesk .view.pwl .lcard { padding: 11px 24px 14px var(--win); } }
+html.wd .view.pwl .lcard .wrow .w { font-size: calc(21px * var(--wz)); line-height: 1.22; }
+html.wd .view.pwl .lcard .wrow .t { font-size: calc(14.5px * var(--wz)); margin-left: 8px; }
+html.wd .view.pwl .lcard .lcp { font-size: calc(14px * var(--wz)); line-height: 1.3; }
+html.wd .view.pwl .lcard .wrow .g, html.wd .view.pwl .lcard .wrow .g.ng { font-size: calc(15.1px * var(--wz)); line-height: 1.44; max-width: var(--wread); margin-top: 9px; padding-right: 0; }
+html.wd .view.pwl .lcard .lcs { width: 44px; height: 44px; }
+html.wd .view.pwl .lhead { grid-column: 1 / -1; padding: 18px 10px 3px; font-size: calc(16px * var(--wz)); }
+html.wd .view.pwl .dlabel { grid-column: 1 / -1; padding: 20px 8px 6px; font-size: calc(18px * var(--wz)); }
+html.wd .view.pwl .shint { padding-top: 22px; font-size: calc(13.4px * var(--wz)); }
+
+/* ---- My lists and Recent, under the hour's sky ---- */
+html.wd .view.pwl:not(.pwcol) .subbar { padding-left: var(--wgut); padding-right: var(--wgut); }
+html.wd .view.pwl .subbar > .icon-btn[data-back] { display: flex; align-items: center; justify-content: center; gap: 8px; width: auto; height: 44px; margin: 0; padding: 0 19px 0 14px; border-radius: 22px; font: 600 calc(15px * var(--wz))/1 Outfit, sans-serif; }
+html.wd .view.pwl .subbar > .icon-btn[data-back]::after { content: "Back"; }
+html.wd .view.pwl .lsub { padding: 5px var(--wgut) 4px; font-size: calc(15px * var(--wz)); line-height: 1.38; }
+html.wd .view.pwl .lchips { padding: 10px var(--wgut) 8px; gap: 10px; }
+html.wd .view.pwl :is(.lchip, .lnew) { padding: 10px 19px; font-size: calc(14.5px * var(--wz)); line-height: 1.25; }
+html.wd .view.pwl .lnew { padding-left: 14px; }
+html.wd .view.pwl:not(.pwcol) .lpage > .lsortrow { padding: 6px var(--wgut) 8px; }
+/* a laptop is wide but not tall: the sort row stands at the end of the lists' own row while there is room (lists.js, oneRow),
+   and both stay put as one bar; with more lists they wrap, and the sort row keeps its own line */
+html.wdesk .view.pwl .lchips { flex-wrap: wrap; overflow: visible; }
+html.wdesk .view.pwl.onerow .lchips { margin-right: calc(var(--wgut) + var(--sow, 440px)); padding-right: 0; flex-wrap: nowrap; }
+html.wdesk .view.pwl.onerow .lchips.pin { background: none; }
+html.wdesk .view.pwl.onerow:not(.pwcol) .lpage > .lsortrow:first-child { top: var(--lsbh, 74px); margin-top: calc(-1 * var(--lchh, 60px)); height: var(--lchh, 60px); box-sizing: border-box; justify-content: flex-end; padding-top: 10px; padding-bottom: 8px; }
+html.wd .view.pwl .lpage > .srows { padding: 0 calc(var(--wgut) - 8px); }
+html.wd .view.pwl :is(.wishtop, .wishrow) { margin-inline: var(--wgut); max-width: 720px; padding-inline: 4px; }
+html.wd .view.pwl .wishtop span { font-size: calc(14.6px * var(--wz)); line-height: 1.4; }
+
+/* ---- a section's collections, and the word families ---- */
+html.wd .view.pwcol .csec { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 16px 0; padding: 24px calc(var(--wgut) - 8px) 0; }
+html.wd .view.pwcol .csec > .ccard { grid-column: span var(--s3); margin: 0 8px; }     /* (the parts have no gap of their own: each card keeps 8 px on either side) */
+@media (min-width: 1100px) { html.wdesk .view.pwcol .csec > .ccard { grid-column: span var(--s4); } }
+@media (min-width: 1400px) { html.wdesk .view.pwcol .csec > .ccard { grid-column: span var(--s5); } }
+html.wd .view.pwcol .ccard { min-height: 162px; box-sizing: border-box; border-radius: 22px; padding: 18px 18px 15px 20px; }
+html.wd .view.pwcol .csec.few .ccard { min-height: 204px; padding: 22px 20px 18px 23px; }
+html.wd .view.pwcol .csec.few .ccard .badge2 { width: 48px; height: 48px; }
+html.wd .view.pwcol .csec.few .ccard .badge2 .ico { width: 24px; height: 24px; }
+html.wd .view.pwcol .ccard h3 { font-size: calc(18px * var(--wz)); line-height: 1.24; }
+html.wd .view.pwcol .ccard p { font-size: calc(13px * var(--wz)); line-height: 1.36; margin-top: 4px; }
+html.wd .view.pwcol .ccard .badge2 { width: 42px; height: 42px; }
+html.wd .view.pwcol .wchd .fsearch { flex: none; width: 360px; margin: 0 0 3px; box-sizing: border-box; }
+html.wtab .view.pwcol .wchd .fsearch { width: 400px; margin: 16px 0 0; }
+html.wd .view.pwcol .famlist .pintro { max-width: calc(var(--wread) + 2 * var(--wgut)); box-sizing: border-box; padding: 14px var(--wgut) 0 !important; font-size: calc(15.5px * var(--wz)); line-height: 1.45; }
+html.wd .view.pwcol .famlist .glabel { padding: 26px var(--wgut) 12px !important; font-size: calc(12.3px * var(--wz)); }
+html.wd .view.pwcol .famlist .glabel::before { display: none; }
+html.wd .view.pwcol .wfam { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; padding: 0 var(--wgut); }
+html.wd .view.pwcol .famcard { height: auto; min-height: 152px; box-sizing: border-box; padding: 17px 18px 15px 20px; border-radius: 22px; }
+html.wd .view.pwcol .famcard b { font-size: calc(17px * var(--wz)); line-height: 1.24; }
+html.wd .view.pwcol .famcard i { font-size: calc(13.4px * var(--wz)); line-height: 1.32; margin-top: 2px; }
+html.wd .view.pwcol .famcard small { font-size: calc(12.4px * var(--wz)); line-height: 1.36; margin-top: 12px; }
+
+/* ---- My notes ---- */
+html.wd .view.pwcol .nsync2 { margin-top: 20px; padding: 0 var(--wgut); }
+html.wd .view.pwcol .nsync2 .nsc { width: min(540px, 100%); margin: 0; box-sizing: border-box; }
+html.wd .view.pwl .lpage .nsync2 { padding: 10px var(--wgut) 2px; }
+html.wd .view.pwl .lpage .nsync2 .nsc { width: min(540px, 100%); margin: 0 0 6px; box-sizing: border-box; }
+html.wd .nsc { padding: 14px 16px 14px 18px; }
+html.wd .nsc-t b { font-size: calc(16px * var(--wz)); }
+html.wd .nsc-t small { font-size: calc(13.4px * var(--wz)); }
+html.wd .view.pwl .nsnone2 { max-width: 540px; margin: 24px var(--wgut) 0; padding: 32px 32px 30px; box-sizing: border-box; }
+html.wd .view.pwl .nsnone2 b { font-size: calc(19px * var(--wz)); }
+html.wd .view.pwl .nsnone2 p { font-size: calc(15.5px * var(--wz)); }
+html.wd .view.pwl .lsortrow .nfs { flex: 0 1 290px; min-width: 0; height: 40px; margin: 0 0 0 auto; padding: 0 3px 0 14px; box-sizing: border-box; }
+html.wd .view.pwl .lsortrow .nfs .ico { flex: none; width: 19px; height: 19px; margin-right: 9px; } html.wd .view.pwl .lsortrow .nfs .ico svg { display: block; width: 19px; height: 19px; }
+html.wd .view.pwl .lsortrow .nfs input { font-size: calc(15px * var(--wz)); }
+html.wd .view.pwl .lsortrow .nfs .fclr { flex: none; width: 34px; height: 34px; } html.wd .view.pwl .lsortrow .nfs .fclr svg { width: 18px; height: 18px; }
+html.wd .view.pwl .lsortrow .nfs:has(input:placeholder-shown) .fclr { display: none; }
+@media (max-width: 779px) {
+  html.wtab .view.pwl .lsortrow { gap: 9px; }
+  html.wtab .view.pwl .lsortrow .seg button { padding: 0 14px; }
+  html.wtab .view.pwl .lsortrow .lfull { padding: 0 14px 0 12px; }
+}
+html.wd .nnone { padding: 30px 0; }
+
+/* ---- cards over the page: in the middle, about 480 px, round on every corner ---- */
+html.wd .pover { padding-left: calc(var(--wl) + 30px); }     /* (in the middle of the page, as the sheets are, not of the window) */
+html.wd .pover .pcard { max-width: 460px; padding: 32px 32px 28px; box-sizing: border-box; }
+html.wd .pover .pm { font-size: calc(15.4px * var(--wz)); line-height: 1.42; }
+html.wd .sheetover { align-items: center; }
+html.wd .sheetover > .sheet { max-width: 480px; border-radius: 32px; padding: 26px 0 24px; max-height: calc(100vh - 80px); box-sizing: border-box; box-shadow: 0 26px 70px var(--pshadow, rgba(0,0,0,.4)); }
+html.wd .sheetover > .sheet .grab { display: none; }
+html.wd .shlist .pbtn.on { box-shadow: none; }     /* (the list's own edge would cut the shadow) */
+html.wd .shlist { max-height: min(420px, calc(100vh - 260px)); scrollbar-width: thin; }
+
+/* ---- a mouse ---- */
+html.wd .wrm { position: absolute; top: 28px; right: 86px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #C8404E; box-shadow: 0 3px 10px rgba(20,30,70,.16); opacity: 0; transition: opacity .15s, background-color .15s, color .15s; }
+html.wd .wrm svg { width: 18px; height: 18px; }
+html.wd .srow:hover .wrm, html.wd .wrm:focus-visible { opacity: 1; }
+html.wd .wrm:hover { background: #E5484D; color: #fff; }
+html.wd .view.pwp-dark .wrm { background: #3A2F63; color: #FF9AA6; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+html.wd .view.pwp-dark .wrm:hover { background: #E5484D; color: #fff; }
+@media (hover: hover) {
+  html.wd :is(.lbc, .lbp, .cpic, .view.pwcol .ccard, .famcard, .view.pwl .lcard) { transition: translate .22s cubic-bezier(.22,1,.36,1), box-shadow .22s, filter .22s; }
+  html.wd :is(.lbc, .lbp, .cpic, .view.pwcol .ccard, .famcard):hover { translate: 0 -4px; }
+  html.wd .pwp-light :is(.lbc, .lbp, .cpic):hover { box-shadow: 0 14px 30px rgba(20,48,90,.20); }
+  html.wd :is(.pwcol .ccard, .famcard):hover { filter: brightness(1.07); }
+  html.wd .pwp-dark :is(.lbc, .lbp, .cpic):hover { filter: brightness(1.12); }
+  html.wd .view.pwl .lcard:hover { translate: 0 -2px; box-shadow: inset 0 0 0 1px var(--ca), 0 5px 9px rgba(20,48,90,.12); }
+  html.wd .view.pwl .lcs:hover { filter: brightness(1.12); }
+  html.wd .view.pwlib .lbnew:hover { background: rgba(var(--pfg-rgb), .05); border-color: rgba(var(--pfg-rgb), .45); }
+  html.wd .view.pwlib.pwp-dark .lbnew:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.55); }
+  html.wd .view.pwlib .lbh a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  html.wd .view.pwcol :is(.csurp, .cplay, .cdie):hover, html.wd .view.pwl :is(.lchip, .lnew):not(.on):hover { filter: brightness(1.06); translate: 0 -1px; }
+  html.wd .view.pwl .seg button:not(.on):hover { background: rgba(var(--pfg-rgb), .06); }
+  html.wd .view.pwl.pwp-dark .seg button:not(.on):hover { background: rgba(255,255,255,.08); }
+  html.wd .view.pwl .lfull:not(.on):hover { background: rgba(var(--pfg-rgb), .12); }
+  html.wd .view.pwl.pwp-dark .lfull:not(.on):hover { background: rgba(255,255,255,.17); }
+}
+/* and the keyboard: where you are, in the hour's own colour */
+html.wd :is(.view.pwlib, .view.pwl) :is(a, button):focus-visible { outline: 3px solid var(--xacc, var(--pacc, #2E7FE0)); outline-offset: 2px; }
+/* ---- small things from the last look (24 Dec) ---- */
+/* a card's shadow never ends in a hard line at the end of a row */
+html.wd .view.pwlib .lbrec { margin: 0 calc(var(--wgut) - 30px); padding-left: 30px; padding-right: 30px; scroll-padding: 0 30px; }
+html.wd .view.pwcol .cpics { margin: 0 calc(var(--wgut) - 30px); padding-left: 30px; padding-right: 30px; scroll-padding: 0 30px; }
+html.wdesk .view.pwlib .lbgrid + .lbh { margin-top: 34px; }
+html.wtab .view.pwl .lchips { flex-wrap: wrap; overflow: visible; }
+html.wd :is(.ccard p, .famcard small) { font-family: Outfit, sans-serif; } html.wd .famcard i { font-family: "Outfit SX", Outfit, sans-serif; }
+@media (max-height: 800px) { html.wdesk .view.pwcol .cst { padding-top: 16px; } html.wdesk .view.pwcol .cpics { padding-bottom: 22px; } }

@@ -1,0 +1,94 @@
+/* Wordly on bigger screens (wide.css has the frame): Home. */
+
+/* ---- A laptop, a desktop, an iPad (owner, 24 Dec 2026) ----
+   "I dont like such a huge painted image on homepage for word of the day": the word is the first thing now, on one calm
+   card, with the painting small beside its meaning (.whd). Under it the day's three: today's challenge, the words to
+   review and the streak (.whx), then a row of the earlier days (.whe). The hour's sky runs across the top (.whsky,
+   painted.js deskHome). --cw: the content's width; --pw: the painting's; --u: the unit the poster's own parts are drawn in. */
+html.wd .wh { container: home / inline-size; --cw: min(100vw - var(--wl) - 2 * var(--wpad), clamp(1180px, 50vw, 1280px)); --pw: clamp(236px, var(--cw) * .312, 392px); --u: calc(1px * var(--wz));
+  position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; min-height: 100dvh; margin-bottom: calc(-32px - var(--bottom));
+  display: flex; flex-direction: column; align-items: center; padding: clamp(30px, 5.2dvh, 74px) 0 clamp(18px, 2.6dvh, 34px); color: var(--pink); background: var(--whbg); }
+html.wtab .wh { padding-top: calc(var(--sat) + 84px); padding-bottom: calc(var(--dockb) + 100px); }
+html.wtab .pwmenu { position: absolute; left: var(--wpad); top: calc(var(--sat) + 18px); width: 50px; height: 50px; }
+html.wd .whsky { position: absolute; left: 0; right: 0; top: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+html.wd .wh > section { width: var(--cw); box-sizing: border-box; flex: none; }
+
+/* the word */
+html.wd .whd { display: grid; grid-template-columns: minmax(0, 1fr) var(--pw); gap: clamp(28px, 3.6vw, 56px); align-items: center; padding: clamp(26px, 2.7vw, 42px) clamp(28px, 3vw, 48px); border-radius: clamp(28px, 2.6vw, 38px);
+  background: var(--whcard); box-shadow: 0 0 0 1px var(--whrim), var(--whsh); }
+html.wd .whw { min-width: 0; }
+html.wd .whw > * { margin-left: 0; margin-right: 0; }
+html.wd .whk { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; font: 600 calc(14px * var(--wz))/calc(20px * var(--wz)) Outfit, sans-serif; color: var(--whacc); }
+html.wd .whk u { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .5; }
+html.wd .whw .ph-wrow { margin-top: 2px; }
+html.wd .whw .ph-word { font-size: calc(var(--u) * 64); line-height: calc(var(--u) * 72); letter-spacing: calc(var(--u) * -2); }
+html.wd .whw .ph-row { justify-content: flex-start; gap: calc(var(--u) * 9); margin-top: calc(var(--u) * 7); }
+html.wd .whw .ph-prev { max-width: 33em; margin-top: calc(var(--u) * 16); font-size: calc(var(--u) * 17.6); line-height: calc(var(--u) * 27.5); }
+/* (the button is as wide as its words, never stretched across the card) */
+html.wd .whw .ph-story { display: inline-flex; box-sizing: border-box; max-width: min(100%, 380px); margin-top: calc(var(--u) * 18); height: calc(var(--u) * 47); padding: 0 calc(var(--u) * 16) 0 calc(var(--u) * 20); gap: calc(var(--u) * 11); }
+html.wd .whw .ph-story span:nth-child(2) { flex: 0 1 auto; }
+/* its painting, small and whole, the caption under it */
+html.wd .whf { min-width: 0; }
+html.wd .whp { display: block; aspect-ratio: 4 / 3; border-radius: clamp(20px, 1.8vw, 26px); overflow: hidden; background: #3D2A70; box-shadow: 0 8px 22px var(--pshadow); }
+html.wd .whp img { display: block; width: 100%; height: 100%; }
+html.wd :is(.whf .ph-cap, .whx small, .whw .ph-prev) { text-wrap: pretty; }
+html.wd .whf .ph-cap { margin: 15px 2px 0; font-size: calc(14.6px * var(--wz)); line-height: calc(21.5px * var(--wz)); }
+
+/* the day's three */
+html.wd .whx { display: grid; grid-template-columns: 1.34fr 1fr 1fr; gap: 16px; margin-top: 18px; }
+html.wd .whx > a { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; box-sizing: border-box; min-height: 100px; padding: 14px 20px; border-radius: 26px; background: var(--whcard); color: var(--pink); box-shadow: 0 0 0 1px var(--whrim), 0 8px 22px var(--pleafsh2, rgba(20, 40, 80, .08)); }
+html.wd .whx-t { flex: 1; min-width: 0; }
+html.wd .whx b { display: block; font: 700 calc(16.2px * var(--wz))/calc(21px * var(--wz)) Outfit, sans-serif; letter-spacing: -.2px; }
+html.wd .whx small { display: block; margin-top: 2px; font: 400 calc(13.4px * var(--wz))/calc(18.5px * var(--wz)) Outfit, sans-serif; color: var(--pmut); }
+html.wd .whi { flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: var(--ic); background: color-mix(in srgb, var(--ic) 17%, transparent); } html.wd .whi svg { width: 25px; height: 25px; }
+html.wd .phn .whi { color: color-mix(in srgb, var(--ic) 62%, #fff); background: color-mix(in srgb, var(--ic) 30%, transparent); }
+html.wd .whv > svg { flex: none; width: 20px; height: 20px; color: var(--pmut); }
+html.wd .whg .whi { display: none; }
+html.wd .whg { padding-left: 8px !important; }
+html.wd .whgs { flex: none; align-self: stretch; width: 31%; margin: -6px 2px -6px 0; border-radius: 19px; overflow: hidden; }
+html.wd .whg em { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 19px 0 15px; border-radius: 21px; background: var(--whbtn); color: var(--whbtnt); font: normal 600 calc(15px * var(--wz))/1 Outfit, sans-serif; } html.wd .whg em svg { width: 19px; height: 19px; }
+html.wd .whk7 { display: flex; gap: 5px; margin-top: 6px; }
+html.wd .whk7 i { flex: 0 1 25px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: var(--whdot); color: var(--pmut); font: normal 600 calc(11.5px * var(--wz))/1 Outfit, sans-serif; }
+html.wd .whk7 i.on { background: #FFC24B; color: #2B1B54; } html.wd .whk7 i.td:not(.on) { box-shadow: inset 0 0 0 2px var(--whacc); color: var(--whacc); }
+/* (narrower: the challenge gives its little scene for its sign, and the whole card is its button) */
+@container home (max-width: 1120px) { html.wd .whx { grid-template-columns: repeat(3, 1fr); gap: 14px; } html.wd .whx > a { padding: 13px 16px; gap: 12px; } html.wd .whg { padding-left: 16px !important; } html.wd .whgs, html.wd .whg em { display: none; } html.wd .whg .whi { display: grid; } html.wd .whv > svg { display: none; } html.wd .whi { width: 42px; height: 42px; } }
+/* (an upright iPad: the challenge across, the other two under it) */
+@container home (max-width: 860px) { html.wd .whx { grid-template-columns: 1fr 1fr; } html.wd .whg { grid-column: 1 / -1; padding: 14px 20px 14px 8px !important; } html.wd .whgs { display: block; } html.wd .whg em { display: inline-flex; } html.wd .whg .whi { display: none; } html.wd .whv > svg { display: block; } }
+
+/* the earlier days: as many whole cards as fit in one row, the rest a scroll away */
+html.wd .whe { flex: none; width: var(--cw); margin-top: clamp(20px, 3dvh, 32px); container-type: inline-size; }
+html.wd .whe header { display: flex; align-items: center; gap: 8px; height: 34px; margin-bottom: 10px; }
+html.wd .whe h2 { margin: 0 auto 0 0; font: 700 calc(17.5px * var(--wz))/32px Outfit, sans-serif; letter-spacing: -.2px; }
+html.wd .whr { --n: 6; --g: 14px; display: flex; gap: var(--g); margin: -14px; padding: 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  scroll-snap-type: x mandatory; scroll-padding: 0 14px; -webkit-mask: linear-gradient(90deg, transparent, #000 13px, #000 calc(100% - 13px), transparent); mask: linear-gradient(90deg, transparent, #000 13px, #000 calc(100% - 13px), transparent); }
+html.wd .whr::-webkit-scrollbar { display: none; }
+html.wd .whc { flex: none; box-sizing: border-box; width: calc((100cqw - (var(--n) - 1) * var(--g)) / var(--n)); padding: 6px 6px 10px; border-radius: 20px; scroll-snap-align: start; background: var(--whc); color: var(--pink);
+  box-shadow: 0 0 0 1px var(--whrim), 0 6px 14px var(--pleafsh); }
+html.wd .whc img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 15px; background: rgba(125, 125, 165, .25); }
+html.wd .whc b { display: block; margin: 7px 8px 0; font: 700 calc(15px * var(--wz))/calc(18.5px * var(--wz)) Outfit, sans-serif; white-space: nowrap; overflow: hidden; }
+html.wd .whc small { display: block; margin: 0 8px; font: 400 calc(12.5px * var(--wz))/calc(16px * var(--wz)) Outfit, sans-serif; color: var(--pmut); }
+@container home (max-width: 1000px) { html.wd .whr { --n: 5; } }
+@container home (max-width: 860px) { html.wd .whr { --n: 4; } }
+@container home (min-width: 1500px) { html.wd .whr { --n: 7; } }
+/* (a low window: smaller cards, so that the three and the first of the earlier days are in sight) */
+@media (max-height: 800px) { html.wdesk .wh { padding-top: 26px; } html.wdesk .whd { padding-top: 24px; padding-bottom: 26px; } html.wdesk .whw .ph-word { line-height: calc(var(--u) * 68); } html.wdesk .whw .ph-prev { margin-top: calc(var(--u) * 12); line-height: calc(var(--u) * 26.5); } html.wdesk .whw .ph-story { margin-top: calc(var(--u) * 15); }
+  html.wdesk .whx { margin-top: 14px; } html.wdesk .whx > a { min-height: 86px; } html.wdesk .whe { margin-top: 18px; } }
+/* its arrows, beside the title so they never cover a painting; they come with the mouse */
+html.wd .whar { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; display: none; place-items: center; background: var(--whtag); color: var(--pink); box-shadow: 0 0 0 1px var(--whrim), 0 3px 10px var(--pleafsh); opacity: 0; transition: opacity .2s, background-color .2s; }
+html.wd .whar svg { width: 18px; height: 18px; }
+
+/* the mouse over things: a small lift, the pills a little deeper */
+@media (hover: hover) and (pointer: fine) {
+  html.wd :is(.whx > a, .whc) { transition: transform .28s cubic-bezier(.2, .8, .3, 1), box-shadow .28s; }
+  html.wd .whx > a:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--whrim), 0 14px 28px var(--pleafsh); }
+  html.wd .whc:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--whrim), 0 12px 22px var(--pleafsh); }
+  html.wd .whp img { transition: transform .5s cubic-bezier(.2, .8, .3, 1); } html.wd .whp:hover { box-shadow: 0 12px 30px var(--pleafsh); }
+  html.wd .whw :is(.ph-act:not(.on), .ph-say):hover { background: var(--ppill2); }
+  html.wd .whw .ph-story { transition: filter .2s; } html.wd .whw .ph-story:hover { filter: brightness(1.1); }
+  html.wd .whw .ph-story > svg { transition: transform .2s; } html.wd .whw .ph-story:hover > svg { transform: translateX(3px); }
+  html.wd .whar { display: grid; }
+  html.wd .whe:hover .whar, html.wd .whar:focus-visible { opacity: 1; }
+  html.wd .whe.at0:hover .whar[data-go="-1"], html.wd .whe.at1:hover .whar[data-go="1"] { opacity: .45; pointer-events: none; }
+  html.wd .whe.at0.at1 .whar { visibility: hidden; }
+}
+html.wd .wh :is(a, button):focus-visible { outline: 3px solid var(--pcapb); outline-offset: 3px; }

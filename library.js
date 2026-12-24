@@ -192,6 +192,79 @@ const Library = (() => {
     return `<svg viewBox="${x0} 0 ${x1 - x0} 150" preserveAspectRatio="${fit}" aria-hidden="true">${s}</svg>`;
   }
 
+  /* ---- the same scenes on a bigger screen (owner, 24 Dec 2026, wide.js) --------------------------
+     A wide card or a whole page's width must never blow the subject up: the scene keeps its size and simply
+     goes on to both sides, with its own sky, clouds, stars, hills and pines, and the subject stands whole
+     where `at` puts it (a share of the width). w x h: the box in px; y0..y1: the lines of the scene's 150
+     that fill its height; ground: the page's own colour, drawn as the last hill (the top of a page); keep: a stretch
+     (px) left free of clouds and birds, where the way back stands. */
+  const wideOn = () => typeof Wide !== "undefined" && Wide.on;
+  function wideArt(id, night, w, h, { at = 0.5, ground = "", y0 = 8, y1 = 132, keep = [0, 0] } = {}) {
+    if (!AC[id]) id = "topics";
+    const G = "lbw" + (++auid), A = AC[id], sky = night ? A.n : A.d, H = chill(id, night), r = aseed(id.length * 97 + (night ? 7 : 3)), water = id === "persuasion";
+    const k = h / (y1 - y0), span = w / k, x0 = 100 - span * at, x1 = x0 + span, big = !!ground, N = (v) => v.toFixed(1), far = (x) => x < 46 || x > 154;
+    // a hill whose line is y0h where the subject stands
+    const hill = (yh, a, ph, kk, c) => {
+      const f = (x) => Math.sin(x / kk + ph) * a + Math.sin(x / (kk * 2.7) + ph * 2) * a * 0.7, b = yh + f(100);
+      let d = `M${N(x0)} 160 L${N(x0)} ${N(b - f(x0))}`; for (let x = x0; x <= x1 + 6; x += 6) d += ` L${N(x)} ${N(b - f(x))}`;
+      return [`<path d="${d} L${N(x1 + 6)} 160Z" fill="${c}"/>`, (x) => b - f(x)];
+    };
+    const [back, by] = hill(105, 6, 0.6, 24, H[0]), [mid] = hill(118, 5, 2.2, 32, H[1]), [front] = hill(130, 4, 4, 28, H[2]);
+    let s = `<defs><linearGradient id="${G}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".62" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient>
+      <radialGradient id="${G}g"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC24B" stop-opacity=".35"/><stop offset="1" stop-color="#FFC24B" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${G}cone" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".85"/><stop offset="1" stop-color="#FFE9A0" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${G}beamL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".8"/><stop offset="1" stop-color="#FFF0B8" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${G}beamR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".7"/><stop offset="1" stop-color="#FFF0B8" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${G}tail" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B5E6FF" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+      <filter id="${G}b" x="-5%" y="-60%" width="110%" height="220%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+      <rect x="${N(x0)}" width="${N(span + 1)}" height="150" y="0" fill="url(#${G}s)"/>`;
+    const under = (x) => (x - x0) * k > keep[0] - 34 && (x - x0) * k < keep[1] + 34;
+    const sunx = big ? Math.min(x1 - 34, 100 + span * (1 - at) * 0.66) : 40;
+    if (night) {
+      const aur = (y, a, kk, ph) => { let d = ""; for (let x = x0 - 20; x <= x1 + 20; x += 10) d += `${d ? " L" : "M"}${N(x)} ${N(y + Math.sin(x / kk + ph) * a + Math.sin(x / (kk * 2.3) + ph) * a * 0.7)}`; return d; };
+      s += `<g filter="url(#${G}b)" opacity=".8" fill="none"><path d="${aur(38, 11, 24, 0.4)}" stroke="${A.aur[0]}" stroke-width="13"/><path d="${aur(60, 9, 30, 2)}" stroke="${A.aur[1]}" stroke-width="9" opacity=".7"/></g>`;
+      for (let i = 0; i < span / 7.5; i++) s += `<circle cx="${N(x0 + r() * span)}" cy="${N(y0 + r() * 76)}" r="${(r() * 0.8 + 0.3).toFixed(2)}" fill="#fff" opacity="${(r() * 0.6 + 0.4).toFixed(2)}"/>`;
+      if (id !== "lost") s += `<circle cx="${N(sunx)}" cy="32" r="9" fill="#FFF3D0"/><circle cx="${N(sunx + 4)}" cy="29" r="8" fill="${mix(sky[0], sky[1], 0.25)}"/>`;
+    } else {
+      if (id !== "lost") s += `<circle cx="${N(sunx)}" cy="34" r="22" fill="#FFF6D0" opacity=".55"/><circle cx="${N(sunx)}" cy="34" r="13" fill="#FFE27A"/>`;
+      if (!big) s += cloudA(160, 30, 0.8, "#fff", 0.9) + cloudA(66, 54, 0.55, "#fff", 0.8);
+      else for (let x = x0 + 40; x < x1 - 20; x += 84 + r() * 52) if (!under(x) && Math.abs(x - sunx) > 26 && (Math.abs(x - 104) > 42 || (id !== "gre" && id !== "surprise" && id !== "idioms" && id !== "lost"))) s += cloudA(N(x), N(24 + r() * 34), (0.42 + r() * 0.42).toFixed(2), "#fff", (0.72 + r() * 0.2).toFixed(2));
+      if (big) for (const c of [x0 + span * at * 0.3, x0 + span * at * 0.76]) if (!under(c)) s += [[0, 0, 1], [10, 6, 0.8], [-9, 8, 0.7]].map(([x, y, q]) => `<path d="M${N(c + x - 4 * q)} ${N(44 + y)}q${2 * q} -${2 * q} ${4 * q} 0q${2 * q} -${2 * q} ${4 * q} 0" stroke="#3b4a6a" stroke-width="1" fill="none" stroke-linecap="round"/>`).join("");
+    }
+    // far hills in the haze, the hills with their pines, a house among them on a page's top
+    if (big && !water) s += hill(94, 9, 1.4, 38, night ? mix(H[0], sky[1], 0.35) : mix(H[0], sky[2], 0.5))[0];
+    s += back;
+    const pine = night ? mix(H[0], A.n[0], 0.55) : "#4F8F66", hx = 100 - span * at * 0.55;
+    if (big) { for (let x = x0 + 4; x < x1; x += 7 + r() * 26) if (far(x) && Math.abs(x - hx) > 15) s += pineA(N(x), N(by(x) + 2 + r() * 3), +N(12 + r() * 11), pine); }
+    else for (const x of [-46, -28, -12, 12, 30, 50, 148, 164, 182, 206, 224, 243]) s += pineA(x, N(104 + r() * 4), +N(12 + r() * 9), pine);
+    if (water) {
+      s += `<rect x="${N(x0)}" y="114" width="${N(span + 1)}" height="46" fill="${night ? "#1D3A6A" : "#5AB0DA"}"/>`;
+      [118, 126, 134, 142].forEach((y, i) => { let d = `M${N(x0 + i * 13)} ${y}q8 -3 16 0`; for (let x = x0 + i * 13 + 16; x < x1; x += 16) d += "t16 0"; s += `<path d="${d}" stroke="#fff" stroke-opacity="${night ? 0.25 : 0.5}" fill="none" stroke-width="1.2"/>`; });
+      // little sails out at sea
+      if (big) for (const [q, c] of [[0.55, 0.9], [0.24, 0.66]]) s += `<g transform="translate(${N(100 - span * at * q)},122) scale(${c})"><path d="M0 -22V-2H-13Z" fill="#fff"/><path d="M2 -18V-2H12Z" fill="${night ? "#FFD36E" : "#FF8A5C"}"/><path d="M-15 0H15L10 6H-10Z" fill="${night ? "#C9B4E8" : "#8a5a3c"}"/></g>`;
+    } else s += mid + front;
+    if (big && !water && id !== "notes") s += `<g transform="translate(${N(hx)},${N(by(hx) + 6)}) scale(.6)"><rect x="-14" y="-18" width="28" height="20" fill="${night ? "#5a4a7a" : "#F4E2C8"}"/><path d="M-18 -16L0 -32L18 -16Z" fill="${night ? "#3a2a5a" : "#C8503C"}"/><rect x="-8" y="-12" width="7" height="7" rx="1" fill="${night ? "#FFD873" : "#FFE9A8"}"/><rect x="3" y="-11" width="6" height="13" rx="1" fill="#7a4b3a"/></g>`;
+    // (the owl's branch grows from a tree here: there is room for one)
+    if (id === "lost") s += `<path d="M37 126 C42 104 41 88 40 66 H54 C53 88 53 104 60 126Z" fill="${night ? "#5a3a5a" : "#7a5a3c"}"/><g fill="${night ? "#2E7A66" : "#6FB986"}"><circle cx="46" cy="56" r="21"/><circle cx="28" cy="68" r="14"/><circle cx="66" cy="66" r="14"/><circle cx="46" cy="38" r="13"/></g><g fill="${night ? "#3D9278" : "#8ED09B"}" opacity=".8"><circle cx="40" cy="48" r="8"/><circle cx="60" cy="60" r="7"/></g>`;
+    // a second and a third balloon, far off over the hills
+    if (big && id === "gre") s += [[0.36, 48, 0.3, "#FF8FA6"], [0.53, 32, 0.22, "#4FC3BB"]].map(([q, y, z, c]) => `<g transform="translate(${N(100 - span * at * q)},${y}) scale(${z})" opacity="${night ? 0.8 : 0.9}"><path d="M0 -32C21 -32 28 -14 23 0C19 12 8 20 6 26H-6C-8 20 -19 12 -23 0C-28 -14 -21 -32 0 -32Z" fill="${c}"/><rect x="-5" y="33" width="10" height="7" fill="#8a5a3c"/></g>`).join("");
+    s += heroes(id, night, G, big);
+    if (night && !water) for (let i = 0; i < span / 28; i++) { const x = N(x0 + r() * span), y = N(big ? r() * 15 + 97 : r() * 14 + 114);     // (over the hills of a page's top, clear of its ground)
+      s += `<circle cx="${x}" cy="${y}" r="3.2" fill="#E8FF8A" opacity=".25"/><circle cx="${x}" cy="${y}" r="1.1" fill="#F4FFB0"/>`; }
+    if (ground) s += hill(y1 - 26 / k, 8 / k, 2.2, 90 / k, ground)[0];
+    return `<svg viewBox="${N(x0)} ${y0} ${N(span)} ${N(y1 - y0)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+  }
+  // A card's scene on a bigger screen: drawn wider than any card, so its height decides its size and the sides are what is cut.
+  const cardArt = (id, night) => (wideOn() ? wideArt(id, night, 372, 124) : colArt(id, night));
+  // The painted top of a page there: as wide as the page, drawn again whenever the page's width changes.
+  const bandH = () => Math.round(Math.min(272, Math.max(196, innerHeight * 0.285)));
+  function bandArt(el, id, night, ground) {
+    let w0 = 0;
+    const go = () => { const w = Math.ceil(el.clientWidth); if (!w || w === w0) return; w0 = w; const b = el.closest(".view")?.querySelector(".cback"), x = b ? b.offsetLeft : 0; el.innerHTML = wideArt(id, night, w, el.clientHeight || bandH(), { at: w > 900 ? 0.7 : 0.66, ground, y0: 6, y1: 142, keep: b ? [x, x + b.offsetWidth] : [0, 0] }); };
+    go();
+    if ("ResizeObserver" in window) { const ro = new ResizeObserver(() => { if (el.isConnected) go(); else ro.disconnect(); }); ro.observe(el); }
+  }
+
   // Which scene a collection wears: its own (GRE, IELTS, Core), the family tree for a word
   // family, else its section's (every Topics collection the signpost, and so on).
   const SECTION_ART = { "Exam prep": "gre", Topics: "topics", "Persuasion toolkit": "persuasion", Curiosities: "curiosities", "Idioms by theme": "idioms", "Lost words": "lost" };
@@ -238,7 +311,7 @@ const Library = (() => {
   function card({ art, night, name, blurb, href, cls = "" }) {
     const A = AC[art];
     const st = night ? `background:linear-gradient(180deg, ${mix(A.n[1], A.n[0], 0.35)}, ${mix(A.n[0], "#000000", 0.08)});box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px ${rgba(A.aur[0], 0.28)},0 10px 24px rgba(0,0,0,.35);--lbb:${mix(A.aur[0], "#ffffff", 0.55)}` : "";
-    return `<a class="lbc ${cls}" data-press="0.97" href="${href}" style="${st}"><span class="lbart" data-art="${art}"${night ? " data-night" : ""}>${colArt(art, night)}</span><b data-fit="${cls === "sm" ? 0.8 : 0.6}"${cls === "sm" ? ' data-grow=".lbc"' : ""}>${esc(name)}</b>${blurb ? `<small${cls === "sm" ? ' data-fit="0.8" data-grow=".lbc"' : ""}>${esc(blurb)}</small>` : ""}</a>`;
+    return `<a class="lbc ${cls}" data-press="0.97" href="${href}" style="${st}"><span class="lbart" data-art="${art}"${night ? " data-night" : ""}>${cardArt(art, night)}</span><b data-fit="${cls === "sm" ? (wideOn() ? 1 : 0.8) : 0.6}"${cls === "sm" && !wideOn() ? ' data-grow=".lbc"' : ""}>${esc(name)}</b>${blurb ? `<small${cls === "sm" ? ` data-fit="0.8"${wideOn() ? "" : ' data-grow=".lbc"'}` : ""}>${esc(blurb)}</small>` : ""}</a>`;
   }
 
   // A stretch of the hour's landscape for a word without a picture (as Search's postcards):
@@ -254,7 +327,7 @@ const Library = (() => {
   // A recent word as a little postcard: its memory picture, whole (else a stretch of the sky), and its name.
   function postcard(e, k, P) {
     const p = typeof Painted !== "undefined" ? Painted.pic(e.word) : null;
-    return `<a class="lbp" data-press="0.96" href="#/word/${e.id}"><span class="lbpi"${p && p[2] ? ` style="background:${p[2]}"` : ""}>${p ? `<img src="data/pics/${p[0]}.webp" alt="" loading="lazy">` : cut(P, k + 2, 0.75)}</span><b data-fit="0.75" data-grow=".lbp">${esc(e.word)}</b></a>`;
+    return `<a class="lbp" data-press="0.96" href="#/word/${e.id}"><span class="lbpi"${p && p[2] ? ` style="background:${p[2]}"` : ""}>${p ? `<img src="data/pics/${p[0]}.webp" alt="" loading="lazy">` : cut(P, k + 2, 0.75)}</span><b data-fit="${wideOn() ? 0.62 : 0.75}"${wideOn() ? "" : ' data-grow=".lbp"'}>${esc(e.word)}</b></a>`;
   }
 
   // The collections' cards: the exam lists, Surprise me, Word families, then each section.
@@ -291,20 +364,22 @@ const Library = (() => {
     const cards = await collectionCards();
     // as the mock-up: the balloon floats on the right; the cloud (and the night's big star) under the clock
     // come down into the sky that shows (Sky.paint's edit: kept when the band is drawn again)
+    // (a bigger screen: the long landscape, the title on the ground under it, wide-lists.css)
     const r = Sky.paint(view, 145, "pwlib", { edit: (sc) => sc.replace("translate(92,196) scale(0.72)", "translate(300,252) scale(0.4)")
       .split("translate(52,178) scale(0.62)").join("translate(30,250) scale(0.5)").split("translate(48,150) scale(8)").join("translate(30,210) scale(6)") });   // the hill 138 px under the clock, as in the mock-up
     const P = r.P, night = P.dark;
     dress(view, P);
     const recents = recent().map((x) => data.byId.get(x.id)).filter(Boolean).slice(0, 10);
+    const last = wideOn() && Wide.desk, recs = recents.length ? `<div class="lbh" data-r><h2>Recent searches</h2><a href="#/lists/recent">See all${svg(IC.chev, 2.6)}</a></div>
+        <div class="lbrow lbrec" data-r>${recents.map((e, k) => postcard(e, k, P)).join("")}</div>` : "";
     view.insertAdjacentHTML("beforeend", `
       <div class="lbtop"><div class="lbbar" aria-hidden="true"><b>Library</b></div></div>
-      <div class="lbhead"><h1>Library</h1><p>Your words and lists, and ours to explore</p></div>
+      <div class="lbhead"><h1>Library</h1><p>Your words and lists, and ours to explore</p></div>${wideOn() ? '<div class="lbh" data-r><h2>Your lists</h2></div>' : ""}
       <div class="lbrow lbmine" data-r>${mine().map((m) => card({ ...m, night, cls: "sm" })).join("")}
         <button class="lbnew" data-press="0.95">${svg(IC.plus, 2.4)}<span>New list</span></button></div>
-      ${recents.length ? `<div class="lbh" data-r><h2>Recent searches</h2><a href="#/lists/recent">See all${svg(IC.chev, 2.6)}</a></div>
-        <div class="lbrow lbrec" data-r>${recents.map((e, k) => postcard(e, k, P)).join("")}</div>` : ""}
+      ${last ? "" : recs}
       <div class="lbh lbcolh" data-r><h2>Collections</h2></div>
-      <div class="lbgrid">${cards.map((c) => card({ ...c, night })).join("")}</div>
+      <div class="lbgrid">${cards.map((c) => card({ ...c, night })).join("")}</div>${last ? recs : ""}
       <div class="explore-pad"></div>${Painted.dock("saved")}`);
     view.querySelectorAll("[data-r], .lbgrid > .lbc").forEach((el) => tracker.add(el));
     // No side menu button on the Library (owner, 13 Dec 2026): the side menu opens from Home.
@@ -401,5 +476,5 @@ const Library = (() => {
   addEventListener("resize", refit);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refit);
 
-  return { AC, colArt, artFor, skyTop, dress, card, page, probeTop, DIE, IC, svg, fitLine, fitAll };
+  return { AC, colArt, wideOn, bandH, bandArt, artFor, skyTop, dress, card, page, probeTop, DIE, IC, svg, fitLine, fitAll };
 })();

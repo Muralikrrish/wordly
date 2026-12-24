@@ -219,6 +219,18 @@ const Nav = (() => {
     }).catch(() => { const b = a.querySelector(".nbl"); if (b && !b.textContent) b.textContent = "Back"; });
   }
 
+  // On a laptop the way back stands at the word page's top left, over the sky, as a pill with the place's name
+  // (owner, 24 Dec 2026: Design 1; Home and Game are in the side menu there). It steps back as the dock's does.
+  function pill() {
+    const h = fromHash(), toHome = !h || isHome(h), a = document.createElement("a");
+    a.className = "wdb back"; a.setAttribute("role", "button"); a.tabIndex = 0; a.dataset.press = "0.96";
+    a.setAttribute("aria-label", toHome ? "Back to Home" : "Back");
+    a.innerHTML = `${ARROW}<b>Back</b>`;
+    wireBack(a, h);
+    if (!toHome) label(h).then((name) => { if (name) { a.querySelector("b").textContent = name; a.title = `Back to ${name}`; a.setAttribute("aria-label", a.title); } }).catch(() => {});
+    return a;
+  }
+
   // Back: one step back, or Home (in this page's place) when nothing is behind it.
   function wireBack(a, h) {
     const toSearch = !!h && /^#\/search(?:[/?]|$)/.test(h);
@@ -259,5 +271,5 @@ const Nav = (() => {
     });
   }
 
-  return { dock, label };
+  return { dock, label, pill };
 })();

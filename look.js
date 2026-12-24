@@ -62,6 +62,11 @@ const Look = (() => {
       setTimeout(() => location.replace("#/"), 220);
     };
     scrim.onclick = leave;
+    if (typeof Wide !== "undefined" && Wide.on) {   // (a bigger screen: the card is a dialog in the middle, wide-set.css; Esc closes it too)
+      const onEsc = (ev) => { if (ev.key === "Escape") leave(); }, was = view.cleanup;
+      addEventListener("keydown", onEsc);
+      view.cleanup = () => { removeEventListener("keydown", onEsc); was && was(); };
+    }
     // Swipe the card down to put it away, as every sheet (Settings.swipeClose); the scrim thins with it.
     Settings.swipeClose(card, leave, { dim: (k) => (scrim.style.opacity = k.toFixed(3)) });
     const btn = (label, cls, act) => `<button class="lkbtn ${cls}" data-a="${act}">${esc(label)}</button>`;

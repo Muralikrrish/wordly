@@ -20,7 +20,7 @@ const Painted = (() => {
     const n = dayNo() - dayNo(new Date(daily.start + "T00:00")) - back;
     return n < 0 ? null : daily.ids[n % daily.ids.length];
   }
-  const pic = (word) => pics && pics[word.toLowerCase()];
+  const pic = (word) => { const k = word.toLowerCase(); return pics && Object.prototype.hasOwnProperty.call(pics, k) ? pics[k] : pics && undefined; };   // (own words only: "constructor" is a name every object carries)
   // How many days back this word was the word of the day (its latest turn), or null.
   function dayOf(id) {
     for (let b = 0; b < 8000; b++) { const x = dayId(b); if (x == null) return null; if (x === id) return b; }
@@ -94,6 +94,15 @@ const Painted = (() => {
     for (let k = 1; k <= 20 && Sky.con(x, ink) < need; k++) x = Sky.mixc(c, to, k / 20);
     return [c, x];
   }
+  // (a day's words, the same on a poster and on a laptop's card: caption, word and leaf, say it, meaning, story)
+  const words = (entry, p, href, back) => `<div class="ph-cap"><span>${p[1]}</span></div>
+      <i class="ph-sp"></i><div class="ph-wrow"><a class="ph-word" href="${href}">${esc(entry.word)}</a>${leaf(back)}</div>
+      <i class="ph-sp"></i><div class="ph-row"><span class="ph-sayslot"></span>
+        <span class="ph-acts"><button class="ph-act heart${isSaved(entry.id) ? " on" : ""}" aria-label="Save">${svg(IC.heart)}</button>
+        <button class="ph-act share" aria-label="Share">${svg(IC.share)}</button></span></div>
+      <i class="ph-sp"></i><a class="ph-prev" href="${href}">${esc(entry.preview || "")}</a>
+      <i class="ph-sp"></i><a class="ph-story" href="${href}" style="background:${p[2]};box-shadow:0 6px 18px ${p[2]}55" data-press="0.98">
+        <span class="bk">${svg(IC.book)}</span><span>Read the story of ${esc(entry.word.toLowerCase())}</span>${svg(IC.chev)}</a>`;
   function poster(entry, seed, p, ex, back, idx, more) {
     const word = entry.word, story = ex && ex.stories && ex.stories[entry.id];
     const href = `#/word/${entry.id}?c=${seed}${back ? "" : "&w=1"}`, top = strip(p);
@@ -101,14 +110,7 @@ const Painted = (() => {
     return `<section class="ph" style="z-index:${500 - idx};--pc:${p[2]};--ptop:${top[0]};--ptop1:${top[1]}" data-id="${entry.id}" data-back="${back}" data-href="${href}">
       <div class="ph-glow" aria-hidden="true"></div><div class="ph-lid" aria-hidden="true"></div>
       <a class="ph-pic" href="${href}"><img src="data/pics/${p[0]}.webp" alt=""${idx > 1 ? ' loading="lazy"' : ""}>${WAVE}</a>
-      <div class="ph-cap"><span>${p[1]}</span></div>
-      <i class="ph-sp"></i><div class="ph-wrow"><a class="ph-word" href="${href}">${esc(word)}</a>${leaf(back)}</div>
-      <i class="ph-sp"></i><div class="ph-row"><span class="ph-sayslot"></span>
-        <span class="ph-acts"><button class="ph-act heart${isSaved(entry.id) ? " on" : ""}" aria-label="Save">${svg(IC.heart)}</button>
-        <button class="ph-act share" aria-label="Share">${svg(IC.share)}</button></span></div>
-      <i class="ph-sp"></i><a class="ph-prev" href="${href}">${esc(entry.preview || "")}</a>
-      <i class="ph-sp"></i><a class="ph-story" href="${href}" style="background:${p[2]};box-shadow:0 6px 18px ${p[2]}55" data-press="0.98">
-        <span class="bk">${svg(IC.book)}</span><span>Read the story of ${esc(word.toLowerCase())}</span>${svg(IC.chev)}</a>
+      ${words(entry, p, href, back)}
       <i class="ph-sp"></i>${idx > 0 ? `<div class="ph-tab" style="background:${p[2]};color:${inkFor(p[2])}" aria-hidden="true">${svg(IC.up, 2.4)}<span>${idx === 1 ? "Yesterday" : "Earlier"} \u00b7 <b>${esc(word)}</b></span></div>` : ""}
     </section>`;
   }
@@ -141,10 +143,12 @@ const Painted = (() => {
         { transform: `translate(calc(-50% + ${(Math.cos(a) * (d + 8)).toFixed(1)}px), calc(-50% + ${(Math.sin(a) * (d + 8)).toFixed(1)}px)) scale(.2)`, opacity: 0 }],
         { duration: 560, delay: 60, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" });
     }
-    const tab = document.querySelector(".dock5 .saved");
+    // (a laptop has the Library in the side menu: the heart flies there, and its little books bump as it lands)
+    const side = typeof Wide !== "undefined" && Wide.desk && document.querySelector("#wside .saved svg");
+    const tab = side || document.querySelector(".dock5 .saved");
     const done = () => setTimeout(() => layer.remove(), 700);
     if (!tab) return done();
-    const t = tab.querySelector("svg").getBoundingClientRect(), tx = t.left + t.width / 2, ty = t.top + t.height / 2;
+    const t = (side || tab.querySelector("svg")).getBoundingClientRect(), tx = t.left + t.width / 2, ty = t.top + t.height / 2;
     const h = document.createElement("b");
     h.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22"><path fill="${col}" d="${IC.heart.match(/ d="([^"]+)"/)[1]}"/></svg>`;
     h.style.cssText = `left:${cx}px;top:${cy}px`;
@@ -175,7 +179,8 @@ const Painted = (() => {
     // The side menu's button, back in the picture's top left corner (the owner's pick "Home menu D",
     // 14 Dec 2026): the bottom bar's glass, a little thicker so it reads on any painting; it stays put
     // while the posters slide. (It was the third round button beside the heart and share, idea B.)
-    view.innerHTML = `<div class="pw-feed"></div><button class="pwmenu" aria-label="Menu" data-press="0.92">${svg(IC.menu, 2.3)}</button>${dock("home")}`;
+    const desk = typeof Wide !== "undefined" && Wide.on;   // (a laptop, a desktop, an iPad: deskHome, below)
+    view.innerHTML = `${desk ? deskPage(days) : '<div class="pw-feed"></div>'}<button class="pwmenu" aria-label="Menu" data-press="0.92">${svg(IC.menu, 2.3)}</button>${dock("home")}`;
     onTap(view.querySelector(".pwmenu"), () => Menu.open());
     // The colours of the hour under each picture (Design A, user's pick 12 Dec 2026): the page
     // carries the sky's colours down; dark text by day, white at night; the bottom bar to match.
@@ -194,6 +199,7 @@ const Painted = (() => {
       document.documentElement.style.setProperty("--pwhome", P.g[1]);
       view.classList.toggle("phn", !!P.dark);   // (night)
     }
+    if (desk) { deskHome(view, days, E, offs, today); homeBars(view, P ? P.g[0] : days[0][1][2] || "#2B1B54", offs); return ready(view.querySelector(".whp img")); }
     const feed = view.querySelector(".pw-feed");
     let shown = 0;
     const more = (k) => {
@@ -249,27 +255,10 @@ const Painted = (() => {
       else if (y0 == null && Math.abs(t - last) > 4) goingBack(t < last);   // mouse wheel or keys
       last = t;
     }, { passive: true });
-    // Safari's bars take the page's own colour on Home.
-    const tc = document.querySelector('meta[name="theme-color"]'), was = tc.getAttribute("content");
     // Under the clock: the page's own colour of the hour, the same as the band above the picture
     // (Design A, user's pick 12 Dec: no glow, no fade, the picture's top corners rounded).
-    const top = P ? P.g[0] : days[0][1][2] || "#2B1B54";
-    tc.setAttribute("content", top);
-    view.dataset.top = top;                                   // (the router sets the bar from this after each page)
-    document.documentElement.classList.add("painted-on");   // the space beside a centred page is the same purple
-    const undo = view.cleanup;
-    view.cleanup = () => {
-      tc.setAttribute("content", was); document.documentElement.classList.remove("painted-on");
-      offs.forEach((f) => f()); undo && undo();
-    };
-    // Coming back to Home, today's picture is there at once (user, 12 Dec 2026: it sometimes loaded for a
-    // second): it is held in memory for good, and the page waits (briefly) until it is ready to show.
-    const img0 = feed.querySelector(".ph-pic img");
-    if (img0) {
-      if (!PIN.has(img0.src)) { const im = new Image(); im.src = img0.src; im.decode?.().catch(() => {}); PIN.set(img0.src, im); }
-      if (img0.decode && !(img0.complete && img0.naturalWidth)) await Promise.race([img0.decode().catch(() => {}), new Promise((r) => setTimeout(r, 600))]);
-      else if (img0.decode) await Promise.race([img0.decode().catch(() => {}), new Promise((r) => setTimeout(r, 150))]);
-    }
+    homeBars(view, P ? P.g[0] : days[0][1][2] || "#2B1B54", offs);
+    await ready(feed.querySelector(".ph-pic img"));
     // The first few visits, today's poster lifts a little to show the pill and yesterday's
     // picture, then settles back, so people learn they can swipe up.
     const seen = +(localStorage.getItem("wordly.peek") || 0);
@@ -287,6 +276,133 @@ const Painted = (() => {
     }
   }
 
+  // Safari's bars take the page's own colour on Home.
+  function homeBars(view, top, offs) {
+    const tc = document.querySelector('meta[name="theme-color"]'), was = tc.getAttribute("content");
+    tc.setAttribute("content", top);
+    view.dataset.top = top;                                   // (the router sets the bar from this after each page)
+    document.documentElement.classList.add("painted-on");   // the space beside a centred page is the same purple
+    const undo = view.cleanup;
+    view.cleanup = () => {
+      tc.setAttribute("content", was); document.documentElement.classList.remove("painted-on");
+      offs.forEach((f) => f()); undo && undo();
+    };
+  }
+  // Coming back to Home, today's picture is there at once (user, 12 Dec 2026: it sometimes loaded for a
+  // second): it is held in memory for good, and the page waits (briefly) until it is ready to show.
+  async function ready(img0) {
+    if (!img0) return;
+    if (!PIN.has(img0.src)) { const im = new Image(); im.src = img0.src; im.decode?.().catch(() => {}); PIN.set(img0.src, im); }
+    if (img0.decode && !(img0.complete && img0.naturalWidth)) await Promise.race([img0.decode().catch(() => {}), new Promise((r) => setTimeout(r, 600))]);
+    else if (img0.decode) await Promise.race([img0.decode().catch(() => {}), new Promise((r) => setTimeout(r, 150))]);
+  }
+
+  // ---- Home on a laptop, a desktop and an iPad (owner, 24 Dec 2026: "I dont like such a huge painted image"; the
+  // pick: one calm card with a small painting, and under it today's challenge, the review and the streak) ----
+  // The hour's sky runs across the top. The card's words are a poster's own parts (wire()), the sizes are in
+  // wide-home.css: .whd the card (.whw words, .whf painting and caption), .whx the day's three, .whe the earlier days.
+  const PAST = 14;   // so many earlier days at a time; more join as the row nears its end
+  let rowAt = 0;     // where the row stood, for coming back from a word
+  function pastCard([e, q, b, seed]) {
+    const d = new Date(); d.setDate(d.getDate() - b);
+    const day = b === 1 ? "Yesterday" : d.toLocaleDateString("en-US", b < 7 ? { weekday: "long" } : { month: "short", day: "numeric" });
+    return `<a class="whc" href="#/word/${e.id}?c=${seed}"><img src="data/pics/${q[0]}.webp" alt="" width="768" height="576" loading="lazy"><b>${esc(e.word)}</b><small>${day}</small></a>`;
+  }
+  // Today's challenge, the words to review and the streak, with the reader's own numbers.
+  function dayCards() {
+    let q = {}, due = 0; try { q = Quiz.summarize(); due = Review.dueCount(); } catch (e) { /* the scripts are still loading */ }
+    const r = q.dailyResult, size = q.dailySize || 10, n = q.dailyAnswered || 0, st = q.streak || 0, S = (k) => (k === 1 ? "" : "s");
+    const game = r ? ["Challenge complete", "See your answers or practice more", "Open"] : n ? ["Today's challenge", `${n} of ${size} answered, carry on any time`, "Resume"] : ["Today's challenge", `Guess ${size} words from their meanings`, "Play"];
+    const week = (q.week || Array(7).fill(false)).map((on, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return `<i class="${on ? "on" : ""}${i === 6 ? " td" : ""}">${d.toLocaleDateString("en-US", { weekday: "narrow" })}</i>`; }).join("");
+    return `<section class="whx" aria-label="Your day">
+      <a class="whg" href="#/quiz" data-go="${r ? "" : "play"}" data-press="0.985"><span class="whgs" aria-hidden="true"></span><span class="whi" style="--ic:#2E7FE0">${svg(IC.bolt)}</span><span class="whx-t"><b>${game[0]}</b><small>${game[1]}</small></span><em>${r ? "" : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6l11-6.8z"/></svg>`}${game[2]}</em></a>
+      <a class="whv" href="#/review" data-press="0.985"><span class="whi" style="--ic:#E09A1E">${svg(IC.star)}</span><span class="whx-t"><b>${due ? `${due} word${S(due)} to review` : "Nothing to review today"}</b><small>${due ? "Keep them fresh" : "Words you save come back here"}</small></span>${svg(IC.chev, 2.4)}</a>
+      <a class="whs" href="#/progress" data-press="0.985"><span class="whi" style="--ic:${st ? "#F0662F" : "#8E86A8"}">${svg('<path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 1.800-4 .5 1.500 1.200 2 2 2.200C10.500 8.500 10.500 5.500 12 3z"/>')}</span><span class="whx-t"><b>${st ? `${st} day streak` : "Start a streak today"}</b><span class="whk7">${week}</span></span></a>
+    </section>`;
+  }
+  function deskPage(days) {
+    const [entry, p, , seed] = days[0], href = `#/word/${entry.id}?c=${seed}&w=1`, date = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    return `<div class="wh"><div class="whsky" aria-hidden="true"></div>
+      <section class="whd" data-id="${entry.id}" data-back="0" data-href="${href}" data-big="64" style="--pc:${p[2]}">
+        <div class="whw"><small class="whk">Word of the day<u></u><span>${date}</span></small>
+          <div class="ph-wrow"><a class="ph-word" href="${href}">${esc(entry.word)}</a></div>
+          <div class="ph-row"><span class="ph-sayslot"></span><span class="ph-acts"><button class="ph-act heart${isSaved(entry.id) ? " on" : ""}" aria-label="Save">${svg(IC.heart)}</button><button class="ph-act share" aria-label="Share">${svg(IC.share)}</button></span></div>
+          <a class="ph-prev" href="${href}">${esc(entry.preview || "")}</a>
+          <a class="ph-story" href="${href}" style="background:${p[2]};box-shadow:0 6px 18px ${p[2]}55" data-press="0.98"><span class="bk">${svg(IC.book)}</span><span>Read the story of ${esc(entry.word.toLowerCase())}</span>${svg(IC.chev)}</a></div>
+        <div class="whf"><a class="whp" href="${href}" aria-label="${esc(entry.word)}" data-press="0.985"><img src="data/pics/${p[0]}.webp" alt="" width="768" height="576"></a><div class="ph-cap"><span>${p[1]}</span></div></div>
+      </section>
+      ${dayCards()}
+      ${days.length > 1 ? `<section class="whe" aria-label="Earlier days"><header><h2>Earlier days</h2><button class="whar" data-go="-1" aria-label="Later days">${svg('<path d="m15 6-6 6 6 6"/>', 2.4)}</button><button class="whar" data-go="1" aria-label="Earlier days">${svg(IC.chev, 2.4)}</button></header><div class="whr"></div></section>` : ""}</div>`;
+  }
+  function deskHome(view, days, E, offs, today) {
+    const box = view.querySelector(".wh"), sky = box.querySelector(".whsky"), sec = box.querySelector(".whd"), row = box.querySelector(".whr");
+    const F = Sky.full(), lt = !F.dark, a = Sky.rgba, night = Sky.mixc(F.gs[1], "#0A0B2C", 0.45);
+    const V = { "--whcard": lt ? "#FFFFFF" : Sky.mixc(F.gs[1], "#FFFFFF", 0.07), "--whrim": lt ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.14)", "--whbg": `linear-gradient(${F.gs[0]} 0, ${F.gs[0]} 340px, ${F.gs[1]} 660px, ${F.gs[2]})`,
+      "--whsh": lt ? `0 16px 40px ${a(F.fg, 0.14)}` : "0 16px 40px rgba(0,0,0,.38)", "--whc": lt ? "#FFFFFF" : Sky.mixc(F.gs[1], "#FFFFFF", 0.1), "--whtag": lt ? "rgba(255,255,255,.84)" : a(night, 0.78),
+      "--whbtn": lt ? "#1D6FC4" : "#FFC24B", "--whbtnt": lt ? "#FFFFFF" : "#2B1B54", "--whdot": lt ? a(F.fg, 0.08) : "rgba(255,255,255,.12)", "--whacc": lt ? F.acc : "#FFC24B" };
+    for (const k in V) view.style.setProperty(k, V[k]);
+    wire(sec, E.get(+sec.dataset.id), sec.dataset.href, offs);
+    keepPic(`data/pics/${days[0][1][0]}.webp`);
+    // The landscape across the top, its hills behind the card's middle; the sun (or moon) and the balloon in the
+    // margins beside the card, where there are any. Drawn again when the window changes.
+    const pic = sec.querySelector(".whp"), strip = box.querySelector(".whgs");
+    const land = () => {
+      const w = box.clientWidth; if (!w) return;
+      const h = Math.round(sec.offsetTop + Math.min(300, Math.max(210, sec.offsetHeight * 0.56))), m = (w - sec.offsetWidth) / 2, big = m > 130;
+      Wide.draw(sky, F, h, { base: 30, k: 1.45, open: [m - 8, sec.offsetTop - 6, w - m + 8, h], sunx: big ? 1 - m * 0.48 / w : 1 - 8 / w, suny: big ? 0.3 : 10 / h, balloon: big, bx: m * 0.55 / w, by: 0.36, homes: big });
+      if (strip.clientWidth) Wide.draw(strip, F, strip.parentNode.clientHeight - 16, { base: 14, k: 0.72, sunx: 0.76, suny: 0.32, balloon: false, homes: false, seed: 7 });
+    };
+    // Play starts the game at once, as the Game page's own button does.
+    onTap(box.querySelector(".whg"), (e) => { if (box.querySelector(".whg").dataset.go && Quiz.play) { if (e && e.preventDefault) e.preventDefault(); Quiz.play("play"); } else location.hash = "#/quiz"; });
+    let was = "", soon = 0;
+    const fresh = () => { soon = 0; if (!box.isConnected) return; const s = box.clientWidth + "x" + box.clientHeight; if (s === was) return; was = s; sec._fit(); land(); if (row) names(); };
+    const RO = "ResizeObserver" in window ? new ResizeObserver(() => { soon ||= requestAnimationFrame(fresh); }) : null;
+    if (RO) { RO.observe(box); offs.push(() => RO.disconnect()); }
+    // The earlier days.
+    let shown = 1;
+    const names = () => { for (const b of row.querySelectorAll("b")) fitText(b, { min: 10 }); };
+    if (row) {
+      const more = (n) => {
+        const from = shown; shown = Math.min(days.length, shown + n);
+        row.insertAdjacentHTML("beforeend", days.slice(from, shown).map(pastCard).join(""));
+        requestAnimationFrame(names);
+      };
+      more(PAST);
+      if (Motion.back && rowAt) { while (shown < days.length && row.scrollWidth < rowAt + row.clientWidth * 2) more(PAST); row.scrollLeft = rowAt; } else rowAt = 0;
+      const step = () => { const [x, y] = row.children; return y ? y.offsetLeft - x.offsetLeft : row.clientWidth; };
+      const fit = () => Math.max(1, Math.floor(row.clientWidth / step()));
+      const ends = () => { const l = row.scrollLeft; row.parentNode.classList.toggle("at0", l < 4); row.parentNode.classList.toggle("at1", shown >= days.length && l > row.scrollWidth - row.clientWidth - 4); };
+      let aim = null, rest = 0;   // (the card a click or the wheel is on its way to)
+      const go = (n) => {
+        const at = aim ?? Math.round(row.scrollLeft / step()); aim = Math.max(0, Math.min(days.length - 1 - fit(), at + n));
+        while (shown < days.length && shown - 1 < aim + fit() * 2) more(PAST);
+        row.scrollTo({ left: aim * step(), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      };
+      row.addEventListener("scroll", () => {
+        rowAt = row.scrollLeft; ends(); clearTimeout(rest); rest = setTimeout(() => { aim = null; }, 180);
+        if (shown < days.length && row.scrollLeft + row.clientWidth * 2.5 > row.scrollWidth) more(PAST);
+      }, { passive: true });
+      for (const b of box.querySelectorAll(".whar")) b.addEventListener("click", () => go(+b.dataset.go * fit()));
+      // The wheel over the row turns its days (the page itself has nothing to scroll).
+      let turn = 0;
+      row.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || document.documentElement.scrollHeight > innerHeight + 1) return;
+        e.preventDefault(); turn += e.deltaMode ? e.deltaY * 33 : e.deltaY;
+        if (Math.abs(turn) >= 60) { go(Math.sign(turn) * Math.max(1, Math.round(Math.abs(turn) / 100))); turn = 0; }
+      }, { passive: false });
+      requestAnimationFrame(ends);
+    }
+    fresh();
+    // A laptop's window stays open for hours: with a new hour or a new day the page draws itself again (never under
+    // a card or a sheet that is open over it).
+    const h0 = F.h, tick = setInterval(() => {
+      if (document.hidden || dayNo() === today && Sky.hour().h === h0) return;
+      const r = pic.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (top && pic.contains(top)) dispatchEvent(new HashChangeEvent("hashchange"));
+    }, 60000);
+    offs.push(() => clearInterval(tick));
+  }
+
   function wire(sec, entry, href, offs) {
     const word = entry.word;
     // Long words shrink until they fit on one line.
@@ -296,10 +412,11 @@ const Painted = (() => {
     // tight, just until it fits (it was cut off at the edge before; 13 Dec 2026).
     const fitWord = () => {
       if (!w.isConnected || !w.clientWidth) return;
-      let s = 50;
+      const big = +sec.dataset.big || 50;   // (on a laptop and an iPad the word starts bigger)
+      let s = big;
       w.style.fontSize = w.style.lineHeight = w.style.letterSpacing = "";
       while (w.scrollWidth > w.clientWidth && s > 28) {
-        s -= 2; w.style.fontSize = `calc(var(--u) * ${s})`; w.style.lineHeight = `calc(var(--u) * ${Math.min(56, Math.round(s * 1.24))})`;   // (never taller than the row's 56)
+        s -= 2; w.style.fontSize = `calc(var(--u) * ${s})`; w.style.lineHeight = `calc(var(--u) * ${Math.min(big * 1.12, Math.round(s * 1.24))})`;   // (never taller than the row's 56)
       }
       while (w.scrollWidth > w.clientWidth && s > 8) {
         s -= 0.5; w.style.fontSize = `calc(var(--u) * ${s})`; w.style.letterSpacing = `calc(var(--u) * ${(-1.7 * s / 28).toFixed(2)})`;
@@ -319,6 +436,7 @@ const Painted = (() => {
     const fitPrev = () => {
       if (!prev || !sec.isConnected || !sec.parentElement) return;
       prev.classList.remove("cut"); prev.style.webkitLineClamp = "";
+      if (sec.classList.contains("whd")) return;   // (a wide page's card grows with its words)
       sec.classList.remove("snug", "snug2");
       const over = () => sec.offsetHeight - sec.parentElement.clientHeight;
       if (over() <= 0.5) return;
@@ -331,6 +449,7 @@ const Painted = (() => {
       prev.style.webkitLineClamp = String(Math.max(3, n - Math.ceil(o / lh))); prev.classList.add("cut");
     };
     const fitAll = () => { fitWord(); fitText(storyTx, { min: 12, wrap: true }); fitPrev(); };
+    sec._fit = () => { fitAll(); if (sec._say) sec._say(); };   // (again when a wide window changes its size)
     requestAnimationFrame(fitAll);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitAll));
     const heart = sec.querySelector(".heart");
@@ -362,6 +481,7 @@ const Painted = (() => {
         if (b.offsetWidth > room) b.style.whiteSpace = "";
         fitPrev();   // (a say-it line on two lines makes the row taller)
       };
+      sec._say = fitSay;
       requestAnimationFrame(fitSay);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSay));
       onTap(b, () => { sayOwner = b; Word.speak(word, pron); });
@@ -386,5 +506,5 @@ const Painted = (() => {
       offs.push(() => S.listeners.delete(talk));
     }).catch(() => {});
   }
-  return { load, pic, dayOf, home, dock, loved, todayId: () => dayId(0) };
+  return { load, pic, dayOf, home, dock, counts, loved, todayId: () => dayId(0) };
 })();

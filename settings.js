@@ -141,10 +141,10 @@ const Settings = (() => {
       "--glass-shadow": dark ? ".45" : ".16", "--tray-ink": dark ? "#fff" : "#26282E", "--saved": dark ? "#FFCB6B" : "#C7881A",
       // The name in the logo's own four colours (teal, blue, violet, pink), held still.
       "--wm": dark ? "linear-gradient(100deg, #5FD6C4, #6A97F2, #AD84F4, #F07AA6)" : "linear-gradient(100deg, #1C968C, #2B62D6, #7448D4, #D0457E)",
-      "--read-font": r.font.family, "--read-size": `${r.size}px`, "--read-lh": (r.font.lh * r.line).toFixed(4), "--read-para": `${(r.size * r.para).toFixed(2)}px`,
+      "--read-font": r.font.family, "--read-size": `calc(${r.size}px * var(--wz, 1))`, "--read-lh": `calc(${(r.font.lh * r.line).toFixed(4)} * var(--wlh, 1))`, "--read-para": `calc(${(r.size * r.para).toFixed(2)}px * var(--wz, 1))`,   // (--wz, --wlh: a bigger screen sits further away, wide.css; none on a phone)
       "--read-word": `${r.word}px`, "--read-letter": `${r.letter}em`, "--read-margin": `${r.margin}px`,
       // A section card's title: one size step below the text (FontChoice steps).
-      "--read-title": `${r.font.sizeSteps[Math.max(0, nearestIndex(r.size, r.font.sizeSteps) - 1)]}px`,
+      "--read-title": `calc(${r.font.sizeSteps[Math.max(0, nearestIndex(r.size, r.font.sizeSteps) - 1)]}px * var(--wz, 1))`,
     };
     for (const [k, v] of Object.entries(vars)) root.setProperty(k, v);
     wasDark = dark;
@@ -236,10 +236,17 @@ const Settings = (() => {
   // top, so a smaller shift is a bigger sky), its title under the hill, white cards below
   // (frosted at night). acc: the page's own [day, night] colour, else the hour's accent.
   const hexRgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(",");
+  // On a bigger screen (wide.js, 24 Dec 2026) these pages share one height of sky, so nothing jumps from one to the
+  // next, and each has its own stretch of the long landscape. (Your first week, Your progress and Your words set their own.)
+  const wide = () => typeof Wide !== "undefined" && Wide.on;
+  const WSKY = { pwset: { seed: 41 }, pwfont: { seed: 977, bx: 0.6 }, pwlay: { seed: 3301, bx: 0.52, sunx: 0.78 }, pwabout: { seed: 512, bx: 0.66 }, pwpriv: { seed: 7177, bx: 0.56 }, pwsay: { seed: 233, bx: 0.62 },
+    pwnfv: { seed: 88, hill: () => Math.round(innerHeight * 0.46), k: 1.6 }, pwlook: { seed: 1409, hill: () => Math.round(innerHeight * 0.62), k: 1.9 } };
   function painted(view, shift, cls, acc) {
     if (typeof Sky === "undefined") return null;
-    const fresh = !view.classList.contains("pwp");
+    const fresh = !view.classList.contains("pwp"), w = wide() && WSKY[cls];
+    if (w) { const o = view._wide = { ...w, ...(view._wide || {}) }; o.hill = typeof o.hill === "function" ? o.hill() : o.hill || Wide.hill; }
     const r = Sky.paint(view, shift, "pwx");
+    if (w) view.style.setProperty("--hill", view._wide.hill + "px");
     if (cls) view.classList.add(cls);
     if (!fresh) return r;
     const P = r.P, lt = !P.dark, ink = lt ? P.fg : "#FFFFFF";
@@ -269,10 +276,15 @@ const Settings = (() => {
   }
 
   // A bottom sheet (ModalBottomSheet): the grab bar, rises from below over a 32% scrim.
+  // On a bigger screen the same sheet is a card in the middle (wide-set.css): it fades and lifts in, and a round
+  // close button, Esc or a click outside puts it away (24 Dec 2026).
+  const XMARK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+  const CARD_IN = [{ opacity: 0, transform: "translateY(28px) scale(.965)" }, { opacity: 1, transform: "none" }], CARD_OUT = { opacity: 0, transform: "translateY(18px) scale(.975)" };
   function sheet(html, { onClose } = {}) {
-    const o = document.createElement("div");
+    const o = document.createElement("div"), big = wide();
     o.className = "sheetover";
     o.innerHTML = `<div class="sheet tall"><i class="grab"></i>${html}</div>`;
+    if (big) o.firstChild.insertAdjacentHTML("beforeend", `<button class="shx" type="button" aria-label="Close">${XMARK}</button>`);
     skin(o);
     document.body.appendChild(o);
     const sh = o.querySelector(".sheet");
@@ -280,12 +292,14 @@ const Settings = (() => {
     const fadeIn = o.animate([{ background: "rgba(0,0,0,0)" }, { background: "rgba(0,0,0,.32)" }], { duration: 250 });
     const dim = (k) => { if (fadeIn.playState === "running") fadeIn.cancel(); o.style.background = `rgba(0,0,0,${(0.32 * k).toFixed(3)})`; };
     o.style.background = "rgba(0,0,0,.32)";
-    sh.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 350, easing: "cubic-bezier(.2,0,0,1)" });
+    if (big) sh.animate(CARD_IN, { duration: 320, easing: "cubic-bezier(.2,.9,.25,1)" });
+    else sh.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 350, easing: "cubic-bezier(.2,0,0,1)" });
     let closing = false;
     const close = (then) => {
       if (closing) return; closing = true;
       o.style.pointerEvents = "none";     // (a touch while it slides away goes to the page)
-      sh.animate([{ transform: getComputedStyle(sh).transform === "none" ? "translateY(0)" : getComputedStyle(sh).transform }, { transform: "translateY(100%)" }], { duration: 250, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      if (big) sh.animate([{ opacity: 1, transform: getComputedStyle(sh).transform }, CARD_OUT], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+      else sh.animate([{ transform: getComputedStyle(sh).transform === "none" ? "translateY(0)" : getComputedStyle(sh).transform }, { transform: "translateY(100%)" }], { duration: 250, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
       o.animate([{ background: getComputedStyle(o).backgroundColor }, { background: "rgba(0,0,0,0)" }], { duration: 250, fill: "forwards" }).onfinish = () => { o.remove(); onClose && onClose(); then && then(); };
     };
     o.addEventListener("click", (e) => { if (e.target === o) close(); });
@@ -294,6 +308,18 @@ const Settings = (() => {
     addEventListener("hashchange", onHash);
     // Swipe the sheet down to close it.
     swipeClose(sh, close, { dim });
+    if (big) {
+      const was = document.activeElement;
+      sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.tabIndex = -1; sh.focus({ preventScroll: true });
+      o.querySelector(".shx").onclick = () => close();
+      const onKey = (e) => {
+        if (!o.isConnected) { removeEventListener("keydown", onKey, true); return; }
+        if (e.key !== "Escape") return;
+        e.preventDefault(); e.stopPropagation(); removeEventListener("keydown", onKey, true);
+        close(() => was && was.isConnected && was.focus && was.focus({ preventScroll: true }));
+      };
+      addEventListener("keydown", onKey, true);
+    }
     return { el: o, sheet: sh, close };
   }
 
@@ -416,6 +442,7 @@ const Settings = (() => {
     };
     sh.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "touch" || (e.pointerType === "pen" && "ontouchstart" in window) || e.button !== 0) return;
+      if (wide() && e.pointerType === "mouse") return;     // (a bigger screen: the mouse selects words in the card; it closes with its button, Esc or a click outside)
       g = begin(e.clientX, e.clientY, e.target, stamp(e));
       if (g) { addEventListener("pointermove", pmove); addEventListener("pointerup", pup); addEventListener("pointercancel", pup); }
     });
@@ -534,7 +561,61 @@ const Settings = (() => {
         ${w.entry.preview ? `<span class="spv-tx">${esc(w.entry.preview)}</span>` : ""}
         <span class="spv-ch">${chips.map((c) => `<span>${esc(c)}</span>`).join("")}</span></span></a>`;
   }
+  /* A bigger screen (24 Dec 2026): Settings, Font and Layout share one large preview that stays in view: today's word as
+     its page will look, the hour's landscape on top, its painting whole, its meaning in the reader's own typeface, size,
+     spacing and margins. All of it follows the CSS variables, so a slider shows at once; the chips name the choices. */
+  const wpvChips = (view) => {
+    const c = view.querySelector(".wpv-ch"), r = reading(); if (!c) return;
+    c.innerHTML = [r.font.name, `${STEP_NAMES[nearestIndex(r.size, r.font.sizeSteps)]} text`, SKYNAME[skyMode()]].map((x) => `<span>${esc(x)}</span>`).join("");
+  };
+  function widePreview(view, paras) {
+    const box = view.querySelector(".wpv");
+    if (!box || typeof Sky === "undefined" || typeof wordOfTheDay === "undefined") return;
+    const P = Sky.full(), surf = P.dark ? Sky.mixc(P.gs[1], "#FFFFFF", 0.08) : "#FFFFFF";
+    box.style.setProperty("--spvbg", surf);
+    let shown = "";
+    const fill = () => {
+      let w; try { w = wordOfTheDay(); } catch { return; }
+      if (!w || !w.entry) return;
+      const e = w.entry, p = typeof Painted !== "undefined" && Painted.pic(e.word), key = `${e.id}|${p ? p[0] : ""}`;
+      if (key === shown) return;
+      shown = key;
+      if (box.tagName === "A") box.href = `#/word/${e.id}?c=${w.seed}&w=1`;
+      box.innerHTML = `<div class="wpv-sky" aria-hidden="true"></div><div class="wpv-in"><div class="wpv-w"><b>${esc(e.word)}</b><i>${esc(pos(e.type))}</i></div>
+        <div class="dprose wpv-tx">${p ? `<img class="wpv-pic" src="data/pics/${p[0]}.webp" alt="" width="400" height="300">` : ""}<div class="wpv-d"><p>${esc(e.preview || "")}</p></div></div><div class="wpv-ch"></div></div>`;
+      Wide.draw(box.firstChild, P, 104, { ground: surf, base: 16, k: 0.78, seed: 19, sunx: 0.86, suny: 0.42, bx: 0.66, by: 0.4 });
+      wpvChips(view);
+      const b = box.querySelector(".wpv-w b"), fit = () => fitText(b, { min: 16, wrap: true });
+      const tx = box.querySelector(".wpv-tx"), ro = new ResizeObserver(() => tx.parentNode.classList.toggle("cut", tx.scrollHeight > tx.clientHeight + 4));
+      ro.observe(tx); ro.observe(tx.querySelector(".wpv-d"));
+      fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      // the word's own first paragraphs, bold words and italics included
+      definition(e.id).then((d) => {
+        const to = box.querySelector(".wpv-d"); if (!d || !d[0] || !to || shown !== key) return;
+        const ps = [...new DOMParser().parseFromString(`<div>${d[0]}</div>`, "text/html").body.firstChild.children].filter((x) => x.tagName === "P").slice(0, paras);
+        if (ps.length) to.innerHTML = ps.map((x) => x.outerHTML).join("");
+      }).catch(() => {});
+    };
+    fill();
+    if (typeof Painted !== "undefined") Painted.load().then(() => box.isConnected && fill()).catch(() => {});
+  }
+  // Settings on a bigger screen: the two rows at the left, each showing what it holds now, the preview at the right.
+  function settingsWide(view) {
+    const f = font(), r = reading();
+    view.innerHTML = subBar("Settings") + `<div class="wset"><section class="wa"><div class="slabel">Look and feel</div><div class="sgroup">
+      ${tileHtml({ title: "Font", subtitle: "Typeface, text size, and spacing", seed: 2, act: "font", icon: `<span class="fmark" style="font-family:${f.family}">Aa</span>` })}
+      ${tileHtml({ title: "Layout", subtitle: "Sky and reading margins", seed: 4, act: "layout", icon: `<span class="ico" style="width:22px;height:22px">${ICONS.ic_palette}</span>` })}</div></section>
+      <section class="wb"><div class="slabel">Your word page</div><a class="wpv" data-press="0.99" href="#/"></a></section></div>`;
+    painted(view, 104, "pwset");
+    view.querySelector('[data-act="font"]').insertAdjacentHTML("beforeend", `<span class="wpk wpk-f"><b style="font-family:${f.family}">${esc(f.name)}</b><small>${STEP_NAMES[nearestIndex(r.size, f.sizeSteps)]} text</small></span>`);
+    view.querySelector('[data-act="layout"]').insertAdjacentHTML("beforeend", `<span class="wpk wpk-s">${SKIES.map(([k, n]) => `<i class="${skyPick() === k ? "on" : ""}">${skyPic(k)}<small>${n}</small></i>`).join("")}</span>`);
+    widePreview(view, 2);
+    entrance(view.querySelector(".wb"), 160);
+    wireBack(view);
+    wireTiles(view, (a) => go(`#/settings/${a}`));
+  }
   function settingsPage(view) {
+    if (wide()) return settingsWide(view);
     view.innerHTML = subBar("Settings") + `<div class="sgroup" style="margin-top:12px">
       ${tileHtml({ title: "Font", subtitle: "Typeface, text size, and spacing", seed: 2, act: "font", icon: `<span class="fmark" style="font-family:${font().family}">Aa</span>` })}
       ${tileHtml({ title: "Layout", subtitle: "Sky and reading margins", seed: 4, act: "layout", icon: `<span class="ico" style="width:22px;height:22px">${ICONS.ic_palette}</span>` })}</div>${previewCard(view)}<div style="height:36px"></div>`;
@@ -561,28 +642,38 @@ const Settings = (() => {
 
   // ---- Font (FontSettingsScreen) ---------------------------------------------------
   const SAMPLE = "<p>The <strong>quick</strong> brown fox jumps over the <em>lazy</em> dog, showing bold and italics.</p><p>A second paragraph shows the paragraph gap at your chosen setting.</p>";
+  // A bigger screen (24 Dec 2026): every typeface in view, each in its own letters, with the size and spacing under them;
+  // the preview stays beside them (on an upright iPad, between the size and the spacing, as on the phone).
+  const faceBtn = (f) => `<button class="wface" data-f="${f.id}" style="font-family:${f.family}"><span>${esc(f.name)}</span><i>${CHECK}</i></button>`;
+  const fontWide = () => `<div class="wset wfont"><section class="wa">${sectionLabel("Typeface")}<div class="pwc wfaces"><div><small>Serif</small>${FONTS.filter((f) => f.serif).map(faceBtn).join("")}</div><div><small>Sans serif</small>${FONTS.filter((f) => !f.serif).map(faceBtn).join("")}</div></div>
+      ${sectionLabel("Text size")}<div class="pwc"><div data-s="size"></div></div></section>
+      <section class="wb">${sectionLabel("Preview")}<div class="wpv"></div></section>
+      <section class="wc">${sectionLabel("Spacing")}<div class="pwc"><div data-s="line"></div><i class="pwhr"></i><div data-s="para"></div><i class="pwhr"></i><div data-s="word"></div><i class="pwhr"></i><div data-s="letter"></div></div>
+      <div class="rwrap"><button class="restore" data-press="0.95"><span class="rico">${REFRESH}</span><span class="rlab"><span>Restore default font settings</span></span></button></div></section></div>`;
   function fontPage(view) {
+    const big = wide();
     // Painted world (13 Dec 2026): each part on its own white card under the sky, in Font's coral.
-    view.innerHTML = subBar("Font") + `<div class="spage">
+    view.innerHTML = subBar("Font") + (big ? fontWide() : `<div class="spage">
       ${sectionLabel("Typeface")}<button class="tfpick pwc"><span class="tfdisc"><span>Aa</span></span><span class="tfmid"><b></b><small></small></span><span class="tfdrop">${DROP}</span></button>
       ${sectionLabel("Text size")}<div class="pwc"><div data-s="size"></div></div>
       ${sectionLabel("Preview")}<div class="fprev pwc"><div class="dprose">${SAMPLE}</div></div>
       ${sectionLabel("Spacing")}<div class="pwc"><div data-s="line"></div><i class="pwhr"></i><div data-s="para"></div><i class="pwhr"></i>
       <div data-s="word"></div><i class="pwhr"></i><div data-s="letter"></div></div><div style="height:26px"></div>
       <div class="rwrap"><button class="restore" data-press="0.95"><span class="rico">${REFRESH}</span><span class="rlab"><span>Restore default font settings</span></span></button></div>
-      <div style="height:40px"></div></div>`;
+      <div style="height:40px"></div></div>`);
     painted(view, 150, "pwfont", ["#E8644E", "#FF9C86"]);
     wireBack(view);
     const pickBtn = view.querySelector(".tfpick");
     const paintPick = () => {
       const f = font();
+      if (big) { view.querySelectorAll(".wface").forEach((b) => { const on = b.dataset.f === f.id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); wpvChips(view); return; }
       pickBtn.querySelector(".tfdisc span").style.fontFamily = f.family;
       const b = pickBtn.querySelector("b"); b.textContent = f.name; b.style.fontFamily = f.family;
       pickBtn.querySelector("small").textContent = f.serif ? "Serif" : "Sans serif";
     };
     paintPick();
     const sliders = {};
-    const perFontSet = (k, v) => { (s.perFont[font().id] ??= {})[k] = v; save(); apply(); };
+    const perFontSet = (k, v) => { (s.perFont[font().id] ??= {})[k] = v; save(); apply(); if (big) wpvChips(view); };
     const mk = (k, title, kind, steps, value, set) => (sliders[k] = slider(view.querySelector(`[data-s="${k}"]`), { title, kind, steps, value, onChange: set }));
     const build = () => {
       const f = font(), r = reading();
@@ -594,8 +685,14 @@ const Settings = (() => {
     };
     build();
     // The preview card speaks with the page's own text (margins aside).
-    view.querySelector(".fprev .dprose").style.padding = "0";
-    pickBtn.onclick = () => typefaceSheet(() => { paintPick(); build(); });
+    if (big) {
+      widePreview(view, 3);
+      view.querySelectorAll(".wa, .wb, .wc").forEach((x, i) => entrance(x, 40 + i * 60));
+      view.querySelectorAll(".wface").forEach((b) => (b.onclick = () => { if (b.dataset.f === s.font) return; s.font = b.dataset.f; s.fontPick = true; save(); apply(); vibrate(); paintPick(); build(); }));
+    } else {
+      view.querySelector(".fprev .dprose").style.padding = "0";
+      pickBtn.onclick = () => typefaceSheet(() => { paintPick(); build(); });
+    }
     // Restore: a light tick, the arrow spins back a full turn (650 ms) while the
     // sliders glide home; the label turns to "Restored" with a check, then back.
     const rb = view.querySelector(".restore");
@@ -605,6 +702,7 @@ const Settings = (() => {
       s.perFont[font().id] = {}; s.word = 0; s.letter = 0; save(); apply();
       const r = reading();
       sliders.size.set(r.size); sliders.line.set(r.line); sliders.para.set(r.para); sliders.word.set(0); sliders.letter.set(0);
+      if (big) wpvChips(view);
       if (busy) return; busy = true;
       const ic = rb.querySelector(".rico svg");
       ic.animate([{ transform: "scaleX(-1) rotate(0deg)" }, { transform: "scaleX(-1) rotate(-360deg)" }], { duration: 650, easing: "cubic-bezier(.4,0,.2,1)" });
@@ -638,21 +736,30 @@ const Settings = (() => {
   // in Layout's blue.
   const SKYH = { M: 8, D: 13, S: 18, N: 22 };
   const SKYVB = { M: "60 150 180 190", D: "200 130 180 190", S: "130 150 180 190", N: "60 110 200 220" };
+  // (a bigger screen's Settings row shows the skies too)
+  const skyPic = (k) => { const m = (h, vb) => `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Sky.scene(Sky.full(h))}</svg>`;
+    return k === "auto" ? `<span class="skfour">${["M", "D", "S", "N"].map((x) => `<i>${m(SKYH[x], "120 150 140 190")}</i>`).join("")}</span>` : m(SKYH[k], SKYVB[k]); };
   function layoutPage(view) {
+    const big = wide();
     const mini = (h, vb) => typeof Sky === "undefined" ? "" : `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Sky.scene(Sky.full(h))}</svg>`;
     const pic = (k) => k === "auto" ? `<span class="skfour">${["M", "D", "S", "N"].map((x) => `<i>${mini(SKYH[x], "120 150 140 190")}</i>`).join("")}</span>` : mini(SKYH[k], SKYVB[k]);
     const card = ([k, name, about]) => `<button class="skc${k === "auto" ? " wide" : ""}${skyPick() === k ? " on" : ""}" data-k="${k}" aria-label="${about}" aria-pressed="${skyPick() === k}">
       <span class="skp">${pic(k)}<i class="skck">${CHECK}</i></span><span class="skn">${name}</span></button>`;
     const C = Object.fromEntries(SKIES.map((x) => [x[0], card(x)]));
-    const why = () => (nightNow() ? "Showing now, because your iPhone is in Dark Mode" : "Follows Dark Mode in your iPhone settings");
-    view.innerHTML = subBar("Layout") + `<div class="spage">
+    const why = () => (big ? (nightNow() ? "Showing now, because this device is in Dark Mode" : "Follows Dark Mode on this device") : nightNow() ? "Showing now, because your iPhone is in Dark Mode" : "Follows Dark Mode in your iPhone settings");
+    // (a bigger screen, 24 Dec 2026: the choices at the left, the preview in view beside them)
+    view.innerHTML = subBar("Layout") + (big ? `<div class="wset wlay"><section class="wa">${sectionLabel("Sky")}<div class="pwc skbox"><div class="skgrid">${C.auto}${C.M}</div><div class="skgrid">${C.D}${C.S}${C.N}</div>
+        <button class="sknight" role="switch" aria-checked="${!!s.night}"><span class="skx"><b>Night sky when this device is dark</b><small>${why()}</small></span><span class="sktrack"><i></i></span></button></div>
+      ${sectionLabel("Margins")}<div class="pwc"><div data-s="margin"></div></div></section>
+      <section class="wb">${sectionLabel("Preview")}<div class="wpv"></div></section></div>` : `<div class="spage">
       ${sectionLabel("Sky")}<div class="pwc skbox"><div class="skgrid">${C.auto}${C.M}</div><div class="skgrid">${C.D}${C.S}${C.N}</div>
         <button class="sknight" role="switch" aria-checked="${!!s.night}"><span class="skx"><b>Night sky when my iPhone is dark</b><small>${why()}</small></span><span class="sktrack"><i></i></span></button></div>
       ${sectionLabel("Margins")}<div class="pwc"><div data-s="margin"></div></div>
       ${sectionLabel("Preview")}<div class="mprev pwc"><p style="font-family:${font().family}">This is how a definition sits inside its margins. Narrower margins fit more text per line; wider margins read like a book.</p></div>
-      <div style="height:40px"></div></div>`;
+      <div style="height:40px"></div></div>`);
     painted(view, 150, "pwlay", ["#2E7FE0", "#8CCBFF"]);
     wireBack(view);
+    if (big) widePreview(view, 3);
     // A new sky: the page (and the app's own colours) drawn again in it, where you were.
     const redraw = () => {
       const y = scrollY;
@@ -672,7 +779,7 @@ const Settings = (() => {
       wasNight = nightNow();
       if (wasNight !== before) setTimeout(() => view.isConnected && redraw(), 280);   // the knob slides over, then the sky changes
     };
-    const prev = view.querySelector(".mprev p");
+    const prev = big ? { style: {} } : view.querySelector(".mprev p");   // (a bigger screen's preview follows --read-margin itself)
     prev.style.padding = `0 ${s.margin}px`;
     const margin = slider(view.querySelector('[data-s="margin"]'), { title: "Reading margins", kind: "margin", steps: MARGIN, value: s.margin,
       onChange: (v) => { s.margin = v; save(); apply(); prev.style.padding = `0 ${v}px`; } });

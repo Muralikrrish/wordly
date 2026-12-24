@@ -147,8 +147,10 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
   // The page's band: the scene so its hill sits `hill` px below the top of the content (EDGE px lower than
   // before, as the page is), scaled to the screen's width exactly like the mock-up; the sky runs up behind the clock.
   // The app's width: on a computer the phone-shaped column (nav.css, "On a computer"), else the screen up to 640.
-  function appW() { const a = document.getElementById("app"); return (matchMedia("(hover: hover) and (pointer: fine)").matches && a && a.clientWidth) || Math.min(innerWidth, 640); }
+  function appW() { if (typeof Wide !== "undefined" && Wide.on) return Wide.pageW(); const a = document.getElementById("app"); return (matchMedia("(hover: hover) and (pointer: fine)").matches && a && a.clientWidth) || Math.min(innerWidth, 640); }
   function band(view, hill) {
+    // (a bigger screen: one long landscape across the page, its hill at the same height; view._wide: the page's own touches, wide.js pano)
+    if (typeof Wide !== "undefined" && Wide.on) { const o = view._wide || {}; view._pwFade = null; Wide.band(view.querySelector(".pw-band"), view._pwP || full(), topPx(), o); return; }
     const top = topPx(), s = appW() / 384, H = top + EDGE + hill + 18, y0 = 330 - (top + EDGE + hill) / s;
     const el = view.querySelector(".pw-band"), P = view._pwP || full();
     el.style.height = H + "px";
@@ -171,6 +173,7 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
   // Draw `draw(P)` in el so the scene's line `line` lands y px from el's top, scaled to width w.
   // (These skies sit at the top of the screen: the sky runs up behind the clock and the shapes melt in just under its strip.)
   function fillAt(el, P, y, w, draw = scene, line = 330) {
+    if (typeof Wide !== "undefined" && Wide.on && w > 500) { Wide.draw(el, P, y + 14, { base: 14, balloon: false, homes: false }); return; }
     const s = w / 384, H = y + 14, y0 = line - y / s, top = topPx();
     el.style.height = H + "px";
     room = roomFor(el, s, y0, H, top);
@@ -219,7 +222,7 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
     const pg = (dark ? opt.dark : opt.light) || P.g;   // a page may keep its own ground (Review: cream by day, plum at night)
     view.dataset.top = pg;   // the page's color: Safari's bar, and the strip under the clock once the page scrolls
     for (const [n, v] of [["--pg", pg], ["--pg1", P.gs[1]], ["--pg2", P.gs[2]], ["--pacc", P.acc], ["--pfg", P.fg], ["--pfg-rgb", rgb(P.fg)], ["--psb", P.sb], ["--psf", P.sf], ["--pob", P.ob], ["--pof", P.of]]) view.style.setProperty(n, v);
-    view.style.setProperty("--hill", hill + "px");
+    view.style.setProperty("--hill", (typeof Wide !== "undefined" && Wide.on ? (view._wide || {}).hill || Wide.hill : hill) + "px");
     // the bottom bar as on Home: liquid glass
     const G = glass(dark, P.fg, P.acc); for (const n in G) view.style.setProperty(n, G[n]);
     if (opt.band !== false) { view.insertAdjacentHTML("afterbegin", `<div class="pw-band" aria-hidden="true"></div>`); band(view, hill); }
@@ -242,5 +245,5 @@ const scene=P=>{const n=skyG(P,320)+sun(P,P.sx,P.sy)+cloud(52,178,.62,P.co,P.cl)
           "--gside": "rgba(255,255,255,.35)", "--grim": "rgba(255,255,255,.55)", "--pdocksh": rgba(ink, 0.16), "--gsh2": rgba(ink, 0.10),
           "--gon": "rgba(255,255,255,.72)", "--gacc": acc, "--pdockink": ink };
   }
-  return { T, now, pal, full, deep, glass, scene, game, art, lantern, svg, mixP, paint, fillAt, edged, EDGE, topPx, hour, head, ICON, rgba, mixc, lum, con, appW };
+  return { mt, pine, house, balloon, cloud, sun, C, T, now, pal, full, deep, glass, scene, game, art, lantern, svg, mixP, paint, fillAt, edged, EDGE, topPx, hour, head, ICON, rgba, mixc, lum, con, appW };
 })();

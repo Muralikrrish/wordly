@@ -1,0 +1,273 @@
+/* Wordly on bigger screens (wide.css has the frame): the Game, Review, Your words, Your progress and Your first week.
+   (owner, 24 Dec 2026; Design 1.) Everything keeps within --wmax and the page's side margins (--wgut); the hour's
+   landscape runs the whole width behind it. Under html.wd both sizes, html.wdesk a laptop or wider, html.wtab an
+   upright iPad. */
+
+/* these pages colour the window right to its foot, so #app needs no strip of its own under them (a short page would scroll for nothing) */
+html.wd #app:has(> .view:is(.pwg, .pwr, .pwwords, .pwprog, .pwplan)) { box-sizing: border-box; padding-bottom: 0; }
+
+/* ---- the Game's own page: today's game large on the left, the rest beside it ---- */
+html.wd .view.pwp.pwg { background: linear-gradient(var(--xpg0), var(--xpg1) 46%, var(--xpg2)); min-height: 100dvh; box-sizing: border-box; }
+html.wd .xgh { display: grid; gap: 18px; padding: 0 var(--wgut) 30px; }
+html.wd .xgh > * { margin: 0; min-width: 0; }
+html.wd .xgh .xhead { grid-area: head; padding: calc(var(--top) + 24px) 2px 4px; }
+html.wd .xgh .xhead h1 { font-size: calc(38px * var(--wz)); line-height: 1.16; letter-spacing: -1px; }
+html.wd .xgh .xdate { font-size: calc(14.5px * var(--wz)); padding: 9px 17px; border-radius: 20px; }
+html.wd .xgh .xpost { grid-area: post; display: flex; flex-direction: column; border-radius: 32px; }
+html.wd .xgh .xsky { flex: 1; height: auto; min-height: 210px; }
+html.wd .xgh .xk2 { left: 24px; top: 22px; font-size: calc(12px * var(--wz)); padding: 8px 14px; border-radius: 17px; }
+html.wd .xgh .xbody { padding: 8px 32px 30px; }
+html.wd .xgh .xbig { font-size: calc(31px * var(--wz)); line-height: 1.18; letter-spacing: -.6px; }
+html.wd .xgh .xsub { font-size: calc(15px * var(--wz)); line-height: 1.42; } html.wd .xgh .xpost .xsub { font-size: calc(16px * var(--wz)); }
+html.wd .xgh .xbig2 { font-size: calc(20px * var(--wz)); line-height: 1.26; } html.wd .xgh .xs2 { font-size: calc(14px * var(--wz)); } html.wd .xgh .xsr { font-size: calc(16px * var(--wz)); } html.wd .xgh .xsr b { font-size: calc(21px * var(--wz)); }
+html.wd .xgh :is(.xk, .xtk, .qhow .hk) { font-size: calc(12.3px * var(--wz)); } html.wd .xgh .xk span { font-size: calc(13px * var(--wz)); } html.wd .xgh .xd b { font-size: calc(12.5px * var(--wz)); } html.wd .xgh .xsee { font-size: calc(15px * var(--wz)); } html.wd .xgh .xprac .xbtn2 { font-size: calc(15.5px * var(--wz)); }
+html.wd .xgh .xnext span, html.wd .xgh .xlink { font-size: calc(14.5px * var(--wz)); }
+html.wd .xgh .xtz { margin-top: 18px; padding: 16px 20px 18px; border-radius: 20px; }
+html.wd .xgh .xtc { font-size: calc(18.5px * var(--wz)); line-height: 1.44; max-width: var(--wread); }
+/* the first word's letters, still empty: an invitation to fill them */
+html.wd .xgh .xtb { display: flex; gap: 6px; margin-top: 14px; }
+html.wd .xgh .xtb i { flex: 0 1 34px; min-width: 6px; height: 40px; border-radius: 9px; background: var(--xsurf); box-shadow: inset 0 0 0 1.5px var(--xline); }
+html.wd .xgh .xtb s { flex: 0 1 14px; }
+html.wd .xgh .xplay { gap: 18px; margin-top: 22px; }
+html.wd .xgh .xpost .xbtn { flex: none; min-width: 224px; padding: 0 34px; height: 60px; border-radius: 30px; font-size: calc(17.5px * var(--wz)); }
+html.wd .xgh .xpost .xplay .xbtn2 { flex: none; padding: 0 28px; height: 60px; border-radius: 30px; }
+html.wd .xgh :is(.xbtn, .xbtn2) { white-space: nowrap; }
+html.wd .xgh .xplay > span { font-size: calc(14.5px * var(--wz)); }
+html.wd .xgh .xscore b { font-size: 60px; line-height: 62px; } html.wd .xgh .xscore .of { font-size: 21px; } html.wd .xgh .xscore .hl { font-size: 24px; }
+html.wd .xgh .xpost .xpips i { height: 10px; border-radius: 5px; }
+html.wd .xgh .xcard { display: flex; flex-direction: column; justify-content: center; padding: 20px 22px; border-radius: 26px; }
+html.wd .xgh .xstreakc { grid-area: streak; }
+html.wd .xgh .xstats { grid-area: stats; padding-bottom: 18px; }
+html.wd .xgh .xprac { grid-area: prac; }
+html.wd .xgh .xweek { gap: 4px; } html.wd .xgh .xd { width: auto; min-width: 34px; }
+html.wd .xgh .xtile b { font-size: calc(24px * var(--wz)); line-height: 1.26; } html.wd .xgh .xtile span { font-size: calc(13.5px * var(--wz)); }
+/* how it works: three small cards side by side, never one stretched across */
+html.wd .xgh .qhow { grid-area: how; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; padding: 8px 0 0; }
+html.wd .xgh .qhow .hk { grid-column: 1 / -1; padding-left: 4px; letter-spacing: 1.9px; }
+html.wd .xgh .qhow .hstep { margin: 0; padding: 18px 22px 18px 20px; border-radius: 24px; background: var(--xcardbg); }
+html.wd .xgh .qhow .hn { width: 30px; height: 30px; font-size: 15px; }
+html.wd .xgh .qhow .ht { padding-top: 4px; font-size: calc(14.7px * var(--wz)); line-height: 1.46; }
+html.wdesk .xgh { grid-template-columns: minmax(0, 1.62fr) minmax(316px, 1fr); grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "head head" "post streak" "post stats" "post prac" "how how"; }
+html.wdesk .xgh .xpost { min-height: clamp(520px, 64dvh, 720px); }
+html.wdesk .xgh .xfoot { display: none; }
+html.wtab .xgh { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "head head" "post post" "streak stats" "prac prac" "how how" "foot foot"; }
+html.wtab .xgh .xsky { flex: none; height: 236px; }
+html.wtab .xgh .xfoot { grid-area: foot; height: calc(var(--dockb) + var(--u, 1px) * 64 + 14px); }
+@media (min-width: 1960px) { html.wdesk .xgh { grid-template-columns: var(--wcard) minmax(0, 1fr); } html.wdesk .xgh .xtz { max-width: none; } }   /* (a very big desktop: the card stops growing) */
+@media (max-width: 1240px) { html.wdesk .xgh { gap: 14px; } html.wdesk .xgh .xbody { padding: 8px 24px 24px; } html.wdesk .xgh .xcard { padding: 18px; } }
+/* a laptop's low window: today's game, Play and the streak all in the first screen */
+@media (max-height: 800px) {
+  html.wdesk .xgh { gap: 14px; }
+  html.wdesk .xgh .xhead { padding-top: calc(var(--top) + 16px); padding-bottom: 0; } html.wdesk .xgh .xhead h1 { font-size: calc(33px * var(--wz)); }
+  html.wdesk .xgh .xpost { min-height: 0; } html.wdesk .xgh .xsky { min-height: 170px; }
+  html.wdesk .xgh .xbig { font-size: calc(27.5px * var(--wz)); } html.wdesk .xgh .xtc { font-size: calc(17px * var(--wz)); }
+  html.wdesk .xgh .xtz { margin-top: 14px; padding: 13px 18px 15px; } html.wdesk .xgh .xtb { margin-top: 10px; } html.wdesk .xgh .xtb i { height: 34px; flex-basis: 29px; }
+  html.wdesk .xgh .xplay { margin-top: 16px; } html.wdesk .xgh .xpost .xbtn, html.wdesk .xgh .xpost .xplay .xbtn2 { height: 54px; }
+  html.wdesk .xgh .xbody { padding-bottom: 24px; }
+  html.wdesk .xgh .xcard { padding: 14px 20px; } html.wdesk .xgh .xweek { margin-top: 10px; } html.wdesk .xgh .xprac .xplay { margin-top: 13px; }
+  html.wdesk .xgh .xsee { margin-top: 4px; padding-top: 10px; } html.wdesk .xgh .xbig2 { font-size: calc(18px * var(--wz)); } html.wdesk .xgh .xsub { font-size: calc(14.5px * var(--wz)); line-height: 1.38; }
+}
+@media (hover: hover) {
+  html.wd .xgh .xpost, html.wd .xgh .xcard { transition: box-shadow .22s; }
+  html.wd .xgh .xpost:hover { box-shadow: 0 20px 46px var(--xshadow), 0 0 0 2px var(--xacc35); }
+  html.wd .xgh :is(.xstats, .xprac):hover { box-shadow: 0 0 0 1.5px var(--xacc35); }
+  html.wd .xgh .xtile:hover { background: var(--xacc14); }
+  html.wd .xgh :is(.xbtn, .xbtn2) { transition: filter .15s, box-shadow .2s; } html.wd .xgh .xbtn:hover { filter: brightness(1.07); box-shadow: 0 12px 28px var(--xacc35); } html.wd .xgh .xbtn2:hover { box-shadow: inset 0 0 0 1.5px var(--xacc35); }
+  html.wd .xgh .xsee svg { transition: transform .2s; } html.wd .xgh .xstats:hover .xsee svg { transform: translateX(4px); }
+}
+
+/* ---- playing: the board in the middle, the hour's landscape from side to side ---- */
+html.wd .qplay { left: var(--wl); max-width: none; margin: 0; }
+html.wd .view.pwq .qplay { --kh: clamp(44px, 6vh, 60px); background: linear-gradient(var(--qg) 0 var(--qy, 300px), var(--qg1, var(--qg)) calc(var(--qy, 300px) + 45%), var(--qg2, var(--qg))); }
+html.wd .view.pwq .qtop { padding: calc(18px + var(--top)) var(--wgut) 0; }
+html.wd .view.pwq .qtop .icon-btn { width: 46px; height: 46px; } html.wd .view.pwq .qtop .icon-btn svg { width: 22px; height: 22px; }
+html.wd .view.pwq .qcount { font-size: calc(15px * var(--wz)); }
+html.wd .view.pwq .qpts { font-size: calc(15px * var(--wz)); padding: 9px 15px; border-radius: 22px; }
+html.wdesk .view.pwq .qtop { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+html.wdesk .view.pwq .qpts { justify-self: end; }
+html.wd .qwl { display: flex; align-items: center; gap: 15px; min-width: 0; }
+html.wd .qwh { min-width: 0; } html.wd .view.pwq .qwh .qk { margin: 0; padding: 0; font-size: 13px; color: var(--qfg); } html.wd .view.pwq .qwh .qtitle { margin: 0; padding: 0; font-size: calc(23px * var(--wz)); line-height: 1.2; letter-spacing: -.4px; white-space: nowrap; }
+html.wdesk .view.pwq .qpage :is(.qk, .qtitle) { display: none; }
+html.wtab .view.pwq .qpage .qk { margin-top: 26px; font-size: 13px; color: var(--qfg); } html.wtab .view.pwq .qpage .qtitle { font-size: 36px; line-height: 43px; letter-spacing: -.6px; }
+/* (after dark: no star right beside a letter, where it reads as a comma) */
+html.wd .view.pwq:not(.pwq-light) :is(.qk, .qtitle, .qcount, .rtop span) { text-shadow: 0 0 3px var(--qsky), 0 0 5px var(--qsky), 0 0 8px var(--qsky), 0 0 12px var(--qsky); }
+html.wd .view.pwr.rvg:not(.pwp-light) :is(.rvk, .rvt, .rvmid b) { text-shadow: 0 0 3px var(--rvsky), 0 0 5px var(--rvsky), 0 0 8px var(--rvsky), 0 0 12px var(--rvsky); }
+html.wd .view.pwq .qin { max-width: 716px; margin: 0 auto; box-sizing: border-box; }
+html.wd .view.pwq .scard2 { margin-top: clamp(104px, 21vh, 270px); padding: 20px 28px 26px; border-radius: 28px; }
+html.wd .view.pwq .typing .scard2 { margin-top: 74px; }   /* + the spare height (quiz.js fitClue) */
+html.wd .view.pwq .clue { font-size: clamp(21px, 2.9vh, calc(22px * var(--wz))); line-height: 1.42; } html.wd .view.pwq .qmk { font-size: calc(12.3px * var(--wz)); }
+html.wd .view.pwq .capwrap { position: absolute; right: 24px; top: 13px; } html.wd .view.pwq .capwrap .capsule { margin: 0; font-size: 16px; }   /* (up in the card's corner: the letters keep their place) */
+html.wd .view.pwq .bpill { padding: 11px 21px; font-size: calc(15px * var(--wz)); }
+html.wd .view.pwq .tpts { font-size: calc(14px * var(--wz)); line-height: 1.36; } html.wd .view.pwq .tmsg { font-size: calc(14px * var(--wz)); }
+html.wd .view.pwq .qpage.typing .qin { padding-bottom: calc(18px + var(--bottom)); }
+html.wd .view.pwq .qkeys { width: min(100%, 640px); margin: auto auto 0; box-sizing: border-box; padding: 12px; gap: 8px; border-radius: 26px; box-shadow: 0 10px 30px var(--qsh, rgba(0, 0, 0, .25)); }
+html.wd .view.pwq .qkeys .kr { gap: 7px; }
+html.wd .view.pwq :is(.qkey, .qcheck) { height: var(--kh); border-radius: 12px; }
+html.wd .view.pwq .qkey { font-size: 20px; } html.wd .view.pwq .qcheck { font-size: 16px; font-weight: 700; }
+html.wtab .view.pwq .qplay { --kh: 60px; }
+@media (hover: hover) {
+  html.wd .view.pwq .qkey:hover { background: var(--qkeyact, color-mix(in srgb, var(--qkey) 78%, #fff)); }
+  html.wd .view.pwq :is(.qcheck, .qnext .bbtn, .qres .bbtn):not(:disabled) { transition: filter .15s; } html.wd .view.pwq :is(.qcheck, .qnext .bbtn, .qres .bbtn):not(:disabled):hover { filter: brightness(1.06); }
+  html.wd .view.pwq .bpill:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 30%, transparent); }
+  html.wd .view.pwq .lres.stay:hover .lmore i { background: var(--accent); color: var(--on-accent); }
+}
+/* the answer under the letters, then one button in the middle (no bar across the window) */
+html.wd .view.pwq .lres { padding: 18px 16px 18px 26px; border-radius: 28px; }
+html.wd .view.pwq .lres .lw b { font-size: calc(22px * var(--wz)); line-height: 1.25; } html.wd .view.pwq .lres .lw i { font-size: calc(14.5px * var(--wz)); padding-bottom: 4px; }
+html.wd .view.pwq .lres .opill { padding: 7px 8px 7px 15px; font-size: calc(14px * var(--wz)); } html.wd .view.pwq .lres .lk { font-size: calc(12.3px * var(--wz)); }
+html.wd .view.pwq .lres.whole .lintro { -webkit-mask-image: none; mask-image: none; } html.wd .view.pwq .lres.whole .lmore { background: none; }
+html.wd .view.pwq .qnext { left: 0; right: 0; width: fit-content; margin: 0 auto; padding: 12px 0 calc(22px + var(--bottom)); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.wd .view.pwq .qnext .bbtn.quiet { flex: none; min-width: 268px; height: 56px; border-radius: 28px; font-size: 18px; }
+html.wd .view.pwq .qnext .bbtn.quiet.plain { min-width: 0; background: var(--qcard); padding: 0 28px; }
+@media (max-height: 800px) { html.wdesk .view.pwq .qnext { padding-bottom: 16px; } html.wdesk .view.pwq .qnext .bbtn.quiet { height: 50px; font-size: 17px; } html.wdesk .view.pwq .lres { margin-top: 12px; padding-top: 14px; } }
+
+/* (the word's big preview over the answer, .xpk.solo, is a dialog in the middle: wide-search.css) */
+
+/* ---- the results: the score, and the round's words beside it ---- */
+html.wd .view.pwq .rtop { padding: calc(18px + var(--top)) var(--wgut) 0; gap: 15px; }
+html.wd .view.pwq .rtop .icon-btn { width: 46px; height: 46px; border-radius: 50%; background: #ffffff22; color: #fff; flex: none; } html.wd .view.pwq .rtop .icon-btn svg { width: 22px; height: 22px; }
+html.wd .view.pwq.pwq-light .rtop .icon-btn { background: rgba(255, 255, 255, .6); color: var(--qfg); }
+html.wd .view.pwq .rtop span { font-size: calc(23px * var(--wz)); line-height: 1.2; font-weight: 700; letter-spacing: -.4px; color: var(--qfg, #fff); }
+html.wd .rbody { display: grid; gap: 18px; align-items: start; margin: clamp(16px, 20vh - 140px, 180px) auto 0; padding: 0 var(--wpad) 32px; }
+html.wdesk .rbody { grid-template-columns: minmax(330px, 1fr) minmax(0, var(--wcard)); padding: 0 var(--wgut) 32px; }
+html.wtab .rbody { max-width: 720px; padding: 0 40px 40px; }
+html.wd .rbody > div[style] { display: none; } html.wd .rwl > div[style="height:28px"] { display: none; }
+html.wd .rwl, html.wd .rwords { border-radius: 30px; background: var(--qcard); box-shadow: 0 14px 34px var(--qsh, rgba(0, 0, 0, .25)); }
+html.wd .rwl { display: flex; flex-direction: column; align-items: center; padding: 14px 20px 20px; }
+html.wd .rwl .rsent { padding: 0 8px; font-size: calc(15px * var(--wz)); line-height: 1.42; } html.wd .rwl .rhead { font-size: calc(27px * var(--wz)); font-weight: 700; } html.wd .rwl :is(.rpts, .tact, .rnum span) { font-size: calc(15px * var(--wz)); } html.wd .rwl .rleft { font-size: calc(14px * var(--wz)); }
+html.wd .rwl .bbtn { height: 52px; border-radius: 26px; }
+html.wd .rwords { padding: 20px 14px 12px; }
+html.wd .rwords .rwk { padding: 0 0 8px 12px; font-size: calc(12.3px * var(--wz)); letter-spacing: 1.9px; }
+html.wd .rw { min-height: 50px; padding: 6px 12px; box-sizing: border-box; border-radius: 16px; }
+html.wd .rw .rww { flex: 0 0 168px; font-size: calc(16px * var(--wz)); font-weight: 600; overflow-wrap: anywhere; }
+html.wd .rw .rwc { flex: 1; min-width: 0; padding: 0 14px 0 10px; font: 400 calc(13.6px * var(--wz))/1.34 Outfit, sans-serif; color: var(--muted); }
+html.wd .rw .rwt { display: none; }
+@media (max-width: 1240px) { html.wdesk .rw .rww { flex-basis: 128px; } }
+@media (max-height: 800px) { html.wdesk .rwl .ring { width: 156px; height: 156px; } html.wdesk .rwl .ring canvas { width: 156px; height: 156px; } html.wdesk .rwl .rnum b { font-size: 46px; line-height: 48px; } html.wdesk .rw { min-height: 44px; padding: 3px 12px; } }
+@media (hover: hover) { html.wd .rw { transition: background-color .15s; } html.wd .rw:hover { background: rgba(var(--accent-rgb), .10); } }
+
+/* ---- the pages with a title under the landscape: Your words, Your progress, Your first week ---- */
+html.wd .view:is(.pwwords, .pwprog, .pwplan) .subbar { padding: calc(18px + var(--top)) var(--wgut) 12px; }
+html.wd .view:is(.pwwords, .pwprog, .pwplan) .subbar > .icon-btn { display: flex; align-items: center; justify-content: center; width: auto; height: 44px; margin: 0; padding: 0 19px 0 14px; gap: 8px; border-radius: 22px; font: 600 calc(15px * var(--wz))/1 Outfit, sans-serif; }   /* as on the lists' pages */
+html.wd .view:is(.pwwords, .pwprog, .pwplan) .subbar > .icon-btn::after { content: "Back"; } html.wd .view:is(.pwwords, .pwprog, .pwplan) .subbar > .icon-btn svg { width: 20px; height: 20px; }
+html.wd .view:is(.pwwords, .pwprog, .pwplan) { min-height: 100dvh; box-sizing: border-box; margin-bottom: 0; padding-bottom: 32px; }
+
+/* ---- Your words: how the day went on the left, the words themselves in cards ---- */
+html.wd .view.pwwords .qwords { display: grid; gap: 14px 24px; padding: 12px var(--wgut) 0; align-items: start; }
+html.wd .view.pwwords .qwords > * { margin: 0; min-width: 0; }
+html.wd .view.pwwords .qwords > .empty { justify-self: start; width: min(560px, 100%); box-sizing: border-box; padding: 40px 32px 36px; }
+html.wd .view.pwwords .wplay { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 22px auto 0; height: 52px; padding: 0 28px 0 22px; border-radius: 26px; background: var(--pacc, var(--accent)); color: #fff; font: 700 17px Outfit, sans-serif; text-decoration: none; box-shadow: 0 8px 20px rgba(0, 0, 0, .16); }
+html.wd .view.pwwords.pwp-dark .wplay { color: var(--pg); }
+html.wd .view.pwwords .dstrip { grid-column: 1 / -1; margin: 0 -8px; padding: 6px 8px 10px; }
+html.wd .view.pwwords .ov { padding: 22px 24px 24px; border-radius: 28px; }
+html.wd .view.pwwords .ovtop > b { font-size: 44px; line-height: 46px; } html.wd .view.pwwords .ovw { font-size: 19px; padding-bottom: 6px; }
+html.wd .view.pwwords .wtabs { width: 100%; max-width: 480px; box-sizing: border-box; }
+html.wd .view.pwwords .wlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); gap: 12px; align-items: start; }
+html.wd .view.pwwords .wrow2 { margin: 0; padding: 14px; border-radius: 24px; }
+html.wd .view.pwwords .wnone { grid-column: 1 / -1; padding: 20px 6px; font-size: calc(15.5px * var(--wz)); line-height: 1.5; max-width: 560px; }
+html.wd .view.pwwords .ww { font-size: calc(17px * var(--wz)); } html.wd .view.pwwords :is(.wl2, .wt, .ovkey span, .ovr span) { font-size: calc(13.4px * var(--wz)); } html.wd .view.pwwords .ovr b { font-size: calc(15px * var(--wz)); } html.wd .view.pwwords .clue2 { font-size: calc(17px * var(--wz)); line-height: 1.5; } html.wd .view.pwwords :is(.wfoot span, .opill) { font-size: calc(14px * var(--wz)); } html.wd .view.pwwords .dchip { font-size: calc(14.5px * var(--wz)); } html.wd .view.pwwords .wtabs button { font-size: calc(14px * var(--wz)); }
+html.wd .view.pwwords .empty { font-size: calc(16px * var(--wz)); line-height: 1.5; } html.wd .view.pwwords .empty h2 { font-size: calc(22px * var(--wz)); }
+html.wdesk .view.pwwords .qwords { grid-template-columns: 316px minmax(0, 1fr); }
+html.wdesk .view.pwwords .ov { grid-column: 1; grid-row: 2 / 4; position: sticky; top: calc(var(--top) + 92px); }
+html.wdesk .view.pwwords .ovkey { flex-direction: column; gap: 9px; margin-top: 18px; } html.wdesk .view.pwwords .ovkey span { font-size: calc(14.5px * var(--wz)); }
+html.wdesk .view.pwwords .wtabs, html.wdesk .view.pwwords .wlist { grid-column: 2; }
+html.wdesk .view.pwwords .qwords > .empty { grid-column: 1 / -1; }
+html.wtab .view.pwwords .qwords > .empty { width: 100%; }
+html.wtab .view.pwwords .wlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (hover: hover) { html.wd .view.pwwords .wrow2 { transition: box-shadow .2s; } html.wd .view.pwwords .wrow2:hover { box-shadow: var(--pcsh), 0 0 0 1.5px rgba(var(--accent-rgb), .35); } html.wd .view.pwwords .dchip:not(.on):hover { box-shadow: var(--pcsh), 0 0 0 1.5px rgba(var(--accent-rgb), .35); } }
+
+/* ---- Your progress: rows of cards with even edges ---- */
+html.wd .view.pwprog .pgpage { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; padding: 14px var(--wgut) 0; }
+html.wd .view.pwprog .pgpage > * { margin: 0; min-width: 0; grid-column: span 2; box-sizing: border-box; }
+html.wd .view.pwprog .pgpost { grid-column: span 3; grid-row: span 2; border-radius: 30px; display: flex; flex-direction: column; }
+html.wd .view.pwprog .pgk { left: 22px; top: 20px; font-size: 12.5px; padding: 8px 14px; border-radius: 17px; }
+html.wd .view.pwprog .pgsky svg { position: static; width: auto; height: auto; } html.wd .view.pwprog .pgsky { overflow: hidden; }
+html.wd .view.pwprog .pgsin { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 4px 28px 26px; }
+html.wd .view.pwprog .pgrun b { font-size: 72px; line-height: 76px; letter-spacing: -2px; } html.wd .view.pwprog .pgrun span { font-size: calc(16px * var(--wz)); padding-bottom: 15px; }
+html.wd .view.pwprog .pgweek span { width: 40px; height: 40px; } html.wd .view.pwprog .pgweek svg { width: 22px; height: 22px; } html.wd .view.pwprog .pgweek small { font-size: calc(12.6px * var(--wz)); }
+html.wd .view.pwprog :is(.pgtiles, .pgtiles + .pgpanel) { grid-column: span 3; }
+html.wd .view.pwprog .pgtiles { gap: 12px; } html.wd .view.pwprog .pgtiles div { padding: 18px 6px 16px; border-radius: 24px; } html.wd .view.pwprog .pgtiles b { font-size: calc(30px * var(--wz)); } html.wd .view.pwprog .pgtiles span { font-size: calc(14px * var(--wz)); }
+html.wd .view.pwprog .pgpanel { padding: 22px 24px 24px; border-radius: 26px; display: flex; flex-direction: column; align-items: stretch; }
+html.wd .view.pwprog .pgpanel h3 { font-size: calc(17.5px * var(--wz)); } html.wd .view.pwprog :is(.pgpanel p, .pgline) { font-size: calc(15.5px * var(--wz)); } html.wd .view.pwprog .pgline { padding: 8px 0; } html.wd .view.pwprog .pgbars :is(span, small) { font-size: calc(12.8px * var(--wz)); } html.wd .view.pwprog .pgbars span { height: 20px; } html.wd .view.pwprog .pgw { font-size: calc(16.5px * var(--wz)); } html.wd .view.pwprog .pgw i { font-size: calc(13.4px * var(--wz)); }
+/* the next day of the first week: its theme and its five words */
+html.wd .pgnx { margin: 16px 0 auto; } html.wd .pgnx b { display: block; font: 700 calc(17px * var(--wz))/1.3 Outfit, sans-serif; color: var(--pfg); } html.wd .pgnx span { font: 400 calc(14.5px * var(--wz))/1.4 Outfit, sans-serif; color: var(--muted); }
+html.wd .pgnx div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } html.wd .pgnx i { padding: 7px 14px; border-radius: 17px; background: var(--pchip); font: 500 calc(14px * var(--wz))/1.3 Outfit, sans-serif; color: var(--pfg); }
+html.wd .view.pwprog .pgbars { margin-top: auto; }
+html.wd .view.pwprog .pgbars i { border-radius: 10px; }
+html.wd .view.pwprog .pgpanel .pgbtn { align-self: flex-start; margin-top: 18px; }
+html.wd .view.pwprog .rest1 > .pgtiles + .pgpanel ~ .pgpanel { grid-column: 1 / -1; }
+html.wd .view.pwprog :is(.rest2, .rest4) > .pgtiles + .pgpanel ~ .pgpanel { grid-column: span 3; }
+html.wtab .view.pwprog .pgpage > *, html.wtab .view.pwprog .pgpage > .pgtiles, html.wtab .view.pwprog .pgpage > .pgtiles + .pgpanel { grid-column: 1 / -1; }
+html.wtab .view.pwprog .pgpage > .pgtiles + .pgpanel ~ .pgpanel { grid-column: span 3; }
+html.wtab .view.pwprog .pgpage:is(.rest1, .rest3) > .pgtiles ~ .pgpanel:last-child { grid-column: 1 / -1; }
+@media (hover: hover) { html.wd .view.pwprog .pgbtn { transition: filter .15s; } html.wd .view.pwprog .pgbtn:hover { filter: brightness(1.07); } html.wd :is(.pgw, .plw) { transition: background-color .15s; } html.wd .view.pwprog .pgw:hover { background: rgba(var(--accent-rgb), .08); box-shadow: 0 0 0 0 transparent; border-radius: 12px; } }
+
+/* ---- Your first week: the open day large on the left, the other days beside it ---- */
+html.wd .view.pwplan .plpage { padding: 0 var(--wgut); }
+html.wd .view.pwplan .plline { text-wrap: pretty; margin: 6px 2px 16px; font-size: calc(15.5px * var(--wz)); line-height: 1.46; max-width: var(--wread); }
+html.wd .view.pwplan .plpage .pldots { max-width: 480px; margin: 0 2px 22px; }
+html.wd .view.pwplan .plcards { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; gap: 12px 20px; align-items: start; }
+html.wd .view.pwplan .plcard { margin: 0; grid-column: 2; }
+html.wd .view.pwplan .plcard.open { grid-column: 1; grid-row: 1 / span 7; border-radius: 30px; }
+html.wd .view.pwplan .plcard.open .plhead { padding: 24px 26px 18px; cursor: default; }
+html.wd .view.pwplan .plcard.open .plnum { width: 54px; height: 54px; border-radius: 18px; font-size: 21px; margin-right: 18px; }
+html.wd .view.pwplan .pltx b { font-size: calc(17px * var(--wz)); line-height: 1.3; } html.wd .view.pwplan .pltx small { font-size: calc(14px * var(--wz)); line-height: 1.4; }
+html.wd .view.pwplan .plcard.open .pltx b { font-size: calc(22.5px * var(--wz)); line-height: 1.24; letter-spacing: -.3px; } html.wd .view.pwplan .plcard.open .pltx small { font-size: calc(15px * var(--wz)); }
+html.wd .view.pwplan .plcard .plbody { transition: none; }
+html.wd .view.pwplan .plcard.open .plw { min-height: 62px; padding: 0 26px; font-size: calc(17.5px * var(--wz)); } html.wd .view.pwplan .plcard.open .plw i { font-size: calc(13.8px * var(--wz)); }
+html.wtab .view.pwplan .plcards { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } html.wtab .view.pwplan .plcard, html.wtab .view.pwplan .plcard.open { grid-column: 1; grid-row: auto; }
+@media (max-width: 1240px) { html.wdesk .view.pwplan .plcard.open .plw { min-height: 58px; } }
+@media (hover: hover) { html.wd .view.pwplan .plw:hover { background: rgba(var(--accent-rgb), .08); } html.wd .view.pwplan .plcard:not(.open):not(.ahead):hover { box-shadow: var(--pcsh), 0 0 0 1.5px rgba(var(--accent-rgb), .35); } }
+
+/* ---- Review: the card in the middle of the landscape, its answers right under it ---- */
+html.wd .view.pwr.rvg { background: linear-gradient(var(--rvg) 0 calc(var(--rvy, 300px) + 10px), var(--pg1, var(--rvg)) calc(var(--rvy, 300px) + 45vh), var(--pg2, var(--rvg))); min-height: 100dvh; box-sizing: border-box; }
+html.wd .view.pwr.rvg .rvbody { padding-top: calc(var(--top) + 18px); }
+html.wd .view.pwr.rvg .rvs.stk { padding: 0 var(--wgut) 28px; }
+html.wtab .view.pwr.rvg .rvs.stk { padding-bottom: calc(var(--dockb) + var(--u) * 64 + 30px); }
+html.wd .view.pwr.rvg .rvtop { height: 48px; } html.wd .view.pwr.rvg .rvmid b { font-size: calc(15px * var(--wz)); } html.wd .view.pwr.rvg .rvok { font-size: calc(15px * var(--wz)); padding: 9px 15px; border-radius: 22px; }
+html.wdesk .view.pwr.rvg .rvk { position: absolute; left: var(--wgut); top: 0; margin: 0; padding: 0; font-size: 13px; }
+html.wdesk .view.pwr.rvg .rvt { position: absolute; left: var(--wgut); top: 17px; margin: 0; padding: 0; font-size: calc(23px * var(--wz)); line-height: 1.2; letter-spacing: -.4px; }
+html.wtab .view.pwr.rvg .rvk { margin-top: 26px; padding: 0; font-size: 13px; } html.wtab .view.pwr.rvg .rvt { padding: 0; font-size: 36px; line-height: 43px; letter-spacing: -.6px; }
+html.wd .view.pwr.rvg .rvs.stk .rvstage { margin-top: clamp(96px, 26vh - 52px, 420px); }
+html.wtab .view.pwr.rvg .rvs.stk .rvstage { margin-top: clamp(130px, 21vh, 250px); }
+html.wd .view.pwr.rvg .rvs.stk .rvcard { max-width: 640px; margin: 0 auto; border-radius: 30px; }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.clue .rvin { padding: 30px 40px 12px; }
+html.wd .view.pwr.rvg .rvs.stk .rvclue .kk { font-size: calc(12.3px * var(--wz)); }
+html.wd .view.pwr.rvg .rvs.stk .rvclue .c { font-size: clamp(21px, 2.9vh, calc(22px * var(--wz))); line-height: 1.42; margin: 14px 0 20px; }
+html.wd .view.pwr.rvg .rvs.stk .rvclue .p { font-size: calc(14.2px * var(--wz)); }
+html.wd .view.pwr.rvg .rvtiles { gap: 6px; } html.wd .view.pwr.rvg .rvtiles i { border-radius: calc(var(--tw) * .25); font-size: calc(var(--tw) * .52); }
+html.wd .view.pwr.rvg .rvth { font-size: calc(14.2px * var(--wz)); }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown { padding-bottom: 28px; }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown .rvin { padding: 28px 34px 0; }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown .rvface .w { font-size: 44px; line-height: 50px; letter-spacing: -1px; }
+html.wd .view.pwr.rvg .rvs.stk .rvsay { font-size: calc(15.5px * var(--wz)) !important; } html.wd .view.pwr.rvg .rvs.stk .rvface .kk { font-size: calc(12.3px * var(--wz)); }
+html.wd .view.pwr.rvg .rvs.stk .rvmean { font-size: calc(16.3px * var(--wz)); line-height: 1.5; -webkit-line-clamp: 7; margin-top: 14px; max-width: var(--wread); }
+html.wd .view.pwr.rvg .rvs.stk .rvfull { font-size: calc(15px * var(--wz)); margin-top: 14px; }
+/* with its painting: two cards side by side, as on a word's page: the painting whole with its caption, and the word */
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown.haspic { max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 24px; padding: 0; background: none !important; box-shadow: none !important; border-radius: 0; overflow: visible; }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown.haspic::before, html.wd .view.pwr.rvg .rvs.stk .rvcard.shown.haspic::after { content: ""; grid-column: 2; grid-row: 1 / 3; z-index: -1; border-radius: 30px; background: var(--rcard); box-shadow: 0 14px 34px var(--rvsh, rgba(0, 0, 0, .3)); }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown.haspic::after { grid-column: 1; }
+html.wd .view.pwr.rvg .rvs.stk .haspic .rvpic { grid-column: 1; grid-row: 1; margin: 8px 8px 0; border-radius: 23px; }
+html.wd .view.pwr.rvg .rvs.stk .haspic .rvcap2 { grid-column: 1; grid-row: 2; align-self: start; margin: 14px 24px 18px 20px; font-size: calc(14.2px * var(--wz)); line-height: 1.42; }
+html.wd .view.pwr.rvg .rvs.stk .rvcard.shown.haspic .rvin { grid-column: 2; grid-row: 1 / 3; align-self: center; padding: 24px 28px 24px 32px; }
+html.wtab .view.pwr.rvg .rvs.stk .rvcard.shown.haspic { column-gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } html.wtab .view.pwr.rvg .rvs.stk .rvcard.shown.haspic .rvin { padding: 20px 20px 20px 24px; }
+html.wd .view.pwr.rvg .rvs.stk .rvbot { position: static; width: 100%; box-sizing: border-box; max-width: 520px; margin: 0 auto; padding: 24px 0 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.wd .view.pwr.rvg .rvs.stk .rvbot .rvbtn { height: 56px; border-radius: 28px; font-size: calc(16px * var(--wz)); font-weight: 700; } html.wd .view.pwr.rvg .rvs.stk .rvbot .rvbtn.wide { flex: none; width: 300px; margin: 0 auto; }
+html.wd .view.pwr.rvg .rvs.stk .rvbot .rvstop { width: auto; margin: 12px auto 0; padding: 8px 18px; border-radius: 18px; font-size: calc(14px * var(--wz)); }
+@media (max-height: 800px) {
+  html.wdesk .view.pwr.rvg .rvs.stk .rvcard.shown.haspic { max-width: 870px; }
+  html.wdesk .view.pwr.rvg .rvs.stk .rvcard.shown .rvface .w { font-size: 36px; line-height: 42px; } html.wdesk .view.pwr.rvg .rvs.stk .rvmean { font-size: calc(15.2px * var(--wz)); line-height: 1.45; -webkit-line-clamp: 7; margin-top: 10px; } html.wdesk .view.pwr.rvg .rvs.stk .rvfull { margin-top: 8px; }
+  html.wdesk .view.pwr.rvg .rvs.stk .haspic .rvcap2 { margin: 11px 22px 14px 18px; font-size: calc(13.6px * var(--wz)); } html.wdesk .view.pwr.rvg .rvs.stk .rvcard.shown.haspic .rvin { padding-top: 16px; padding-bottom: 16px; }
+  html.wdesk .view.pwr.rvg .rvs.stk .rvbot { padding-top: 18px; } html.wdesk .view.pwr.rvg .rvs.stk .rvbot .rvbtn { height: 52px; } html.wdesk .view.pwr.rvg .rvs.stk .rvbot .rvstop { margin-top: 6px; }
+}
+@media (hover: hover) { html.wd .view.pwr.rvg .rvbtn { transition: filter .15s; } html.wd .view.pwr.rvg .rvbtn:hover { filter: brightness(1.06) saturate(1.1); } html.wd .view.pwr.rvg .rvstop:hover { background: var(--rpill); } }
+/* all done, or nothing to review: a card in the landscape */
+html.wd .view.pwr .rvdone { position: relative; z-index: 1; width: min(560px, calc(100% - 80px)); box-sizing: border-box; margin: clamp(110px, 24vh - 10px, 340px) auto 0; padding: 38px 44px 36px; border-radius: 32px; background: var(--rcard); box-shadow: 0 18px 44px var(--rvsh, rgba(0, 0, 0, .28)); }
+html.wd .view.pwr .rvdone h2 { font-size: calc(26px * var(--wz)); font-weight: 700; letter-spacing: -.5px; } html.wd .view.pwr .rvdone p { font-size: calc(15.5px * var(--wz)); line-height: 1.5; }
+html.wd .view.pwr .rvdone .rvbtn { width: min(300px, 100%); margin-left: auto; margin-right: auto; display: flex; align-items: center; justify-content: center; }
+/* (the small label on a card after dark: light enough to read on the sunset's purple) */
+html.wd .view.pwq:not(.pwq-light):not(.pwq-day) .qmk { color: #C6CBFF; } html.wd .view.pwr.rvg:not(.pwp-light) .rvs.stk :is(.rvclue, .rvface) .kk { color: #C6CBFF; }
+/* a day still to come: its name reads as well as its line */
+html.wd .view.pwplan .plcard.ahead .pltx b { color: rgba(var(--pfg-rgb), .86); } html.wd .view.pwplan.pwp-dark .plcard.ahead .pltx b { color: rgba(255, 255, 255, .86); }
+/* nothing played yet: the card in the middle, in the page's own type */
+html.wd .view.pwwords .qwords > .empty { justify-self: center; margin-top: 5vh; font-family: Outfit, sans-serif; } html.wd .view.pwwords .qwords > .empty * { font-family: Outfit, sans-serif; }
