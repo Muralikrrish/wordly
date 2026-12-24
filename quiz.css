@@ -31,9 +31,9 @@
 .schip b { font: 600 13px Outfit, sans-serif; color: #FFB27A; }
 .schip.grad b { color: #fff; }
 .flame { display: block; flex: none; }
-.qtoast { position: fixed; left: 50%; bottom: calc(64px + var(--bottom)); transform: translateX(-50%); z-index: 80; max-width: calc(100% - 48px);
-  padding: 12px 18px; border-radius: 22px; background: #2E363D; color: var(--ink); font: 400 14.5px/20px Outfit, sans-serif; text-align: center;
-  box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.qtoast { position: fixed; left: 50%; bottom: calc(64px + var(--bottom)); transform: translateX(-50%); z-index: 320; width: max-content; max-width: calc(100% - 48px);
+  box-sizing: border-box; padding: 13px 20px; border-radius: 24px; background: var(--pop); color: var(--pop-ink); font: 400 15px/21px Outfit, sans-serif; text-align: center; text-wrap: balance;
+  border: 1px solid var(--pop-line); box-shadow: var(--pop-shadow); }
 /* the hidden answer field: off-screen in look only, so the keyboard can open on a tap */
 .qkb { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px;
   background: transparent; color: transparent; caret-color: transparent; pointer-events: none; z-index: -1; }

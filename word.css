@@ -270,10 +270,10 @@
 .view.pw .tray2 .slot > svg, .view.pw .tray2 .slot > span { flex: none; }
 .view.pw .tray2 .slot b { display: none; font: 600 calc(var(--u) * 10.5)/1 Outfit, sans-serif; letter-spacing: calc(var(--u) * 0.1); color: var(--tray-ink); }
 .savednote { position: fixed; left: 50%; bottom: calc(96px + var(--bottom)); z-index: 21; transform: translateX(-50%);
-  display: flex; align-items: center; padding: 0 6px 0 20px; border-radius: 999px; background: var(--surface);
-  border: 1px solid rgba(var(--ink-rgb),.10); box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: nowrap; }
-.savednote span { font: 400 15px Outfit, sans-serif; color: var(--ink); margin-right: 6px; }
-.savednote a { font: 600 15px Outfit, sans-serif; color: var(--accent); padding: 13px 12px; }
+  display: flex; align-items: center; padding: 0 6px 0 20px; border-radius: 999px; background: var(--pop);
+  border: 1px solid var(--pop-line); box-shadow: var(--pop-shadow); white-space: nowrap; }
+.savednote span { font: 400 15px Outfit, sans-serif; color: var(--pop-ink); margin-right: 6px; }
+.savednote a { font: 600 15px Outfit, sans-serif; color: var(--pop-act); padding: 13px 12px; }
 
 /* ---- a definition on its way (see loadingBody in word.js) ---- */
 .dload { opacity: 0; overflow-x: clip; animation: dl-in .32s ease-out .25s forwards; text-align: center; }
