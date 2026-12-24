@@ -996,10 +996,14 @@ const Gist = (() => {
     m.setAttribute("aria-label", open ? "Show less of the meaning" : "Show more of the meaning");
     m.classList.toggle("gopen", open);
   }
-  function measure(g) {
-    if (g.classList.contains("gopen") || !g.isConnected || !g.clientHeight) return;
-    const over = g.scrollHeight > g.clientHeight + 2;
-    g.classList.toggle("gov", over);
+  // null: nothing to tell (left open, or not on the page)
+  const isOver = (g) => (g.classList.contains("gopen") || !g.isConnected || !g.clientHeight ? null : g.scrollHeight > g.clientHeight + 2);
+  const measure = (g) => mark(g, isOver(g));
+  // (all of them read first, then marked: turn by turn, the page was laid out anew for every row; 24 Dec 2026)
+  const measureAll = (gs) => { const over = gs.map(isOver); gs.forEach((g, i) => mark(g, over[i])); };
+  function mark(g, over) {
+    if (over === null) return;
+    if (g.classList.contains("gov") !== over) g.classList.toggle("gov", over);
     let m = more(g);
     if (over && !m) {
       m = document.createElement("span");
@@ -1032,14 +1036,15 @@ const Gist = (() => {
     }
     if (m) label(m, open);
   }
-  const ro = "ResizeObserver" in window ? new ResizeObserver((es) => es.forEach((e) => measure(e.target))) : null;
+  const ro = "ResizeObserver" in window ? new ResizeObserver((es) => measureAll(es.map((e) => e.target))) : null;
+  let fresh = [];
   const watch = (root) => root.querySelectorAll?.(".wrow .g").forEach((g) => {
     if (g.dataset.gx) return;
     g.dataset.gx = "1";
     ro?.observe(g);
-    setTimeout(() => measure(g), 30);             // also without a paint (fonts already loaded)
+    if (fresh.push(g) === 1) setTimeout(() => { const gs = fresh; fresh = []; measureAll(gs); }, 30);   // also without a paint (fonts already loaded)
   });
-  addEventListener("resize", () => document.querySelectorAll(".wrow .g[data-gx]").forEach(measure));
+  addEventListener("resize", () => measureAll([...document.querySelectorAll(".wrow .g[data-gx]")]));
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n))))
     .observe(document.body, { childList: true, subtree: true });
   watch(document.body);

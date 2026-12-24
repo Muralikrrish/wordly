@@ -902,7 +902,7 @@ const Quiz = (() => {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       try { if (navigator.audioSession && !(typeof Word !== "undefined" && Word.speech.speaking)) navigator.audioSession.type = "ambient"; } catch (_) {}
-      if (!c || c.state === "closed") { c = new AC(); bufs = null; }
+      if (!c || c.state === "closed") { c = new AC(); if (bufs && bufs.key.sampleRate !== c.sampleRate) bufs = null; }   // (the sounds themselves are kept: made anew they held up the first key after every pause)
       if (c.state !== "running") c.resume().catch(() => {});
       if (!bufs) bufs = {
         key: make(c, [[4300, 0.9, 0.0016, 1], [1900, 1.2, 0.0026, 0.55]], [300, 0.003, 0.12], 0.30),
@@ -913,7 +913,7 @@ const Quiz = (() => {
       src.playbackRate.value = kind === "key" ? 0.97 + Math.random() * 0.06 : 1;   // never quite the same twice
       src.connect(c.destination); src.start();
       clearTimeout(idle);
-      idle = setTimeout(() => { const x = c; c = null; bufs = null; x && x.close().catch(() => {}); }, 4000);
+      idle = setTimeout(() => { const x = c; c = null; x && x.close().catch(() => {}); }, 4000);
     }
     return { play };
   })();

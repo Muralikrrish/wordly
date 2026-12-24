@@ -1326,7 +1326,8 @@ const Notes = (() => {
       const seenG = [...box.querySelectorAll(".lcard .wrow .g")].filter((g) => { const q = g.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; });
       const before = seenG.map((g) => g.offsetHeight);
       btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-      box.classList.toggle("full", on);
+      const row = btn.closest(".lsortrow");
+      Lists.keepPlace(box, row ? row.getBoundingClientRect().bottom : 0, () => { box.classList.toggle("full", on); box.longList && box.longList.again(); });
       store.set("fullPreviews", on);
       seenG.forEach((g) => g.classList.toggle("gov", g.scrollHeight > g.clientHeight + 2));   // (before measuring: it can change the height)
       seenG.forEach((g, i) => { const h = g.offsetHeight; if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" }); });
@@ -1376,12 +1377,15 @@ const Notes = (() => {
     cplay.onclick = () => (typeof Quiz !== "undefined" && Quiz.playSet ? Quiz.playSet(ids(), "My notes") : go("#/quiz"));
     if (typeof Quiz !== "undefined" && Quiz.playable) setTimeout(() => cplay.isConnected && Quiz.playable(ids()).then((n) => { if (n < 3 && cplay.isConnected) cplay.querySelector("span").textContent = "Play the game"; }).catch(() => {}), 500);
     const out = view.querySelector(".nclist"), inp = view.querySelector(".nfs input"), clr = view.querySelector(".nfs .fclr"), colours = new Map();
+    let first = true;
     function render(animate) {
-      const raw = inp ? inp.value.trim() : "", ws = wordsWithNotes(raw.toLowerCase());
+      const stay = scrollY, raw = inp ? inp.value.trim() : "", ws = wordsWithNotes(raw.toLowerCase());
       Cards.seeds(ws.map((x) => x.e.id), colours);
-      out.innerHTML = ws.map((x) => `<div class="crow2">${noteCard(x, colours.get(x.e.id))}</div>`).join("") || `<p class="nnone">No notes match “${escH(raw)}”.</p>`;
+      if (ws.length) L.longList(out, { n: ws.length, row: (i) => `<div class="crow2">${noteCard(ws[i], colours.get(ws[i].e.id))}</div>`, key: `notes|${L.orderOf(ws.map((x) => x.key + x.t + x.front.id))}`, ...(first ? { at: L.placeOf(returning) } : { stay }) });
+      else { out.longList && out.longList.stop(); out.innerHTML = `<p class="nnone">No notes match “${escH(raw)}”.</p>`; }
+      first = false;
       view.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.s === sortNow()));
-      if (animate) [...out.children].slice(0, 40).forEach((r, i) => L.rise(r, Math.min((i + 1) * 70, 1200)));
+      if (animate) [...out.querySelectorAll(".crow2, .nnone")].slice(0, 40).forEach((r, i) => L.rise(r, Math.min((i + 1) * 70, 1200)));
     }
     // Search (owner, 20 Dec 2026: no row of its own): a round search button beside Surprise me and Play these; tapped,
     // that row turns into the search box (the keyboard comes in the same tap), the sync card and the heading step
@@ -1434,12 +1438,12 @@ const Notes = (() => {
       if (typeof NoteSync !== "undefined") NoteSync.card(page.querySelector(".nsyncslot"));
       return;
     }
-    const full = store.get("fullPreviews", false), sort = sortNow() === "az" ? "az" : "new";
+    const full = store.get("fullPreviews", false), sort = sortNow() === "az" ? "az" : "new", stay = scrollY;
     page.innerHTML = `<div class="nsyncslot nsync2"></div><div class="lsortrow"><div class="seg">${[["new", "Newest"], ["az", "A to Z"]].map(([k, t]) => `<button data-s="${k}" class="${k === sort ? "on" : ""}">${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${Lists.LINES}Full previews</button></div>
       <div class="srows nclist${full ? " full" : ""}"></div><div style="height:96px"></div>`;
     if (typeof NoteSync !== "undefined") NoteSync.card(page.querySelector(".nsyncslot"));
     const out = page.querySelector(".nclist"), ws = wordsWithNotes("", sort), colours = Cards.seeds(ws.map((x) => x.e.id));
-    out.innerHTML = ws.map((x) => `<div class="srow">${noteCard(x, colours.get(x.e.id))}</div>`).join("");
+    Lists.longList(out, { n: ws.length, row: (i) => `<div class="srow">${noteCard(ws[i], colours.get(ws[i].e.id))}</div>`, key: `notestab|${Lists.orderOf(ws.map((x) => x.key + x.t))}`, ...(Motion.back ? { at: Lists.placeOf(true) } : { stay }) });
     page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { if (b.dataset.s === sort) return; setSort(b.dataset.s); tick(); drawList(page); }));
     fullToggle(page.querySelector(".lfull"), out);
   }

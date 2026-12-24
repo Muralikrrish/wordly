@@ -347,6 +347,8 @@ const Motion = (() => {
   function freeze(oldNode, { hide = false } = {}) {
     if (!oldNode || oldNode.dataset.leaving) return;
     oldNode.dataset.leaving = "1";
+    // (a long list lets go of the cards nobody sees: they would all be laid out once more, lists.js longList)
+    for (const l of new Set([...oldNode.querySelectorAll(".lpiece")].map((x) => x.parentNode))) l.longList && l.longList.rest();
     const y = scrollY, h = innerHeight, r = oldNode.getBoundingClientRect(), s = oldNode.style;
     const body = document.body, bcs = getComputedStyle(body), sb = getComputedStyle(body, "::before");
     const clear = (c) => !c || c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);

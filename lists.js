@@ -66,6 +66,145 @@ const Lists = (() => {
   const onFill = (hex) => (lum(hex) > 0.45 ? "#14171C" : "#fff");
   const wordCount = (n) => (n === 1 ? "1 word" : `${n} words`);
 
+  /* A long list in pieces of PIECE rows (24 Dec 2026, owner: "do the same choppiness check on web app too"). With all
+     1,006 words of the GRE list on the page, opening it, scrolling it and coming back to it each stood still while every
+     card was laid out once more. Now only the pieces near the screen hold their cards; the others stand empty, just as
+     tall as they were (or, not seen yet, as tall as their cards are likely to be).
+       n, row(i)  how many rows, and one row's html        wire(piece)  called once a piece holds its rows
+       key        what the heights are kept under, so coming back finds the very same place (the list and its order)
+       at         where the page is about to be scrolled to (coming back)
+       stay       or: where it is, for a list drawn again under the reader's eyes; it is there again afterwards */
+  const PIECE = 16, tall = new Map();
+  const NEAR = 2400, FAR = 6000;            // px beyond the screen: filled this near, emptied again this far
+  const ANCHORS = typeof CSS !== "undefined" && CSS.supports && CSS.supports("overflow-anchor", "auto");   // (the browser keeps the place itself)
+  const usual = [150, 260];                 // a card's height with short and with full previews, as last seen
+  function longList(out, { n, row, key, wire = null, at = 0, stay = null }) {
+    out.longList && out.longList.stop();
+    const pieces = [], byEl = new Map();
+    let H, live = true, wide = innerWidth;
+    if (stay !== null) at = stay;
+    const kept = () => {                    // the heights for this list, its previews (short or full) and the page's width
+      const k = `${key}|${out.classList.contains("full") ? 1 : 0}|${innerWidth}`;
+      H = tall.get(k);
+      if (!H) {
+        H = Object.assign([], { likely: [] });
+        // drawn again in place (a word removed, or put back): the pieces are as tall as they just were
+        const end = k.slice(key.length), was = stay === null ? null : [...tall.keys()].filter((o) => o.split("|")[0] === key.split("|")[0] && o.endsWith(end)).pop();
+        if (was) { const o = tall.get(was); for (let i = 0; i < Math.floor(n / PIECE); i++) if (o[i] || o.likely[i]) H.likely[i] = o[i] || o.likely[i]; }
+      }
+      tall.delete(k); tall.set(k, H);
+      if (tall.size > 12) tall.delete(tall.keys().next().value);
+    };
+    const count = (p) => Math.min(PIECE, n - p.i * PIECE);
+    const guess = () => {
+      let h = 0, c = 0;
+      for (const p of pieces) if (H[p.i]) { h += H[p.i]; c += count(p); }
+      const m = out.classList.contains("full") ? 1 : 0;
+      return c ? (usual[m] = h / c) : usual[m];
+    };
+    // (a guess once used is kept as well: the place the reader left the list at was measured with it)
+    const tallOf = (p, each) => H[p.i] || H.likely[p.i] || each * count(p);
+    const stand = (p, h) => { if (!H[p.i]) H.likely[p.i] = h; p.el.style.height = `${h}px`; };
+    const sizes = "ResizeObserver" in window ? new ResizeObserver((es) => es.forEach((x) => {
+      const p = byEl.get(x.target), h = x.borderBoxSize && x.borderBoxSize[0] ? x.borderBoxSize[0].blockSize : x.target.offsetHeight;
+      if (p && p.on && h > 0) H[p.i] = h;
+    })) : null;
+    function fill(p) {
+      if (p.on) return;
+      p.on = true;
+      const from = p.i * PIECE, a = [];
+      for (let i = from; i < from + count(p); i++) a.push(row(i));
+      p.el.innerHTML = a.join("");
+      p.el.style.height = "";
+      wire && wire(p.el);
+      sizes && sizes.observe(p.el);
+    }
+    function clear(p, seen) {
+      const h = H[p.i] || seen;
+      // (kept as it is: the first pieces, for a tap on the clock; one with a preview left open)
+      if (!p.on || p.i < 2 || !h || p.el.querySelector(".gopen, .talk") || p.el.contains(document.activeElement)) return;
+      p.on = false;
+      sizes && sizes.unobserve(p.el);
+      p.el.style.height = `${h}px`;
+      p.el.textContent = "";
+    }
+    const near = new IntersectionObserver((es) => {
+      if (!out.isConnected) return stop();
+      for (const x of es) {
+        const p = byEl.get(x.target);
+        if (!x.isIntersecting || p.on) continue;
+        const above = x.boundingClientRect.bottom < 0 && !H[p.i] && !ANCHORS;    // a guess, above the screen: what is being read stays where it is
+        const was = above ? p.el.getBoundingClientRect().height : 0;
+        fill(p);
+        if (above) { const d = p.el.getBoundingClientRect().height - was; if (Math.abs(d) > .5) scrollBy(0, d); }
+      }
+    }, { rootMargin: `${NEAR}px 0px` });
+    const far = new IntersectionObserver((es) => {
+      if (!out.isConnected) return stop();
+      for (const x of es) if (!x.isIntersecting) clear(byEl.get(x.target), x.boundingClientRect.height);
+    }, { rootMargin: `${FAR}px 0px` });
+    function stop() {
+      if (!live) return;
+      live = false; near.disconnect(); far.disconnect(); sizes && sizes.disconnect();
+      removeEventListener("resize", turned);
+    }
+    const turned = () => { if (!out.isConnected) stop(); else if (wide !== innerWidth) { wide = innerWidth; again(); } };
+    const read = () => pieces.forEach((p) => { if (p.on) { const h = p.el.getBoundingClientRect().height; if (h) H[p.i] = h; } });
+    // Full previews turned on or off, or the phone turned: the empty pieces take their new height
+    function again() {
+      kept();
+      read();
+      const each = guess();
+      for (const p of pieces) if (!p.on) stand(p, tallOf(p, each));
+    }
+    kept();
+    const box = document.createDocumentFragment();
+    for (let i = 0; i * PIECE < n; i++) {
+      const el = document.createElement("div"), p = { i, el, on: false };
+      el.className = "lpiece"; pieces.push(p); byEl.set(el, p); box.appendChild(el);
+    }
+    const each0 = guess(), room = innerHeight;
+    for (const p of pieces) p.el.style.height = `${tallOf(p, each0)}px`;
+    out.replaceChildren(box);
+    // The ones on the screen (or where it is about to be) at once, before anything is drawn. With a height above that
+    // place not known yet, every piece down to it is filled, so the place is exact.
+    const start = out.getBoundingClientRect().top + scrollY;
+    for (const p of pieces) { if (start + p.i * PIECE * each0 > at + room * 1.6) break; if (!H[p.i] && !H.likely[p.i]) fill(p); }
+    read();
+    const each = guess();
+    let y = start;
+    for (const p of pieces) {
+      const h = tallOf(p, each);
+      if (y < at + room * 1.6 && y + h > at - room * .6) fill(p);
+      else if (!p.on) stand(p, h);
+      y += h;
+    }
+    if (stay !== null && Math.abs(scrollY - stay) > 1) scrollTo(0, stay);
+    pieces.forEach((p) => { near.observe(p.el); far.observe(p.el); });
+    addEventListener("resize", turned);
+    // The page is being left: only the pieces on the screen are needed while it fades away
+    function rest() {
+      stop();
+      const off = [];
+      for (const p of pieces) if (p.on) { const r = p.el.getBoundingClientRect(); if (r.height) H[p.i] = r.height; if (r.bottom < -80 || r.top > innerHeight + 80) off.push([p, r.height]); }
+      for (const [p, h] of off) { p.on = false; p.el.style.height = `${h}px`; p.el.textContent = ""; }
+    }
+    out.longList = { stop, again, rest };
+    return out.longList;
+  }
+  // A list's order as one number, for `key`.
+  const orderOf = (ids) => { let h = 7; for (const x of ids) h = (h * 31 + (typeof x === "number" ? x : [...String(x)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) | 0, 5))) | 0; return h; };
+  // Where this page is about to be scrolled to: the place it was left at when it is come back to.
+  const placeOf = (returning) => (returning && typeof scrolls !== "undefined" ? scrolls.get(location.hash.replace(/^#/, "").split("?")[0] || "/") || 0 : 0);
+  /* Full previews on or off (`change`): the card at the top of the screen stays there. (Safari does not see to that
+     itself; the cards above it grew or shrank and the page slid away.) */
+  function keepPlace(out, under, change) {
+    const c = ANCHORS || out.getBoundingClientRect().top >= under ? null : [...out.querySelectorAll(".lcard")].find((x) => x.getBoundingClientRect().bottom > under);
+    const was = c && c.getBoundingClientRect().top;
+    change();
+    if (c) { const d = c.getBoundingClientRect().top - was; if (Math.abs(d) > .5) scrollBy(0, d); }
+  }
+
   // ---- collection pages ------------------------------------------------------
   const DIE = (size) => `<svg viewBox="0 0 20 20" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1.4" y="1.4" width="17.2" height="17.2" rx="4.6"/><g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="6" cy="14" r="1.7"/><circle cx="14" cy="14" r="1.7"/></g></svg>`;
   let sortChoice = "Shuffle";
@@ -180,7 +319,9 @@ const Lists = (() => {
     // too few of its words in the game (idioms, say): the button opens the game itself, and says so
     if (Quiz.playable) setTimeout(() => cplay.isConnected && Quiz.playable(ids).then((n) => { if (n < 3 && cplay.isConnected) cplay.querySelector("span").textContent = "Play the game"; }).catch(() => {}), 500);
     const out = view.querySelector(".clist"), sortw = view.querySelector(".csortw");
+    let first = true;
     function render(animate) {
+      const stay = scrollY;
       let rows = sort === "AZ" ? list : sort === "ZA" ? [...list].reverse() : (shuffled ??= (() => {
         const s = [...list].sort(() => Math.random() - 0.5);
         shuffles.set(shufKey, s.map((e) => e.id));
@@ -189,21 +330,21 @@ const Lists = (() => {
       if (c.keepOrder) rows = c.items.map((i) => data.byId.get(i)).filter(Boolean);
       const lettered = !c.keepOrder && rows.length >= 40 && sort !== "Shuffle";
       const tick = `<span class="cseen">${svg(IC.check, 3)}Seen</span>`;
-      let html = "", letter = null;
-      const colours = Cards.seeds(rows.map((e) => e.id));
-      rows.forEach((e) => {
-        if (lettered) {
-          const ch = e.word.normalize("NFD")[0];
-          const L1 = /\p{L}/u.test(ch) ? ch.toUpperCase() : "#";
-          if (L1 !== letter) { letter = L1; html += `<div class="lhead">${esc(letter)}</div>`; }
-        }
-        const card = Cards.html(e, colours.get(e.id), rootHtml(e, family ? rootIn(e.word) : null));
-        html += `<div class="crow2">${seen.has(seenKey(e)) ? card.replace(/(<span class="t">[^<]*<\/span>)/, `$1${tick}`) : card}</div>`;
+      const letterOf = (e) => { const ch = e.word.normalize("NFD")[0]; return /\p{L}/u.test(ch) ? ch.toUpperCase() : "#"; };
+      const order = rows.map((e) => e.id), colours = Cards.seeds(order);
+      longList(out, {
+        n: rows.length, key: `${shufKey}|${sort}|${orderOf(order)}`, ...(first ? { at: placeOf(returning) } : { stay }),
+        row(i) {
+          const e = rows[i], letter = lettered ? letterOf(e) : null;
+          const head = lettered && (!i || letterOf(rows[i - 1]) !== letter) ? `<div class="lhead">${esc(letter)}</div>` : "";
+          const card = Cards.html(e, colours.get(e.id), rootHtml(e, family ? rootIn(e.word) : null));
+          return `${head}<div class="crow2">${seen.has(seenKey(e)) ? card.replace(/(<span class="t">[^<]*<\/span>)/, `$1${tick}`) : card}</div>`;
+        },
       });
-      out.innerHTML = html;
+      first = false;
       view.querySelectorAll(".seg button").forEach((p) => p.classList.toggle("on", p.dataset.s === sort));
       // A fresh list rises in, row by row (70 ms apart, starts capped at 1.2 s).
-      if (animate) [...out.children].slice(0, 40).forEach((r, i) => rise(r, Math.min((i + 1) * 70, 1200)));
+      if (animate) [...out.querySelectorAll(".lhead, .crow2")].slice(0, 40).forEach((r, i) => rise(r, Math.min((i + 1) * 70, 1200)));
     }
     view.querySelectorAll(".seg button").forEach((p) => p.addEventListener("click", () => {
       const s = p.dataset.s;
@@ -227,7 +368,7 @@ const Lists = (() => {
       const seenG = [...out.querySelectorAll(".lcard .wrow .g")].filter((g) => { const q = g.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; });
       const before = seenG.map((g) => g.offsetHeight);
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-      out.classList.toggle("full", on);
+      keepPlace(out, top + 112, () => { out.classList.toggle("full", on); out.longList.again(); });
       store.set("fullPreviews", on);
       seenG.forEach((g, i) => { const h = g.offsetHeight; if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" }); });
     };
@@ -501,11 +642,12 @@ const Lists = (() => {
       const on = chips.querySelector(".lchip.on");
       if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
     }
+    let firstPlace = placeOf(Motion.back);      // (coming back to it: the cards where the reader left off are there at once)
     function drawPage() {
       if (newestFirst === null) newestFirst = store.get("savedNewestFirst", true);
       if (listId === WISH) return drawWish();
       if (listId === NOTES) return Notes.drawList(page);
-      const rows = rowsOf(listId);
+      const rows = rowsOf(listId), stay = scrollY;
       const name = listId === SAVED ? "Saved words" : (own ? own.name : "");
       if (!rows.length) {
         page.innerHTML = Search_empty(listId === SAVED ? "No saved words yet" : `Nothing in “${name}” yet`,
@@ -515,7 +657,7 @@ const Lists = (() => {
       Cards.seeds(rows.map((r) => r.e.id), colours);
       const full = store.get("fullPreviews", false);
       page.innerHTML = `<div class="lsortrow"><div class="seg"><button data-n="1" class="${newestFirst ? "on" : ""}">${newestFirst ? `<span class="ck">${CHECK}</span>` : ""}Newest</button><button data-n="0" class="${newestFirst ? "" : "on"}">${newestFirst ? "" : `<span class="ck">${CHECK}</span>`}Alphabetical</button></div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${LINES}Full previews</button></div>
-        <div class="srows${full ? " full" : ""}">${rows.map((r) => swipeRow(r.e)).join("")}</div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
+        <div class="srows${full ? " full" : ""}"></div><div class="shint">Swipe a word to the left to remove it</div><div style="height:96px"></div>`;
       page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { newestFirst = b.dataset.n === "1"; store.set("savedNewestFirst", newestFirst); drawPage(); }));
       // Full previews (user's pick, 12 Dec 2026): every card shows its whole preview, to read straight through
       // a list; tapped again, the short cards. Remembered. The cards in view open (or close) smoothly.
@@ -525,20 +667,24 @@ const Lists = (() => {
         const seen = [...srows.querySelectorAll(".lcard .wrow .g")].filter((g) => { const r = g.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
         const before = seen.map((g) => g.offsetHeight);
         b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-        srows.classList.toggle("full", on);
+        keepPlace(srows, page.querySelector(".lsortrow").getBoundingClientRect().bottom, () => { srows.classList.toggle("full", on); srows.longList.again(); });
         store.set("fullPreviews", on);
         seen.forEach((g, i) => {
           const h = g.offsetHeight;
           if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" });
         });
       };
-      page.querySelectorAll(".srow").forEach((r) => swipeable(r, () => {
-        const e = data.byId.get(Number(r.dataset.id));
-        const src = listId;
-        removeRow(src, e.id);
-        drawChips(); drawPage();
-        undoPill(view, e.word, () => { undo(); drawChips(); drawPage(); });
-      }));
+      const order = rows.map((r) => r.e.id), src = listId;
+      longList(page.querySelector(".srows"), {
+        n: rows.length, row: (i) => swipeRow(rows[i].e), key: `list${src}|${orderOf(order)}`, ...(firstPlace === null ? { stay } : { at: firstPlace }),
+        wire: (piece) => piece.querySelectorAll(".srow").forEach((r) => swipeable(r, () => {
+          const e = data.byId.get(Number(r.dataset.id));
+          removeRow(src, e.id);
+          drawChips(); drawPage();
+          undoPill(view, e.word, () => { undo(); drawChips(); drawPage(); });
+        })),
+      });
+      firstPlace = null;
     }
     function drawWish() {
       const w = wishlist();
@@ -735,5 +881,6 @@ const Lists = (() => {
 
   return { collectionPage, sectionPage, familiesPage, familyPage, listsPage, saveSheet, keptAnywhere, prompt, askNewList, L,
     // for the My notes page (notes.js), dressed as a collection's page
+    longList, orderOf, placeOf, keepPlace,
     paintedTop, wireTop, rise, LINES, SEARCH, CLOSE, wireBack };
 })();
