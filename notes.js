@@ -1424,6 +1424,23 @@ const Notes = (() => {
       seenG.forEach((g, i) => { const h = g.offsetHeight; if (h !== before[i]) g.animate([{ height: before[i] + "px", overflow: "hidden" }, { height: h + "px", overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" }); });
     };
   }
+  // How many words you have written about (owner, 25 Dec 2026): a big number under the page's name, each digit a
+  // little drum. The drums turn to the number as the page opens, and turn on by themselves as notes come in.
+  function tally(box, n, still) {
+    const s = n.toLocaleString("en-US"), was = box.dataset.n || "";
+    if (s === was) return;
+    box.dataset.n = s;
+    box.setAttribute("aria-label", `${s} ${n === 1 ? "word" : "words"} you have written about`);
+    box.querySelector(".ncap").innerHTML = `${n === 1 ? "word" : "words"} you have<br>written about`;
+    const b = box.querySelector("b"), drum = `<em>${[..."0123456789"].map((d) => `<u>${d}</u>`).join("")}</em>`;
+    if (s.length !== was.length) {
+      const old = was.replace(/\D/g, "").padStart(s.replace(/\D/g, "").length, "0"); let k = 0;
+      b.innerHTML = [...s].map((c) => (/\d/.test(c) ? `<i style="--d:${still ? c : old[k++]}">${drum}</i>` : `<s>${c}</s>`)).join("");
+      b.offsetWidth;                            // (the drums stand where they were before they turn)
+    }
+    const ds = [...s].filter((c) => /\d/.test(c)), cols = b.querySelectorAll("i");
+    cols.forEach((i, k) => { i.style.setProperty("--w", `${was ? 0 : 260 + k * 90}ms`); i.style.setProperty("--d", ds[k]); });
+  }
   const SORTS = [["new", "Newest"], ["az", "A to Z"], ["mix", "Shuffle"]];
   // the side menu's My notes page (#/notes)
   function page(view, opts = {}) {
@@ -1432,9 +1449,10 @@ const Notes = (() => {
     const { svg, IC } = Library, D = Library.DIE, L = Lists;
     const has = load().length > 0;
     const { night, html: topHtml } = L.paintedTop(view, { art: "notes", label: "Your notebook", title: "My notes", blurb: "Every word you have written about", die: has }); view.classList.add("pwnotes");
+    const tag = `<p class="ctag">Every word you have written about</p>`, numbered = has ? topHtml.replace(tag, `<p class="ctag nnum" role="img"><b aria-hidden="true"></b><span class="ncap"></span></p>`) : topHtml;
     const full = store.get("fullPreviews", false);
     const searchable = new Set(load().map((n) => n.key)).size > 5;
-    view.insertAdjacentHTML("beforeend", `${topHtml}
+    view.insertAdjacentHTML("beforeend", `${numbered}
       ${has ? `<div class="cbtns"><button class="csurp" data-press="0.96">${D(20)}<span>Surprise me</span></button><button class="cplay" data-press="0.96">${svg(IC.star, 2.2)}<span>Play these</span></button>${searchable ? `<button class="csrch" data-press="0.92" aria-label="Search your notes">${L.SEARCH}</button>
           <div class="fsearch nfs"><span class="ico">${L.SEARCH}</span><input placeholder="Search your notes" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="fclr" aria-label="Close search">${L.CLOSE}</button></div>` : ""}</div>`
         : `<div class="nsnone2"><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div>`}
@@ -1467,7 +1485,7 @@ const Notes = (() => {
     const ids = () => wordsWithNotes("", "new").map((x) => x.e.id), cplay = view.querySelector(".cplay");
     cplay.onclick = () => (typeof Quiz !== "undefined" && Quiz.playSet ? Quiz.playSet(ids(), "My notes") : go("#/quiz"));
     if (typeof Quiz !== "undefined" && Quiz.playable) setTimeout(() => cplay.isConnected && Quiz.playable(ids()).then((n) => { if (n < 3 && cplay.isConnected) cplay.querySelector("span").textContent = "Play the game"; }).catch(() => {}), 500);
-    const out = view.querySelector(".nclist"), inp = view.querySelector(".nfs input"), clr = view.querySelector(".nfs .fclr"), colours = new Map();
+    const out = view.querySelector(".nclist"), inp = view.querySelector(".nfs input"), clr = view.querySelector(".nfs .fclr"), colours = new Map(), num = view.querySelector(".nnum");
     let first = true, deepT = 0;
     // (a long definition is searched whole, a moment after its beginning: notedefs.js)
     function deeper(q) {
@@ -1482,6 +1500,7 @@ const Notes = (() => {
     }
     function render(animate) {
       const stay = scrollY, raw = inp ? inp.value.trim() : "", all = deeper(raw.toLowerCase()), ws = wordsWithNotes(raw.toLowerCase());
+      if (!raw && num) tally(num, ws.length, returning);
       Cards.seeds(ws.map((x) => x.e.id), colours);
       if (ws.length) L.longList(out, { n: ws.length, row: (i) => `<div class="crow2">${noteCard(ws[i], colours.get(ws[i].e.id))}</div>`, key: `notes|${L.orderOf(ws.map((x) => x.key + x.t + x.front.id))}`, ...(first ? { at: L.placeOf(returning) } : { stay }) });
       else { out.longList && out.longList.stop(); out.innerHTML = `<p class="nnone">${all ? `No notes match “${escH(raw)}”.` : "Looking inside your notes…"}</p>`; }

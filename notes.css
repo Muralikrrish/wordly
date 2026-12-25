@@ -396,3 +396,15 @@ html[data-theme="dark"] .nsa-st.offline, html[data-theme="dark"] .nsa-st.error {
 .nsa-r.del b, .nsa-r.del > svg { color: #C8505E; }
 html[data-theme="dark"] .nsa-r.del b, html[data-theme="dark"] .nsa-r.del > svg { color: #FF9AA6; }
 .nsa-r.del.arm { background: rgba(200,80,94,.1); }
+
+/* My notes: how many words you have written about, in digits that turn like little drums (25 Dec 2026) */
+.view.pwnotes .ctag.nnum { display: flex; align-items: center; gap: 12px; margin: 3px 0 0; max-width: none; }
+.nnum b { display: flex; font: 700 48px/1.16 Outfit, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--xacc); }
+.nnum i { display: block; width: .585em; height: 1.16em; overflow: hidden; font-style: normal; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+.nnum em { display: block; font-style: normal; transform: translateY(calc(var(--d) * -1.16em)); transition: transform 1.1s cubic-bezier(.16, 1, .3, 1) var(--w, 0ms); }
+.nnum u { display: block; height: 1.16em; margin: 0 -.12em; text-align: center; text-decoration: none; }
+.nnum s { text-decoration: none; margin: 0 1px; }
+.nnum .ncap { font: 500 15px/19px Outfit, sans-serif; color: var(--xmut); }
+html.wd .view.pwnotes .nnum b { font-size: calc(48px * var(--wz)); }
+html.wd .view.pwnotes .nnum .ncap { font-size: calc(15px * var(--wz)); line-height: 1.28; }
+@media (prefers-reduced-motion: reduce) { .nnum em { transition: none; } }
