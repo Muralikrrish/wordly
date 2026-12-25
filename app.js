@@ -883,7 +883,7 @@ async function route(ev) {
     case "privacy": Menu.privacyPage($view); break;
     case "say": Menu.sayGuidePage($view); break;
     case "review": await Review.page($view); break;
-    case "notes": Notes.page($view, { returning }); break;      // My notes: every word with notes (side menu, 20 Dec 2026)
+    case "notes": if (NoteDefs.some()) await NoteDefs.opened; Notes.page($view, { returning }); break;      // My notes: every word with notes (side menu, 20 Dec 2026)
     case "plan": Learn.planPage($view); break;
     case "progress": Learn.progressPage($view); break;
     case "quiz": await (parts[1] === "play" ? Quiz.playPage($view, { returning })

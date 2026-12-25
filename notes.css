@@ -203,6 +203,10 @@ html[data-theme="dark"] .ned-th { box-shadow: 0 0 0 2.5px rgba(255,255,255,.25);
 .ned-done { flex: none; padding: 11px 16px; border: 0; border-radius: 22px; background: var(--nacc); color: #fff; font: 600 15.5px/1 Outfit, sans-serif; box-shadow: 0 6px 16px rgba(200,80,94,.3); }
 .ned-sc { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 16px 0; }
 .ned-paper { padding: 18px 16px 12px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(58,35,80,.08); min-height: 320px; display: flex; flex-direction: column; }
+/* a long definition still on its way from the cloud: the letters at play on the paper (25 Dec 2026) */
+.nedwait { --acc: #C2543F; --acc-rgb: 194,84,63; --accent-rgb: 194,84,63; }
+html[data-theme="dark"] .nedwait { --acc: #FFC24B; --acc-rgb: 255,194,75; --accent-rgb: 255,194,75; }
+.nedwait .dloadwrap { padding: 34px 0 10px; }
 html[data-theme="dark"] .ned-paper { background: #26224A; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .ned-q { display: flex; gap: 10px; padding: 11px 14px; margin-bottom: 16px; border-radius: 14px; background: color-mix(in srgb, var(--hl) 38%, transparent); }
 .ned-q .qbar { width: 4px; flex: none; border-radius: 2px; background: var(--dot); }

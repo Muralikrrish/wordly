@@ -76,7 +76,8 @@ const NoteSync = (() => {
         refresh: r.refreshToken, id: r.idToken, exp: Date.now() + (Number(r.expiresIn || 3600) - 120) * 1000, lastTs: null, at: 0 };
       wr(AK, acct); wr(ASKED, 1);
       // everything already on this phone goes up the first time
-      const d = rd(DK, {}); for (const n of Notes._raw()) d[n.id] = Date.now(); wr(DK, d);
+      const d = rd(DK, {}); for (const n of Notes._raw()) if (!NoteDefs.isDef(n)) d[n.id] = Date.now(); wr(DK, d);
+      await NoteDefs.opened; await NoteDefs.markAll();
       tell();
       const before = Notes.count();
       await sync();
@@ -180,6 +181,7 @@ const NoteSync = (() => {
     if (busy) return busy;
     busy = (async () => {
       state = "syncing"; tell();
+      NoteDefs.join(cloud());
       try {
         const q = { from: [{ collectionId: "notes" }] };
         if (acct.lastTs) q.where = { fieldFilter: { field: { fieldPath: "ts" }, op: "GREATER_THAN", value: { timestampValue: acct.lastTs } } };
@@ -189,6 +191,7 @@ const NoteSync = (() => {
         for (const r of remote) if (r.ts) { const t = norm(r.ts); if (!last || t > last) last = t; }
         merge(remote);
         await push();
+        if (acct) await NoteDefs.sync(cloud());                          // the long definitions, by their own way (notedefs.js)
         if (acct) { acct.lastTs = last; acct.at = Date.now(); wr(AK, acct); }
         state = "idle";
       } catch (e) {
@@ -198,7 +201,9 @@ const NoteSync = (() => {
     })();
     return busy;
   }
+  const cloud = () => (cloud.of && cloud.of.uid === acct.uid ? cloud.of : (cloud.of = { api, db: DB, docs: DOCS, uid: acct.uid }));
   function touch(n, deleted) {
+    if (NoteDefs.isDef(n)) { if (acct) { clearTimeout(timer); timer = setTimeout(sync, 2000); } return; }     // (it keeps its own marks)
     const d = rd(DK, {}); d[n.id] = Date.now(); wr(DK, d);
     const g = rd(GK, {});
     if (deleted) g[n.id] = Date.now(); else delete g[n.id];
@@ -206,9 +211,10 @@ const NoteSync = (() => {
     if (acct) { clearTimeout(timer); timer = setTimeout(sync, 2000); }
   }
 
-  function signOut() { acct = null; wr(AK, null); state = "idle"; clearTimeout(timer); tell(); }
+  function signOut() { acct = null; cloud.of = null; NoteDefs.out(); wr(AK, null); state = "idle"; clearTimeout(timer); tell(); }
   // Delete my notes from the cloud: the copy kept with Google and the sign-in itself (notes on this phone stay)
   async function wipe() {
+    await NoteDefs.wipe(cloud());
     const rows = await api(`${DB}/users/${acct.uid}:runQuery`, { structuredQuery: { from: [{ collectionId: "notes" }], select: { fields: [{ fieldPath: "__name__" }] } } });
     const names = rows.filter((r) => r.document).map((r) => r.document.name);
     for (let i = 0; i < names.length; i += 300) await api(`${DB}:commit`, { writes: names.slice(i, i + 300).map((name) => ({ delete: name })) });

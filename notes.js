@@ -76,21 +76,38 @@ const Notes = (() => {
     if (typeof NoteMd === "undefined") return list;
     const raw = {}, done = [];
     for (const n of list) {
+      if (isDef(n)) continue;                    // (a definition is kept formatted, and only its beginning is here)
       let h = null; try { h = NoteMd.fix(n.html); if (h != null) h = clean(h); } catch { h = null; }
       if (h != null && h !== n.html) { raw[n.id] = n.html; n.html = h; done.push(n); }
     }
     if (!done.length) return list;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: list }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: list.filter((n) => !isDef(n)) }));
       localStorage.setItem("notes-raw", JSON.stringify(Object.assign(raw, JSON.parse(localStorage.getItem("notes-raw") || "{}"))));
     } catch { /* full or private */ }
     setTimeout(() => done.forEach((n) => synced(n)), 0);
     return list;
   }
+  // Long definitions (ids "d-…") stand among the notes with only their beginning; the rest is notedefs.js's (25 Dec 2026)
+  const isDef = (n) => typeof NoteDefs !== "undefined" && NoteDefs.isDef(n);
   function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: cache })); } catch { /* full or private */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, notes: cache.filter((n) => !isDef(n)) })); } catch { /* full or private */ }
     // ask Safari to keep this site's storage (notes are the reader's own writing)
     if (!asked && navigator.storage && navigator.storage.persist) { asked = true; navigator.storage.persist().catch(() => {}); }
+    subs.forEach((f) => f());
+  }
+  // definitions' beginnings from this device or the cloud: [add] new or changed ones, [gone] deleted ones
+  function defs(add, gone = []) {
+    const list = load(), at = new Map(list.map((n, i) => [n.id, i])), out = new Set(gone);
+    for (const r of add) { const i = at.get(r.id); if (i === undefined) { at.set(r.id, list.length); list.push(r); } else Object.assign(list[i], r); }
+    if (out.size) cache = list.filter((n) => !out.has(n.id));
+    subs.forEach((f) => f());
+    if (!ed && live() && [...add.map((r) => r.key), ...(out.size ? [cur.key] : [])].includes(cur.key)) repaint();
+  }
+  // a definition written or changed here: the lists are told, its text is kept and sent on
+  function saveDef(n, html) {
+    n.updated = Date.now(); if (!load().includes(n)) load().push(n);
+    NoteDefs.put(n, html).then(() => synced(n));
     subs.forEach((f) => f());
   }
   const keyOf = (e) => `${e.word}|${e.type || ""}`;
@@ -101,7 +118,11 @@ const Notes = (() => {
   function add(n) { load().push(n); persist(); synced(n); return n; }
   function save(n) { n.updated = Date.now(); if (!load().includes(n)) load().push(n); persist(); synced(n); }
   // (its voice notes go once it can't be brought back any more: undoPill)
-  function remove(n) { cache = load().filter((x) => x.id !== n.id); persist(); synced(n, true); }
+  function remove(n) {
+    cache = load().filter((x) => x.id !== n.id);
+    if (isDef(n)) { NoteDefs.drop(n.id).then(() => synced(n, true)); subs.forEach((f) => f()); return; }
+    persist(); synced(n, true);
+  }
   // highlights of a word, numbered in the order they were made
   const numbered = (k) => forKey(k).filter((n) => n.kind === "h").sort((a, b) => a.created - b.created).map((n, i) => Object.assign(n, { num: i + 1 }));
   const entryOf = (n) => {   // the word's entry now (numbers move as words are added)
@@ -226,6 +247,7 @@ const Notes = (() => {
   function mount(view, body, e, sections) {
     clearPick();
     cur = { view, body, e, key: keyOf(e), sections, focus: null };
+    if (typeof NoteDefs !== "undefined") NoteDefs.ready(forKey(cur.key));      // (their whole texts, so a tap opens them at once)
     const intro = body.querySelector(".dprose.intro");
     if (intro) paintIn(intro, "intro");
     const so = body.querySelector(".wdopen .body > .dprose");      // (wide: the summary standing open at the side, word.js)
@@ -747,18 +769,58 @@ const Notes = (() => {
       const i = [...en.querySelectorAll(".nchk > li")].indexOf(li);
       li.dataset.done = li.dataset.done === "1" ? "0" : "1"; tick(6);
       // (in the note as it is kept: the card may hold only its start)
-      const all = new DOMParser().parseFromString(`<div>${n.html}</div>`, "text/html").body.firstChild, it = all.querySelectorAll(".nchk > li")[i];
-      if (it) { it.dataset.done = li.dataset.done; n.html = clean(all.innerHTML); save(n); }
+      const tickIn = (html) => {
+        const all = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").body.firstChild, it = all.querySelectorAll(".nchk > li")[i];
+        if (!it) return;
+        it.dataset.done = li.dataset.done;
+        if (isDef(n)) saveDef(n, clean(all.innerHTML)); else { n.html = clean(all.innerHTML); save(n); }
+      };
+      if (isDef(n)) NoteDefs.text(n).then((t) => t != null && tickIn(t)); else tickIn(n.html);
       return;
     }
     tick(); edit(n);
   }
 
   // ---- Editor 2, "Wordly paper" ---------------------------------------------------------------------
-  let ed = null;
-  function edit(n) {
+  let ed = null, opening = null;
+  // A long definition's whole text, before the editor opens. Here already (nearly always): at once. Still in the cloud:
+  // the paper comes up with the word's letters at play and a fact to read, and the writing takes their place (owner, 25 Dec 2026).
+  function openDef(n) {
+    if (opening) return;
+    const e = cur.e, page = cur, me = opening = { on: true };
+    let paper = null;
+    const shut = () => {
+      if (!paper) return; const p = paper; paper = null; p.stop && p.stop(); document.documentElement.classList.remove("ned-open");
+      p.el.animate(wideOn() ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "none" }, { transform: "translate3d(0, 100%, 0)" }], { duration: 300, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => p.el.remove();
+    };
+    const leave = () => { if (opening === me) opening = null; me.on = false; shut(); };
+    const wait = setTimeout(() => {
+      if (!me.on || cur !== page || !live()) return leave();
+      const el = document.createElement("div");
+      el.className = "ned nedwait"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Note on ${e.word}`);
+      el.innerHTML = `<div class="ned-top"><button class="ned-bk" aria-label="Close">${sv(I.back, 22, 2.4)}</button><span class="ned-w"><b>${escH(e.word)}</b><small>Journal · ${day(n.created)}</small></span></div><div class="ned-sc"><div class="ned-paper">${Word.loadingBody({ word: e.word })}</div></div>`;
+      document.body.appendChild(el); document.documentElement.classList.add("ned-open");
+      el.animate(wideOn() ? [{ opacity: 0, transform: "translate3d(0, 34px, 0)" }, { opacity: 1, transform: "none" }] : [{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: wideOn() ? 300 : 420, easing: "cubic-bezier(.2, 0, 0, 1)" });
+      el.querySelector(".ned-bk").onclick = () => { tick(6); leave(); };
+      paper = { el, stop: Word.runLoading(el.querySelector(".dload")) };
+      addEventListener("hashchange", leave, { once: true });
+    }, 90);
+    NoteDefs.need(n, () => me.on && cur === page && live()).then((t) => {
+      clearTimeout(wait);
+      if (!me.on || t == null || cur !== page || !live()) return leave();
+      opening = null; me.on = false;
+      const now = load().find((x) => x.id === n.id), p = paper; if (!now) return shut();
+      removeEventListener("hashchange", leave);
+      if (p) { paper = null; p.stop && p.stop(); }
+      edit(now, t, !!p);
+      if (p) setTimeout(() => p.el.remove(), 280);                         // (the same paper, now with its writing)
+    }, () => { clearTimeout(wait); leave(); });
+  }
+  function edit(n, given, still) {
     if (ed || !live()) return;
     hideBar();
+    if (n && isDef(n) && given == null) { given = NoteDefs.whole(n); if (given == null) return openDef(n); }
+    let kept = n ? (given != null ? given : n.html) : "";                  // (the note's whole writing, as last kept)
     const e = cur.e, isNew = !n;
     if (!n) n = { id: newId(), key: cur.key, word: e.word, type: e.type || "", kind: "j", html: "", created: Date.now(), updated: Date.now() };
     const num = n.kind === "h" ? (numbered(cur.key).find((x) => x.id === n.id) || {}).num : 0;
@@ -771,7 +833,7 @@ const Notes = (() => {
         <span class="ned-w"><b>${escH(e.word)}</b><small>${sub}</small></span><button class="ned-del" aria-label="${n.kind === "h" ? "Remove highlight" : "Delete note"}">${sv(I.trash, 20, 1.9)}</button><button class="ned-done">Done</button></div>
       <div class="ned-sc"><div class="ned-paper">
         ${n.kind === "h" ? `<div class="ned-q c-${n.color}"><span class="qbar"></span><div><div class="k">Highlight ${num}</div><div class="s">“${escH(n.quote)}”</div></div></div>` : ""}
-        <div class="ned-doc nrich" contenteditable="true" spellcheck="true" data-ph="${n.kind === "h" ? "Add a note to this highlight" : `Write anything about ${escH(e.word)}`}">${n.html}</div></div>
+        <div class="ned-doc nrich" contenteditable="true" spellcheck="true" data-ph="${n.kind === "h" ? "Add a note to this highlight" : `Write anything about ${escH(e.word)}`}">${kept}</div></div>
         <div class="ned-pad"></div></div>
       <div class="ned-fb"><div class="r"><button class="b sel" data-p="style" aria-label="Text style"><span class="sl">Body</span>${sv(I.down, 16)}</button><i class="sp"></i>
           <button class="b" data-x="bold" style="font-weight:700">B</button><button class="b" data-x="italic" style="font-style:italic">I</button>
@@ -792,7 +854,8 @@ const Notes = (() => {
     const over = () => wr.getBoundingClientRect().width > wb.getBoundingClientRect().width;
     for (let f = 20; f >= 14 && over(); f--) wb.style.fontSize = `${f}px`;
     if (over()) wb.classList.add("two");
-    ed = { el, n, doc, isNew, saved: null, sheet: null, sy: scrollY };
+    ed = { el, n, doc, isNew, saved: null, sheet: null, sy: scrollY, get kept() { return kept; }, keep(h) { kept = h; if (isDef(n)) saveDef(n, h); else { n.html = h; save(n); } } };
+    const me = ed;
     // A new note starts with the keyboard up. iPhone shows the keyboard only inside the tap, but the
     // writing is still sliding up from below the screen then, and iPhone scrolled the whole page up to
     // find it, hiding the writing above the screen (owner, 19 Dec 2026). So a hidden field near the top
@@ -804,7 +867,7 @@ const Notes = (() => {
       document.body.appendChild(px); px.focus({ preventScroll: true }); ed.px = px;
     }
     // (a bigger screen: the sheet of paper lifts into place, it doesn't travel up the whole window)
-    el.animate(wideOn() ? [{ opacity: 0, transform: "translate3d(0, 34px, 0)" }, { opacity: 1, transform: "none" }] : [{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: wideOn() ? 300 : 420, easing: "cubic-bezier(.2, 0, 0, 1)" }).onfinish = () => {
+    el.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : wideOn() ? [{ opacity: 0, transform: "translate3d(0, 34px, 0)" }, { opacity: 1, transform: "none" }] : [{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: still ? 260 : wideOn() ? 300 : 420, easing: "cubic-bezier(.2, 0, 0, 1)" }).onfinish = () => {
       if (!ed || ed.el !== el || !ed.px) return;
       const px = ed.px; ed.px = null;
       if (document.activeElement === px) { doc.focus({ preventScroll: true }); caretEnd(doc); }
@@ -817,10 +880,9 @@ const Notes = (() => {
     let t = 0;
     const store = () => {
       const html = clean(doc.innerHTML);
-      if (html === n.html) return;
-      n.html = html;
-      if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { if (load().includes(n)) { cache = load().filter((x) => x !== n); persist(); synced(n, true); } return; }
-      save(n);
+      if (html === kept) return;
+      if (n.kind === "j" && !plain(html) && !voiceIds(html).length) { kept = html; if (!isDef(n)) n.html = html; if (load().includes(n)) remove(n); return; }
+      me.keep(html);
     };
     // Each new line is a paragraph (<p>), and the first line typed into an empty note becomes one too, so
     // every line has the same gap under it, the one the meaning uses.
@@ -922,7 +984,7 @@ const Notes = (() => {
 
     // The bin sits in the top bar, in sight however long the note is (owner, 23 Dec 2026: at the note's foot it was
     // a long way down). One tap: the note goes, and an Undo pill brings it back.
-    bin.onclick = () => { clearTimeout(t); store(); tick(14); const kept = load().includes(n); if (kept) remove(n); n.gone = true; close(); if (kept) undoPill(n); };
+    bin.onclick = () => { clearTimeout(t); store(); tick(14); const was = load().includes(n); if (was) { n.back = kept; remove(n); } n.gone = true; close(); if (was) undoPill(n); };
     // a keyboard's Esc puts away what is open: a tool's card, a picker, then the note itself
     // (heard on the whole page: a note only being read holds no cursor, so the key would not reach it)
     if (wideOn()) document.addEventListener("keydown", function esc(ev) {
@@ -974,7 +1036,7 @@ const Notes = (() => {
     u.querySelector("button").onclick = () => {
       clearTimeout(tm); pill = null; tick(10); out();
       delete n.gone; if (cur && cur.key === n.key) cur.focus = n.id;
-      save(n);                                   // (its date is now, so the other phones bring it back too)
+      if (isDef(n)) saveDef(n, n.back); else save(n);     // (its date is now, so the other phones bring it back too)
       if (!ed) repaint();
     };
   }
@@ -1016,7 +1078,7 @@ const Notes = (() => {
     if (!n.gone) {
       ed.store();
       // symbols that were typed, not pasted, turn into formatting when the note is done
-      if (load().includes(n) && typeof NoteMd !== "undefined") { let h = null; try { h = NoteMd.fix(n.html); } catch { /* left as typed */ } if (h != null && (h = clean(h)) !== n.html) { n.html = h; save(n); } }
+      if (load().includes(n) && typeof NoteMd !== "undefined") { let h = null; try { h = NoteMd.fix(ed.kept); } catch { /* left as typed */ } if (h != null && (h = clean(h)) !== ed.kept) ed.keep(h); }
     }
     closePop(true);
     if (ed.sheet) ed.sheet.remove();
@@ -1271,6 +1333,9 @@ const Notes = (() => {
   // searching, the note that matched) in front of its deck. The My notes tab in My lists shows the same cards.
   const colOf = (n) => (n.kind === "h" ? n.color : "j");
   let notesSort = null, mixOrder = null, lastSurprise = null;
+  const AZ = new Intl.Collator("en", { sensitivity: "base" });
+  // the definitions with the searched words further down than their beginnings (looked for a moment after each letter)
+  const found = { q: "", hits: null };
   function sortNow() {
     if (notesSort === null) { try { notesSort = localStorage.getItem("notesSort") || "new"; } catch { notesSort = "new"; } }
     if (!["new", "az", "mix"].includes(notesSort)) notesSort = "new";
@@ -1278,21 +1343,21 @@ const Notes = (() => {
   }
   function setSort(v) { notesSort = v; try { localStorage.setItem("notesSort", v); } catch { /* private */ } }
   function wordsWithNotes(q, sort = sortNow()) {
-    const by = new Map();
+    const by = new Map(), deep = q && found.q === q ? found.hits : null;
     for (const n of load()) { if (!by.has(n.key)) by.set(n.key, []); by.get(n.key).push(n); }
     const out = [];
     for (const [key, ns] of by) {
       ns.sort((a, b) => b.updated - a.updated);
       let front = ns[0];
       if (q) {
-        const hit = ns.find((n) => `${(n.quote || "").toLowerCase()} ${said(n)}`.includes(q));
+        const hit = ns.find((n) => (deep && deep.has(n.id)) || `${(n.quote || "").toLowerCase()} ${said(n)}`.includes(q));
         if (!hit && !ns[0].word.toLowerCase().includes(q)) continue;
         if (hit) front = hit;
       }
       const e = entryOf(ns[0]);
       if (e) out.push({ key, word: ns[0].word, type: ns[0].type, notes: ns, front, t: ns[0].updated, e });
     }
-    if (sort === "az") return out.sort((a, b) => a.word.localeCompare(b.word, "en", { sensitivity: "base" }));
+    if (sort === "az") return out.sort((a, b) => AZ.compare(a.word, b.word));
     if (sort === "mix") {
       mixOrder = mixOrder || new Map();
       for (const x of out) if (!mixOrder.has(x.key)) mixOrder.set(x.key, Math.random());
@@ -1403,12 +1468,23 @@ const Notes = (() => {
     cplay.onclick = () => (typeof Quiz !== "undefined" && Quiz.playSet ? Quiz.playSet(ids(), "My notes") : go("#/quiz"));
     if (typeof Quiz !== "undefined" && Quiz.playable) setTimeout(() => cplay.isConnected && Quiz.playable(ids()).then((n) => { if (n < 3 && cplay.isConnected) cplay.querySelector("span").textContent = "Play the game"; }).catch(() => {}), 500);
     const out = view.querySelector(".nclist"), inp = view.querySelector(".nfs input"), clr = view.querySelector(".nfs .fclr"), colours = new Map();
-    let first = true;
+    let first = true, deepT = 0;
+    // (a long definition is searched whole, a moment after its beginning: notedefs.js)
+    function deeper(q) {
+      clearTimeout(deepT);
+      if (q.length < 2 || found.q === q || !load().some(isDef)) return true;
+      deepT = setTimeout(() => NoteDefs.search(q, load()).then((hits) => {
+        if (!hits) return;
+        found.q = q; found.hits = hits;
+        if (view.isConnected && inp.value.trim().toLowerCase() === q) render(false);
+      }), 220);
+      return false;
+    }
     function render(animate) {
-      const stay = scrollY, raw = inp ? inp.value.trim() : "", ws = wordsWithNotes(raw.toLowerCase());
+      const stay = scrollY, raw = inp ? inp.value.trim() : "", all = deeper(raw.toLowerCase()), ws = wordsWithNotes(raw.toLowerCase());
       Cards.seeds(ws.map((x) => x.e.id), colours);
       if (ws.length) L.longList(out, { n: ws.length, row: (i) => `<div class="crow2">${noteCard(ws[i], colours.get(ws[i].e.id))}</div>`, key: `notes|${L.orderOf(ws.map((x) => x.key + x.t + x.front.id))}`, ...(first ? { at: L.placeOf(returning) } : { stay }) });
-      else { out.longList && out.longList.stop(); out.innerHTML = `<p class="nnone">No notes match “${escH(raw)}”.</p>`; }
+      else { out.longList && out.longList.stop(); out.innerHTML = `<p class="nnone">${all ? `No notes match “${escH(raw)}”.` : "Looking inside your notes…"}</p>`; }
       first = false;
       view.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.s === sortNow()));
       if (animate) [...out.querySelectorAll(".crow2, .nnone")].slice(0, 40).forEach((r, i) => L.rise(r, Math.min((i + 1) * 70, 1200)));
@@ -1486,5 +1562,5 @@ const Notes = (() => {
 
   return { mount, paintSection, drawList, page, has: (e) => forKey(keyOf(e)).length > 0, count: () => load().length, all: () => load().slice(), keyOf, on: (f) => subs.add(f), plain,
     // for notesync.js: the notes as kept, and a whole new set from the cloud (no echo back to it)
-    _raw: () => load(), _put: (arr) => { cache = tidy(arr); persist(); if (!ed) repaint(); } };
+    _raw: () => load(), _defs: defs, _put: (arr) => { cache = tidy(arr); persist(); if (!ed) repaint(); } };
 })();

@@ -1866,5 +1866,5 @@ const Word = (() => {
     });
   }
 
-  return { render, speak, prefetch, speech, SPEAKER, sayItHtml };
+  return { render, speak, prefetch, speech, SPEAKER, sayItHtml, loadingBody, runLoading };
 })();
