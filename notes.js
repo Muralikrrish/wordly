@@ -783,6 +783,15 @@ const Notes = (() => {
 
   // ---- Editor 2, "Wordly paper" ---------------------------------------------------------------------
   let ed = null, opening = null;
+  // the open note takes the word page's colours at this hour (its background and its ink), so it looks as its card does
+  // there (owner, 25 Dec 2026)
+  function pageHue(el) {
+    const v = [...document.querySelectorAll("#app > .view")].reverse().find((x) => x.style.getPropertyValue("--phink") && x.style.getPropertyValue("--pg0"));
+    document.documentElement.style.setProperty("--nedbg", v ? v.style.getPropertyValue("--pg1") : "");
+    if (!v) return;
+    for (const k of ["--pg0", "--pg1", "--pg2", "--phink"]) el.style.setProperty(k, v.style.getPropertyValue(k));
+    el.classList.add("hue");
+  }
   // A long definition's whole text, before the editor opens. Here already (nearly always): at once. Still in the cloud:
   // the paper comes up with the word's letters at play and a fact to read, and the writing takes their place (owner, 25 Dec 2026).
   function openDef(n) {
@@ -799,7 +808,7 @@ const Notes = (() => {
       const el = document.createElement("div");
       el.className = "ned nedwait"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Note on ${e.word}`);
       el.innerHTML = `<div class="ned-top"><button class="ned-bk" aria-label="Close">${sv(I.back, 22, 2.4)}</button><span class="ned-w"><b>${escH(e.word)}</b><small>Journal · ${day(n.created)}</small></span></div><div class="ned-sc"><div class="ned-paper">${Word.loadingBody({ word: e.word })}</div></div>`;
-      document.body.appendChild(el); document.documentElement.classList.add("ned-open");
+      pageHue(el); document.body.appendChild(el); document.documentElement.classList.add("ned-open");
       el.animate(wideOn() ? [{ opacity: 0, transform: "translate3d(0, 34px, 0)" }, { opacity: 1, transform: "none" }] : [{ transform: "translate3d(0, 100%, 0)" }, { transform: "none" }], { duration: wideOn() ? 300 : 420, easing: "cubic-bezier(.2, 0, 0, 1)" });
       el.querySelector(".ned-bk").onclick = () => { tick(6); leave(); };
       paper = { el, stop: Word.runLoading(el.querySelector(".dload")) };
@@ -831,7 +840,7 @@ const Notes = (() => {
     el.innerHTML = `<div class="ned-top"><button class="ned-bk" aria-label="Done">${sv(I.back, 22, 2.4)}</button>
         <span class="ned-th"${pic ? ` style="background-image:url(data/pics/${pic[0]}.webp)"` : ""}>${pic ? "" : escH(e.word.slice(0, 1))}</span>
         <span class="ned-w"><b>${escH(e.word)}</b><small>${sub}</small></span><button class="ned-del" aria-label="${n.kind === "h" ? "Remove highlight" : "Delete note"}">${sv(I.trash, 20, 1.9)}</button><button class="ned-done">Done</button></div>
-      <div class="ned-sc"><div class="ned-paper">
+      <div class="ned-sc"><div class="ned-paper c-${n.kind === "h" ? n.color : "j"}">
         ${n.kind === "h" ? `<div class="ned-q c-${n.color}"><span class="qbar"></span><div><div class="k">Highlight ${num}</div><div class="s">“${escH(n.quote)}”</div></div></div>` : ""}
         <div class="ned-doc nrich" contenteditable="true" spellcheck="true" data-ph="${n.kind === "h" ? "Add a note to this highlight" : `Write anything about ${escH(e.word)}`}">${kept}</div></div>
         <div class="ned-pad"></div></div>
@@ -844,6 +853,7 @@ const Notes = (() => {
           <button class="b" data-p="add" aria-label="Add">${sv(I.plus, 22, 2.2)}</button><button class="b" data-a="wordlink" aria-label="Link a word">${sv(I.word, 20)}</button>
           <button class="b" data-x="outdent" aria-label="Outdent">${sv(I.outd, 20)}</button><button class="b" data-x="indent" aria-label="Indent">${sv(I.ind, 20)}</button>
           <button class="b" data-x="undo" aria-label="Undo">${sv(I.undo, 20)}</button></div></div>`;
+    pageHue(el);
     document.body.appendChild(el);
     document.documentElement.classList.add("ned-open");
     const doc = el.querySelector(".ned-doc"), fb = el.querySelector(".ned-fb"), sc = el.querySelector(".ned-sc");
@@ -892,8 +902,9 @@ const Notes = (() => {
     if (typeof Settings !== "undefined" && Settings.reading) {
       const rd = Settings.reading();
       const wz = wideOn() ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wz")) || 1 : 1;     // (letters as big as the page's own: wide.css)
-      Object.assign(doc.style, { fontFamily: SLANT, fontSize: `${+(rd.size * wz).toFixed(2)}px`, lineHeight: (rd.font.lh * rd.line).toFixed(4) });
-      doc.style.setProperty("--nlh", (rd.font.lh * rd.line).toFixed(4));   // (Tamil paragraphs: a touch more, notes.css .nta)
+      const LH = Math.min(rd.font.lh * rd.line, 1.45).toFixed(4);   // (letters and lines as on the note's card, notes.css; owner, 25 Dec 2026)
+      Object.assign(doc.style, { fontFamily: SLANT, fontSize: `${+(rd.size * wz * (wideOn() ? .92 : .94)).toFixed(2)}px`, lineHeight: LH });
+      doc.style.setProperty("--nlh", LH);   // (Tamil paragraphs: a touch more, notes.css .nta)
       if (rd.letter) doc.style.letterSpacing = `${rd.letter}em`;
       if (rd.word) doc.style.wordSpacing = `${rd.word}px`;
     }

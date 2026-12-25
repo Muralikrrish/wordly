@@ -174,17 +174,18 @@ html[data-theme="dark"] .nrich a { color: #FF9AA6; }
 .nrich .nvo.gone { opacity: .45; }
 @keyframes npulse { 50% { transform: scale(.86); } }
 /* the first text colour is the page's own ink: it turns light at night instead of vanishing */
+.nrich font[color="#3a2350" i], .nrich [style*="color: rgb(58, 35, 80)"] { color: inherit !important; }
 html[data-theme="dark"] .nrich font[color="#3a2350" i], html[data-theme="dark"] .nrich [style*="color: rgb(58, 35, 80)"] { color: #EEE8F8 !important; }
 html[data-theme="dark"] .ned-pop .cl button[data-c="#3A2350"] { --c: #EEE8F8 !important; }
 
 /* ---- Editor 2, "Wordly paper" ---- */
 html.ned-open, html.ned-open body { overflow: hidden; }
 .ned { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 300; display: flex; flex-direction: column; text-align: left; color: #3A2350; --ink: #3A2350; --ink-rgb: 58,35,80; --muted: #8B6E86;
-  background: linear-gradient(180deg, #FDE9E1 0, #FFF8F2 160px, #FFF8F2); }
+  background: linear-gradient(180deg, #F9D9D6 0, #FBE6E4 170px, #FBE6E4); }
 html[data-theme="dark"] .ned { color: #EEE8F8; --ink: #EEE8F8; --ink-rgb: 238,232,248; --muted: #B7AACB; background: linear-gradient(180deg, #2A2250 0, #1B1836 170px, #1B1836); }
 /* the editor fills the screen above the keyboard (notes.js fit); under the keyboard and iPhone's see-through
    bar on it, the same paper colour goes on, so the page underneath never shows through */
-.ned::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: #FFF8F2; pointer-events: none; }
+.ned::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: #FBE6E4; pointer-events: none; }
 html[data-theme="dark"] .ned::after { background: #1B1836; }
 /* dragging the top bar or the tools never slides the screen around under the keyboard */
 .ned-top, .ned-fb { touch-action: none; }
@@ -202,11 +203,21 @@ html[data-theme="dark"] .ned-th { box-shadow: 0 0 0 2.5px rgba(255,255,255,.25);
 .ned-w small { display: block; margin-top: 3px; font: 500 13px/1.2 var(--nui); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ned-done { flex: none; padding: 11px 16px; border: 0; border-radius: 22px; background: var(--nacc); color: #fff; font: 600 15.5px/1 Outfit, sans-serif; box-shadow: 0 6px 16px rgba(200,80,94,.3); }
 .ned-sc { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 16px 0; }
-.ned-paper { padding: 18px 16px 12px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(58,35,80,.08); min-height: 320px; display: flex; flex-direction: column; }
+/* the open note is its card, bigger (owner, 25 Dec 2026): the card's own colour, ink, letters and lines */
+.ned-paper { --xbg: #FFF2F3; padding: 18px 16px 12px; border-radius: 24px; background: var(--xbg); box-shadow: 0 10px 30px rgba(58,35,80,.08); min-height: 320px; display: flex; flex-direction: column; }
 /* a long definition still on its way from the cloud: the letters at play on the paper (25 Dec 2026) */
 .nedwait { --acc: #C2543F; --acc-rgb: 194,84,63; --accent-rgb: 194,84,63; }
 html[data-theme="dark"] .nedwait { --acc: #FFC24B; --acc-rgb: 255,194,75; --accent-rgb: 255,194,75; }
 .nedwait .dloadwrap { padding: 34px 0 10px; }
+.ned-paper.c-y { --xbg: #FFF5D2; } .ned-paper.c-g { --xbg: #E7F8ED; } .ned-paper.c-p { --xbg: #FFEBF1; } .ned-paper.c-b { --xbg: #E9F3FF; } .ned-paper.c-v { --xbg: #F3EDFF; }
+.ned-doc.nrich { --nlh: min(var(--read-lh, 1.5), 1.45); font-size: calc(var(--read-size, 17px) * .94); line-height: min(var(--read-lh, 1.5), 1.45); word-spacing: var(--read-word, 0); letter-spacing: var(--read-letter, 0); color: var(--phink, #1B2F4D); }
+html[data-theme="dark"] .ned-doc.nrich { color: inherit; }
+/* over a word's page: the page's own colours at this hour, as around the card (notes.js pageHue) */
+.ned.hue { color: var(--phink) !important; --ink: var(--phink) !important; background: linear-gradient(180deg, var(--pg0) 0, var(--pg1) 55%, var(--pg2) 100%) !important; }
+.ned.hue::after { background: var(--pg2) !important; }
+html[data-theme="dark"] .ned.hue .ned-paper { --xbg: rgba(255,154,166,.12); background: var(--xbg); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+html[data-theme="dark"] .ned.hue .ned-paper.c-y { --xbg: rgba(255,210,80,.15); } html[data-theme="dark"] .ned.hue .ned-paper.c-g { --xbg: rgba(100,215,145,.13); } html[data-theme="dark"] .ned.hue .ned-paper.c-p { --xbg: rgba(255,130,170,.14); }
+html[data-theme="dark"] .ned.hue .ned-paper.c-b { --xbg: rgba(110,175,255,.14); } html[data-theme="dark"] .ned.hue .ned-paper.c-v { --xbg: rgba(175,145,255,.15); }
 html[data-theme="dark"] .ned-paper { background: #26224A; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .ned-q { display: flex; gap: 10px; padding: 11px 14px; margin-bottom: 16px; border-radius: 14px; background: color-mix(in srgb, var(--hl) 38%, transparent); }
 .ned-q .qbar { width: 4px; flex: none; border-radius: 2px; background: var(--dot); }

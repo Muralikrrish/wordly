@@ -174,9 +174,9 @@ html.wtab .dock5.wdock.rl { transform: translate(-50%, calc(100% + 40px + var(--
 @media (min-width: 1900px) { html.wdesk .view.wdw { --was: 454px; } }
 
 /* ---- the note editor: a sheet of paper in the middle of the page (the side menu stays), its tools right above it ---- */
-html.wd .ned { left: var(--wl); --npw: min(var(--wcard), calc(100% - 64px)); background: linear-gradient(180deg, #FFE9E3 0, #FFF8F2 210px, #FFF8F2); }
+html.wd .ned { left: var(--wl); --npw: min(var(--wcard), calc(100% - 64px)); background: linear-gradient(180deg, #F9D9D6 0, #FBE6E4 210px, #FBE6E4); }
 html.wd[data-theme="dark"] .ned { background: linear-gradient(180deg, #2A2250 0, #1B1836 230px, #1B1836); }
-html.wdesk.ned-open { scrollbar-gutter: stable; background: #FFF3EC !important; } html.wdesk.ned-open[data-theme="dark"] { background: #1B1836 !important; }
+html.wdesk.ned-open { scrollbar-gutter: stable; background: var(--nedbg, #FAE0DD) !important; } html.wdesk.ned-open[data-theme="dark"] { background: var(--nedbg, #1B1836) !important; }
 html.wd :is(.ned-top, .ned-fb, .ned-paper) { width: var(--npw); max-width: var(--npw); margin-left: auto; margin-right: auto; box-sizing: border-box; }
 html.wd .ned-top { order: 0; gap: 14px; padding: calc(var(--top) + 20px) 0 14px; }
 html.wd .ned-w b { font-size: 24px; } html.wd .ned-w small { font-size: 14.5px; }
@@ -209,3 +209,4 @@ html.wdesk :is(.savednote, .undo.nundo) { bottom: calc(30px + var(--bottom, 0px)
 /* a last section on its own takes the whole row; no empty circle beside a word without a painting */
 html.wd .view.pw .secs > .sec2:last-child:nth-child(odd) .shd { grid-column: 1 / -1; }
 html.wd .view.pw .wdbar .pw-mini .th:not([style]) { display: none; }
+html.wd .ned-doc.nrich { font-size: calc(var(--read-size) * .92); }
