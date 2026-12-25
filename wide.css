@@ -22,8 +22,32 @@ html.wd .view.pwp h1.bigt.bigt { margin-top: calc(var(--hill) - 50px); padding: 
 html.wdesk .view:is(.pwset, .pwprog) .subbar > [data-back], html.wdesk .view.pwnotes .cback { visibility: hidden; }
 /* the strip under a phone's clock: only over the page */
 html.wd body::before { left: var(--wl); }
-/* a slim scroll bar in the hour's colour */
-html.wdesk { scrollbar-width: thin; scrollbar-color: var(--wbar, rgba(20,48,90,.24)) transparent; }
+/* a slim scroll bar in the hour's colour (the browser's own, until slide.js is there and for the small lists in sheets) */
+html.wdesk, html.wd :is(.shlist, .xsb, .rscroll, .qpage, .tflist, .ned-sh) { scrollbar-width: thin; scrollbar-color: var(--wbar, rgba(20,48,90,.24)) transparent; }
+/* ---- the slider (slide.js): on the page itself, from under the picture to the foot ---- */
+html.sliding-on, html.sliding-on :is(#srch .sx-scroll, .ned-sc) { scrollbar-width: none !important; scrollbar-gutter: auto !important; }
+html.sliding-on::-webkit-scrollbar, html.sliding-on :is(#srch .sx-scroll, .ned-sc)::-webkit-scrollbar { display: none !important; }
+.slide { position: fixed; right: 0; width: 28px; z-index: 44; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; transition: opacity .22s ease; contain: layout style; }
+#srch > .slide, .ned > .slide { z-index: 4; }
+.slide.off { opacity: 0; pointer-events: none; transition-duration: .1s; }
+/* its way: only seen when the mouse is there */
+.slide s { position: absolute; right: 9px; top: 0; bottom: 0; width: 8px; border-radius: 4px; background: var(--sla); opacity: 0; transition: opacity .2s ease; }
+/* the slider itself */
+.slide i { position: absolute; right: 5px; top: 0; width: 16px; will-change: transform; }
+.slide i::after { content: ""; position: absolute; inset: 0 4px 0 6px; border-radius: 9px; background: var(--sla); opacity: .42; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--slb) 55%, transparent); transition: inset .18s cubic-bezier(.2,.8,.3,1), opacity .18s ease, box-shadow .18s ease; }
+.slide.busy i::after { opacity: .72; }
+.slide:hover s, .slide.held s { opacity: .13; }
+.slide:hover i::after { inset: 0 2px; opacity: .9; }
+.slide.held i::after { inset: 0 2px; opacity: 1; box-shadow: 0 0 0 2px var(--slb), 0 6px 18px color-mix(in srgb, var(--sla) 45%, transparent); }
+/* the word the page has come to */
+.slide b { position: absolute; right: 36px; top: 0; height: 44px; max-width: min(340px, 40vw); box-sizing: border-box; padding: 0 19px; border-radius: 22px 22px 8px 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+  font: 700 19px/44px Outfit, sans-serif; letter-spacing: -.2px; color: #fff; background: var(--slc, var(--sla)); box-shadow: 0 10px 30px rgba(20,30,80,.26), 0 0 0 2px rgba(255,255,255,.75); opacity: 0; will-change: transform; transition: opacity .16s ease, background-color .16s ease; }
+.slide.dk b { color: #15122F; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.slide.tell b { opacity: 1; }
+html.sliding, html.sliding * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+html.sliding { overflow-anchor: none; }
+@media (prefers-reduced-motion: reduce) { .slide, .slide *, .slide i::after { transition: none; } }
+@media print { .slide { display: none; } }
 /* what floats over the page sits over its middle, not the window's */
 html.wd :is(.qtoast, .undo, .savednote, .tray, .tray2) { left: calc(50% + var(--wl) / 2); }
 /* the bottom bar: only where there is no side menu */
