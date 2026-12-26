@@ -1451,7 +1451,22 @@ const Notes = (() => {
     }
     const ds = [...s].filter((c) => /\d/.test(c)), cols = b.querySelectorAll("i");
     cols.forEach((i, k) => { i.style.setProperty("--w", `${was ? 0 : 260 + k * 90}ms`); i.style.setProperty("--d", ds[k]); });
+    fitRow(box);
   }
+  // the number, its words and the Google button share one line on every phone: a long number gets a little smaller
+  function fitRow(box) {
+    const row = box.parentElement; if (!row || !row.classList.contains("nnrow")) return;
+    box.style.removeProperty("--nf");
+    if (Lists.wide()) return;
+    const b = box.querySelector("b"), cap = box.querySelector(".ncap"), slot = row.querySelector(".nsyncslot"), room = row.clientWidth - slot.offsetWidth - cap.scrollWidth - 22;
+    for (let f = 46; f >= 30 && b.offsetWidth > room; f -= 2) box.style.setProperty("--nf", `${f}px`);
+  }
+  addEventListener("resize", () => document.querySelectorAll(".nnrow > .nnum").forEach(fitRow));
+  function keepLine(box) {
+    const slot = box.querySelector(".nsyncslot"), num = box.querySelector(".nnum");
+    NoteSync.mini(slot); slot.addEventListener("sized", () => { if (num.dataset.n) fitRow(num); });
+  }
+  const NUMROW = `<div class="nnrow"><p class="ctag nnum" role="img"><b aria-hidden="true"></b><span class="ncap"></span></p><div class="nsyncslot"></div></div>`;
   const SORTS = [["new", "Newest"], ["az", "A to Z"], ["mix", "Shuffle"]];
   // the side menu's My notes page (#/notes)
   function page(view, opts = {}) {
@@ -1460,20 +1475,20 @@ const Notes = (() => {
     const { svg, IC } = Library, D = Library.DIE, L = Lists;
     const has = load().length > 0;
     const { night, html: topHtml } = L.paintedTop(view, { art: "notes", label: "Your notebook", title: "My notes", blurb: "Every word you have written about", die: has }); view.classList.add("pwnotes");
-    const tag = `<p class="ctag">Every word you have written about</p>`, numbered = has ? topHtml.replace(tag, `<p class="ctag nnum" role="img"><b aria-hidden="true"></b><span class="ncap"></span></p>`) : topHtml;
+    const tag = `<p class="ctag">Every word you have written about</p>`, numbered = has ? topHtml.replace(tag, NUMROW) : topHtml;
     const full = store.get("fullPreviews", false);
     const searchable = new Set(load().map((n) => n.key)).size > 5;
     view.insertAdjacentHTML("beforeend", `${numbered}
       ${has ? `<div class="cbtns"><button class="csurp" data-press="0.96">${D(20)}<span>Surprise me</span></button><button class="cplay" data-press="0.96">${svg(IC.star, 2.2)}<span>Play these</span></button>${searchable ? `<button class="csrch" data-press="0.92" aria-label="Search your notes">${L.SEARCH}</button>
           <div class="fsearch nfs"><span class="ico">${L.SEARCH}</span><input placeholder="Search your notes" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="fclr" aria-label="Close search">${L.CLOSE}</button></div>` : ""}</div>`
         : `<div class="nsnone2"><b>No notes yet</b><p>Open any word to highlight it or write about it. Every word you write about gathers here.</p></div>`}
-      <div class="nsyncslot nsync2"></div>
+      ${has ? "" : `<div class="nsyncslot nsync2"></div>`}
       ${has ? `<h2 class="call">All your notes</h2>
         <div class="csortw"><div class="lsortrow"><div class="seg">${SORTS.map(([k, t]) => `<button data-s="${k}">${k === "mix" ? `<span class="die">${D(15)}</span>` : ""}${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${L.LINES}Full previews</button></div></div>
         <div class="clist srows nclist${full ? " full" : ""}"></div>` : ""}<div style="height:48px"></div>`);
     L.wireBack(view);
-    if (!returning) [".cinfo", ".cbtns", ".nsnone2", ".nsyncslot", ".call", ".csortw"].forEach((sel, i) => { const el = view.querySelector(sel); if (el) L.rise(el, 40 + i * 60); });
-    if (typeof NoteSync !== "undefined") NoteSync.card(view.querySelector(".nsyncslot"));
+    if (!returning) [".cinfo", ".cbtns", ".nsnone2", ".nsync2", ".call", ".csortw"].forEach((sel, i) => { const el = view.querySelector(sel); if (el) L.rise(el, 40 + i * 60); });
+    if (typeof NoteSync !== "undefined") { if (has) keepLine(view); else NoteSync.card(view.querySelector(".nsyncslot")); }
     const top = Library.probeTop(), sortw = view.querySelector(".csortw");
     L.wireTop(view, "notes", night, sortw ? () => sortw.classList.toggle("pin", sortw.getBoundingClientRect().top <= top + 65.5) : null);
     // notes coming down from another phone: the list is drawn again (the whole page when it was empty, or is now)
@@ -1529,7 +1544,7 @@ const Notes = (() => {
       clr.onclick = () => { inp.value = ""; find(); inp.focus(); };
     } else
     // Search (owner, 20 Dec 2026: no row of its own): a round search button beside Surprise me and Play these; tapped,
-    // that row turns into the search box (the keyboard comes in the same tap), the sync card and the heading step
+    // that row turns into the search box (the keyboard comes in the same tap), the heading steps
     // aside and the row rises under the slim bar, so the cards found sit right under it; the cross brings the buttons back.
     if (inp) {
       const btns = view.querySelector(".cbtns");
@@ -1580,10 +1595,11 @@ const Notes = (() => {
       return;
     }
     const full = store.get("fullPreviews", false), sort = sortNow() === "az" ? "az" : "new", stay = scrollY;
-    page.innerHTML = `<div class="nsyncslot nsync2"></div><div class="lsortrow"><div class="seg">${[["new", "Newest"], ["az", "A to Z"]].map(([k, t]) => `<button data-s="${k}" class="${k === sort ? "on" : ""}">${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${Lists.LINES}Full previews</button></div>
+    page.innerHTML = `${NUMROW}<div class="lsortrow"><div class="seg">${[["new", "Newest"], ["az", "A to Z"]].map(([k, t]) => `<button data-s="${k}" class="${k === sort ? "on" : ""}">${t}</button>`).join("")}</div><button class="lfull${full ? " on" : ""}" data-press="0.93" aria-pressed="${full}">${Lists.LINES}Full previews</button></div>
       <div class="srows nclist${full ? " full" : ""}"></div><div style="height:96px"></div>`;
-    if (typeof NoteSync !== "undefined") NoteSync.card(page.querySelector(".nsyncslot"));
+    if (typeof NoteSync !== "undefined") keepLine(page);
     const out = page.querySelector(".nclist"), ws = wordsWithNotes("", sort), colours = Cards.seeds(ws.map((x) => x.e.id));
+    tally(page.querySelector(".nnum"), ws.length, true);
     Lists.longList(out, { n: ws.length, row: (i) => `<div class="srow">${noteCard(ws[i], colours.get(ws[i].e.id))}</div>`, key: `notestab|${Lists.orderOf(ws.map((x) => x.key + x.t))}`, ...(Motion.back ? { at: Lists.placeOf(true) } : { stay }) });
     page.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { if (b.dataset.s === sort) return; setSort(b.dataset.s); tick(); drawList(page); }));
     fullToggle(page.querySelector(".lfull"), out);

@@ -309,14 +309,17 @@ html[data-theme="dark"] .ned-pop .ins svg { color: #FF9AA6; }
 /* ---- My notes (20 Dec 2026: dressed as a collection's page, owner's "same design" as GRE's; no pictures):
    the side menu's page and My lists' tab. The colour cards show each word's notes under it, newest first. ---- */
 .nlist { padding: 4px 0 0; }
-.lcard .wrow .g.ng { font-size: 15px; line-height: 21px; }
+/* its writing is the word page's notes card's own: the reader's size, lines and spacing, English always in the slanting
+   face, the same ink (owner, 26 Dec 2026: "the font formatting in the cards is too small. match it with the notes card") */
+.view .lcard .wrow .g.ng, .view.pwl .lcard .wrow .g.ng { font-family: "Wordly Slant", "Wordly Tamil", Georgia, serif; font-size: calc(var(--read-size, 17px) * .94); line-height: min(var(--read-lh, 1.5), 1.45);
+  word-spacing: var(--read-word, 0); letter-spacing: var(--read-letter, 0); color: var(--ink); }
 .ng .np, .ng .nl { display: inline; }
 .ng .nd { display: inline-block; width: 7px; height: 7px; margin: 0 6px 1.5px 0; border-radius: 50%; vertical-align: middle; }
 .ng .np + .np .nd { margin-left: 9px; }
 .ng mark { color: inherit; padding: 0 1px; background: linear-gradient(transparent 50%, var(--hl) 50%, var(--hl) 93%, transparent 93%);
   -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ng mark + .nl::before, .ng .nl + .nl::before { content: " "; }
-.ng .nh { font-weight: 600; }
+.ng .nh { font-weight: 700; }
 .view.pwl .ng .nh { color: var(--pfg, inherit); }
 .view.pwl.pwp-dark .ng .nh { color: #fff; }
 /* at night the marker is a soft glow, as in the notes themselves */
@@ -328,9 +331,11 @@ html[data-theme="dark"] .ned-pop .ins svg { color: #FF9AA6; }
 .srows.full .ng .np { display: block; position: relative; padding-left: 15px; }
 .srows.full .ng .np + .np { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(var(--pfg-rgb, 58,35,80), .16); }
 .view.pwl.pwp-dark .srows.full .ng .np + .np { border-top-color: rgba(255,255,255,.16); }
-.srows.full .ng .nd { position: absolute; left: 0; top: 7px; margin: 0; }
-.srows.full .ng .np + .np .nd { top: 17px; }
-.srows.full .ng .nl { display: block; margin-top: 5px; }
+.srows.full .ng .nd { position: absolute; left: 0; top: 9px; margin: 0; }
+.srows.full .ng .np + .np .nd { top: 19px; }
+.srows.full .ng .nl { display: block; margin-top: 7px; }
+.srows.full .ng .nd + .nl { margin-top: 0; }
+.srows.full .ng .nl.nh { font-size: 1.12em; line-height: 1.25; }
 .srows.full .ng .nl.nmore { display: none; }
 .srows.full .ng mark + .nl::before, .srows.full .ng .nl + .nl::before { content: none; }
 .srows.full .ng mark { font-style: italic; }
@@ -359,7 +364,22 @@ html[data-theme="dark"] .ned-pop .ins svg { color: #FF9AA6; }
 html[data-theme="dark"] .nnone { color: #B7AACB; }
 
 /* ---- Keeping notes safe with Google (notesync.js, 19 Dec 2026) ---- */
-/* My notes: the card on top */
+/* My notes: one small button at the end of the number's line (the whole card only while there are no notes) */
+.nsm { position: relative; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 -4px 0 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nsm .nsa-face { grid-area: 1 / 1; width: 40px; height: 40px; box-shadow: 0 0 0 2.5px #fff, 0 5px 14px rgba(58,35,80,.2); }
+.nsm .rg { position: absolute; inset: -1px; width: 50px; height: 50px; fill: none; stroke: var(--xacc, #3A6EA8); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 42 100; opacity: 0; transition: opacity .25s ease; }
+.nsm.syncing .rg { opacity: 1; animation: nsmturn .9s linear infinite; }
+@keyframes nsmturn { to { transform: rotate(360deg); } }
+.nsm .bd { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #2E9E63; box-shadow: 0 0 0 2px #fff; transition: transform .35s cubic-bezier(.2,1.6,.4,1), background-color .2s; }
+.nsm .bd svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.nsm:is(.syncing, .new) .bd { transform: scale(0); transition-duration: .15s; }
+.nsm:is(.offline, .error) .bd { background: #F08A24; transform: scale(.78); } .nsm:is(.offline, .error) .bd svg { visibility: hidden; }
+.nsm.go { display: flex; align-items: center; gap: 8px; width: auto; height: 42px; margin: 0; padding: 0 15px 0 12px; border-radius: 21px; font: 600 15.5px/1 Outfit, sans-serif; color: #2B2440; background: #fff; box-shadow: 0 4px 12px rgba(58,35,80,.12); }
+.nsm.go svg { flex: none; } @media (max-width: 339.98px) { .nsm.go { width: 42px; padding: 0 10px; } .nsm.go span { display: none; } }
+html[data-theme="dark"] .nsm .nsa-face { box-shadow: 0 0 0 2.5px rgba(255,255,255,.9), 0 5px 14px rgba(0,0,0,.4); }
+html[data-theme="dark"] .nsm .bd { box-shadow: 0 0 0 2px #241F45; }
+@media (prefers-reduced-motion: reduce) { .nsm.syncing .rg { animation-duration: 2.4s; } }
+/* the card */
 .nsc { display: flex; align-items: center; gap: 14px; width: calc(100% - 2 * var(--gutter, 20px)); margin: 0 var(--gutter, 20px) 14px; padding: 14px 14px 14px 16px; border-radius: 22px;
   text-align: left; color: #3A2350; --muted: #8B6E86; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 8px 24px rgba(58,35,80,.06); font: inherit; }
 html[data-theme="dark"] .nsc { color: #EEE8F8; --muted: #B7AACB; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.08); box-shadow: none; }
@@ -409,13 +429,20 @@ html[data-theme="dark"] .nsa-r.del b, html[data-theme="dark"] .nsa-r.del > svg {
 .nsa-r.del.arm { background: rgba(200,80,94,.1); }
 
 /* My notes: how many words you have written about, in digits that turn like little drums (25 Dec 2026) */
-.view.pwnotes .ctag.nnum { display: flex; align-items: center; gap: 12px; margin: 3px 0 0; max-width: none; }
-.nnum b { display: flex; font: 700 48px/1.16 Outfit, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--xacc); }
+.nnrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 3px 0 0; }
+.nnrow > .nnum { display: flex; align-items: center; gap: 12px; margin: 0; max-width: none; min-width: 0; white-space: nowrap; }
+.nnrow > .nsyncslot { flex: none; }
+.lpage > .nnrow { margin: 6px 20px 4px; }
+.nnum b { display: flex; font: 700 var(--nf, 48px)/1.16 Outfit, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--xacc, var(--pacc)); }
 .nnum i { display: block; width: .585em; height: 1.16em; overflow: hidden; font-style: normal; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
 .nnum em { display: block; font-style: normal; transform: translateY(calc(var(--d) * -1.16em)); transition: transform 1.1s cubic-bezier(.16, 1, .3, 1) var(--w, 0ms); }
 .nnum u { display: block; height: 1.16em; margin: 0 -.12em; text-align: center; text-decoration: none; }
 .nnum s { text-decoration: none; margin: 0 1px; }
-.nnum .ncap { font: 500 15px/19px Outfit, sans-serif; color: var(--xmut); }
-html.wd .view.pwnotes .nnum b { font-size: calc(48px * var(--wz)); }
-html.wd .view.pwnotes .nnum .ncap { font-size: calc(15px * var(--wz)); line-height: 1.28; }
+.nnum .ncap { font: 500 15px/19px Outfit, sans-serif; color: var(--xmut, rgba(var(--pfg-rgb), .72)); }
+.lpage > .nclist { margin-top: 8px; }
+.lpage > .nclist .srow { overflow: visible; padding: 0 16px 12px; }
+html.wd .lpage > .nclist .srow { padding: 7px 8px; box-sizing: border-box; height: 100%; }
+html.wd .nnrow { justify-content: flex-start; gap: 28px; } html.wd .lpage > .nnrow { margin: 10px var(--wgut) 4px; }
+html.wd .nnum b { font-size: calc(48px * var(--wz)); }
+html.wd .nnum .ncap { font-size: calc(15px * var(--wz)); line-height: 1.28; }
 @media (prefers-reduced-motion: reduce) { .nnum em { transition: none; } }

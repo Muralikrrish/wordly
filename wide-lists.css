@@ -96,7 +96,9 @@ html.wd .view.pwl .lcard { box-sizing: border-box; height: 100%; padding: 10px 2
 html.wd .view.pwl .lcard .wrow .w { font-size: calc(21px * var(--wz)); line-height: 1.22; }
 html.wd .view.pwl .lcard .wrow .t { font-size: calc(14.5px * var(--wz)); margin-left: 8px; }
 html.wd .view.pwl .lcard .lcp { font-size: calc(14px * var(--wz)); line-height: 1.3; }
-html.wd .view.pwl .lcard .wrow .g, html.wd .view.pwl .lcard .wrow .g.ng { font-size: calc(15.1px * var(--wz)); line-height: 1.44; max-width: var(--wread); margin-top: 9px; padding-right: 0; }
+html.wd .view.pwl .lcard .wrow .g.ng { font-size: calc(var(--read-size) * .92); }   /* (as the word page's notes card, wide-word.css) */
+html.wd .view.pwl .lcard .wrow .g:not(.ng) { font-size: calc(15.1px * var(--wz)); line-height: 1.44; }
+html.wd .view.pwl .lcard .wrow .g, html.wd .view.pwl .lcard .wrow .g.ng { max-width: var(--wread); margin-top: 9px; padding-right: 0; }
 html.wd .view.pwl .lcard .lcs { width: 44px; height: 44px; }
 html.wd .view.pwl .lhead { grid-column: 1 / -1; padding: 18px 10px 3px; font-size: calc(16px * var(--wz)); }
 html.wd .view.pwl .dlabel { grid-column: 1 / -1; padding: 20px 8px 6px; font-size: calc(18px * var(--wz)); }

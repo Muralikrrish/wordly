@@ -321,10 +321,35 @@ const NoteSync = (() => {
     draw(); subs.add(draw);
   }
 
+  // The same in one small button, at the end of the number's line (owner, 26 Dec 2026: "now it is taking up more
+  // vertical space so that the notes get pushed down of the screen"): the reader's own picture with a tick when all is
+  // safe, a ring going round it while it syncs, an orange dot when it waits; before signing in, Google's G and "Save".
+  function mini(slot) {
+    let who = null;
+    const draw = () => {
+      if (!slot.isConnected) { subs.delete(draw); return; }
+      const now = acct ? `${acct.email} ${acct.photo || ""}` : "";
+      if (now !== who) {
+        who = now;
+        slot.innerHTML = acct
+          ? `<button class="nsm" type="button" data-press="0.92">${face(acct, 40)}<svg class="rg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5"/></svg><span class="bd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg></span></button>`
+          : `<button class="nsm go" type="button" data-press="0.95" aria-label="Save your notes with Google">${G}<span>Save</span></button>`;
+        const b = slot.firstElementChild, im = b.querySelector("img");
+        if (im) im.onerror = () => { im.outerHTML = face({ ...acct, photo: "" }, 40); };      // (no internet: the first letter)
+        b.onclick = () => { tick(8); if (acct) account(); else offer(false); };
+        slot.dispatchEvent(new CustomEvent("sized"));        // (signing in or out changes its width: notes.js fits the line again)
+      }
+      if (!acct) return;
+      const b = slot.firstElementChild; b.className = `nsm on ${state === "idle" && !acct.at ? "new" : state}`;
+      b.setAttribute("aria-label", `Your notes are kept with Google. ${status()}`);
+    };
+    draw(); subs.add(draw);
+  }
+
   // ---- when to sync ------------------------------------------------------------------------------------
   setTimeout(() => { finish(); if (acct) sync(); }, arrived ? 300 : 1500);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && acct && Date.now() - (acct.at || 0) > 45000) sync(); });
   addEventListener("online", () => { if (acct) sync(); });
 
-  return { touch, sync, firstNote, offer, account, card, signedIn: () => !!acct, signIn, signOut, get state() { return state; } };
+  return { touch, sync, firstNote, offer, account, card, mini, signedIn: () => !!acct, signIn, signOut, get state() { return state; } };
 })();

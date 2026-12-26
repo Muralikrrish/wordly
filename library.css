@@ -121,10 +121,17 @@
 .view.pwcol .csortw .lsortrow { margin: 0; }
 .view.pwcol .cfill { flex: 1; }
 .view.pwcol .seg { height: 38px; border-radius: 19px; background: var(--xchip); }
-.view.pwcol .seg button { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 16px; white-space: nowrap; }
+.view.pwcol .seg button { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 16px; white-space: nowrap; }
 .view.pwcol .seg button.on { font-weight: 600; }
 .view.pwcol.pwp-dark .seg button.on { background: rgba(255,255,255,.18); }
 .view.pwcol .seg .die { display: inline-grid; place-items: center; }
+/* a narrow phone: smaller letters, and Shuffle without its die, so that no name is cut off */
+@media (max-width: 379.98px) {
+  .view.pwcol .lsortrow { gap: 6px; } .view.pwcol .seg { padding: 3px 2px; gap: 1px; } .view.pwcol .seg button { font-size: 13.5px; } .view.pwcol .seg .die { display: none; }
+  .view.pwcol .lsortrow .lfull { font-size: 13.5px; padding-left: 9px; padding-right: 10px; gap: 5px; }
+  .view.pwcol .cbtns { gap: 8px; } .view.pwcol .cbtns > button { font-size: 15px; gap: 7px; white-space: nowrap; }
+}
+@media (max-width: 339.98px) { .view.pwcol .cbtns > button:not(.csrch) svg { display: none; } .view.pwcol .lsortrow .lfull svg { display: none; } }
 .view.pwcol .lfull { height: 38px; border-radius: 19px; }
 .view.pwcol .clist { position: relative; padding-top: 4px; }
 .view.pwcol .crow2 { padding: 6px 14px; }
