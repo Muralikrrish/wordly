@@ -77,11 +77,11 @@ const Opening = (() => {
     // the name belongs to the sun (owner, 27 Dec 2026: it "should blend seamlessly with the rest of the screen"): as
     // wide as the W, set in the band between two of the sun's rings, in the sun's own cream when the hour is dark,
     // else in the ink of the hour softened with its mountains, as far as it still reads well there
-    const ny = cy + 247, f = Math.min(1, (ny - 14) / (h - 92)), st = [0, .34, .7, 1], j = f < .34 ? 0 : f < .7 ? 1 : 2;
+    const ny = cy + 245, f = Math.min(1, (ny - 14) / (h - 92)), st = [0, .34, .7, 1], j = f < .34 ? 0 : f < .7 ? 1 : 2;
     const back = mix(mix(mix(P.sky[j], P.sky[j + 1], (f - st[j]) / (st[j + 1] - st[j])), ring[0], OP[0]), ring[1], OP[1]);
     let ink = ring[4];
     if (!P.dark) for (let k = .5; k >= 0; k -= .05) { ink = mix(P.ink, P.m4, k); if (contrast(ink, back) >= 4.5) break; }
-    const nk = 140 / NAME_W, name = `<g transform="translate(${mid - 70},${ny}) scale(${nk.toFixed(5)})"><path d="${NAME}" fill="${ink}"/></g>`;
+    const nk = 108 / NAME_W, name = `<g transform="translate(${mid - 54},${ny}) scale(${nk.toFixed(5)})"><path d="${NAME}" fill="${ink}"/></g>`;
     // the greeting (owner, 27 Dec 2026) lies along the same ring above the sun, as far from it as the name below
     const say = greeting(), gk = .0255, GR = 221, GAP = 14, full = [...say].reduce((a, ch) => a + LETTERS[ch][0] + GAP, -GAP) * gk;
     let gx = -full / 2, hi = "";
@@ -96,7 +96,7 @@ const Opening = (() => {
       + svg("op-land", land) + `</div>`
       + `<div class="op op-disc" style="left:${X - R0 * S - 1.5}px;top:${Y - R0 * S - 1.5}px;width:${2 * R0 * S + 3}px;height:${2 * R0 * S + 3}px;background:${ring[4]}"></div>`
       + svg("op op-name", name) + svg("op op-hi", hi));
-    const icon = box.querySelector(".splash-icon"), size = 329 * S;
+    const icon = box.querySelector(".splash-icon"), size = 254 * S;
     icon.style.cssText = `width:${size}px;height:${size}px;left:${X - size / 2}px;top:${Y - size / 2}px;--sh:${night ? "rgba(26,21,80,.35)" : "rgba(122,74,16,.24)"}`;
     box.classList.toggle("still", !!still);
     document.querySelector('meta[name="theme-color"]').setAttribute("content", P.sky[0]);
