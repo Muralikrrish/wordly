@@ -183,9 +183,14 @@ html.sx-on, html.sx-on body { overflow: hidden; }
 :is(#srch .xpk, .xpk.solo) .xhd { flex: none; display: block; width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--xhd); }
 :is(#srch .xpk, .xpk.solo) .xart { flex: none; margin: 0 14px; height: 196px; border-radius: 24px; overflow: hidden; }
 :is(#srch .xpk, .xpk.solo) .xart svg { width: 100%; height: 100%; display: block; }
-:is(#srch .xpk, .xpk.solo) .xart.pic { height: auto; aspect-ratio: 4 / 3; }
+:is(#srch .xpk, .xpk.solo) .xart.pic { width: calc(100% - 28px); height: auto; aspect-ratio: 4 / 3; }   /* (its width said outright: Safari took the height from the whole card's, and left a gap under the painting) */
+@media (max-height: 700px) { html:not(.wd) :is(#srch .xpk, .xpk.solo) .xart.pic { width: 74%; margin-inline: auto; } }   /* (a short phone: smaller, still whole, so the button stays in sight) */
 :is(#srch .xpk, .xpk.solo) .xart img { width: 100%; height: 100%; display: block; }
 :is(#srch .xpk, .xpk.solo) .xsb { padding: 16px 22px 0; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+/* the painting's caption under it, as on the word page (owner, 27 Dec 2026: every pop-up card with a painting has it) */
+:is(#srch .xpk, .xpk.solo) .xcap { display: flex; gap: 10px; margin: -2px 0 13px; font: 15px/20.5px Outfit, sans-serif; color: var(--xsg); text-wrap: pretty; }
+:is(#srch .xpk, .xpk.solo) .xcap::before { content: ""; width: 4px; align-self: stretch; border-radius: 3px; background: linear-gradient(#FFC24B, #F0765F); flex: none; }
+:is(#srch .xpk, .xpk.solo) .xcap b { color: var(--xacc); font-weight: 600; }
 :is(#srch .xpk, .xpk.solo) .xsw .w { font: 700 32px/38px Outfit, sans-serif; letter-spacing: -.5px; color: var(--xfg); }
 :is(#srch .xpk, .xpk.solo) .xsw .t { font: italic 400 17px "Outfit SX", Outfit, sans-serif; color: var(--xacc); margin-left: 8px; }
 :is(#srch .xpk, .xpk.solo) .xsay { display: block; }

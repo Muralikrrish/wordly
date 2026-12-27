@@ -63,7 +63,7 @@ html.pw-word, html.pw-word body { background: var(--pwg2, #251238); }
 .view.pw .sec2 .shd { border-radius: 20px; background: var(--pcard); border: 1px solid var(--pcardb); padding: 12px; box-shadow: var(--pcardsh); }
 .view.pw .sec2.open .shd { border-radius: 20px 20px 0 0; border-bottom-color: transparent; box-shadow: none; }
 .view.pw .sec2 .sico { border-radius: 50%; background: var(--sc); color: #2B1B54; }
-.view.pw .sec2 .title { font-size: 15.5px; line-height: 20px; }
+.view.pw .sec2 .title { font-size: calc(var(--read-title) * 0.97); line-height: 1.25; }   /* (follows the reader's text size, as word.css) */
 .view.pw .sec2 .chev { background: none; color: var(--ink); opacity: .7; }
 .view.pw .sec2 .body { margin: 0; background: var(--pcard); border-radius: 0 0 20px 20px; }
 .view.pw .sec2.open .body { box-shadow: inset 1px 0 var(--pcardb), inset -1px 0 var(--pcardb), inset 0 -1px var(--pcardb); }
@@ -892,6 +892,9 @@ html.pw-word.pw-short #app { padding-bottom: 0; }
 .view.pwlook .lkt { margin-top: 1px; font: italic 400 15px Outfit, sans-serif; color: var(--pk); }
 .view.pwlook .lkwin { flex: none; width: 104px; height: 78px; border-radius: 18px; overflow: hidden; display: block; box-shadow: 0 6px 16px rgba(0,0,0,.18), inset 0 0 0 1px rgba(255,255,255,.12); }
 .view.pwlook .lkwin svg, .view.pwlook .lkwin img { display: block; width: 100%; height: 100%; }
+.view.pwlook .lkcap { display: flex; gap: 10px; margin: 10px 20px 0; font: 15px/20.5px Outfit, sans-serif; color: rgba(var(--pfg-rgb), .8); text-wrap: pretty; }
+.view.pwlook .lkcap::before { content: ""; width: 4px; align-self: stretch; border-radius: 3px; background: linear-gradient(#FFC24B, #F0765F); flex: none; }
+.view.pwlook .lkcap b { color: var(--pk); font-weight: 600; }
 .view.pwlook .lkchips { padding: 12px 20px 0; }
 .view.pwlook .lkchip { padding: 7px 14px; border-radius: 18px; font: 600 13.5px Outfit, sans-serif; background: var(--pchip); color: var(--pfg); box-shadow: none; }
 .view.pwlook .lkchip.on { background: var(--pfg); color: var(--psurf); box-shadow: none; }

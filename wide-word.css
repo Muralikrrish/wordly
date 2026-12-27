@@ -81,7 +81,7 @@ html.wd .view.pw .secs { position: relative; display: grid; grid-template-column
 html.wd .view.pw .secs > .sec2 { display: contents; }
 html.wd .view.pw .secs > .sec2 .shd { order: calc(2 * var(--j)); box-sizing: border-box; min-height: 62px; align-items: center; gap: 13px; padding: 12px 14px 12px 14px; border-radius: 20px; border: 0; background: var(--wdc); box-shadow: 0 0 0 1px var(--wdr), 0 6px 18px rgba(16,30,80,.05); outline: 0; -webkit-user-select: none; user-select: none; transition: background-color .18s, box-shadow .2s; }
 html.wd .view.pw .secs > .sec2 .sico { width: 36px; height: 36px; } html.wd .view.pw .secs > .sec2 .sico .ico { width: 20px; height: 20px; }
-html.wd .view.pw .secs > .sec2 .title { font-size: calc(15.5px * var(--wz)); line-height: 1.28; }
+html.wd .view.pw .secs > .sec2 .title { font-size: calc(var(--read-title) * 0.97); line-height: 1.28; }
 html.wd .view.pw .secs > .sec2 .chev { width: 26px; height: 26px; opacity: .6; }
 html.wd .view.pw .secs > .sec2.open .shd { border-radius: 20px; background: var(--wdch); box-shadow: 0 0 0 2px var(--sc), 0 8px 22px rgba(16,30,80,.09); }
 html.wd .view.pw .secs > .sec2 .shd:focus-visible { box-shadow: 0 0 0 2.5px var(--pacc); }

@@ -39,6 +39,8 @@ const Look = (() => {
       return p ? `<span class="lkwin pic"><img src="data/pics/${p[0]}.webp" alt=""></span>`
         : `<span class="lkwin"><svg viewBox="40 150 300 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Sky.scene(Sky.full())}</svg></span>`;
     };
+    // the painting's caption, as on the word page
+    const cap = (w) => { const p = typeof Painted !== "undefined" && Painted.pic ? Painted.pic(w) : null; return p && p[1] ? `<div class="lkcap"><span>${p[1]}</span></div>` : ""; };
     view.classList.add("lookview");
     view.innerHTML = `<div class="lkscrim"></div><div class="lkcard"></div>`;
     if (PW) {
@@ -90,7 +92,7 @@ const Look = (() => {
         const qfull = e.quick ? html.get(e.id) : null;
         const qshort = qfull ? Quick.short(qfull) : null;
         const canMore = !e.quick || (qfull && qshort !== qfull);
-        card.innerHTML = `${PW ? `<div class="lkhead pw"><div class="lkhd"><div class="lkk w">WORDLY</div><div class="lkw">${esc(e.word)}</div><div class="lkt">${pos(e.type)}</div></div>${win(e.word)}</div>`
+        card.innerHTML = `${PW ? `<div class="lkhead pw"><div class="lkhd"><div class="lkk w">WORDLY</div><div class="lkw">${esc(e.word)}</div><div class="lkt">${pos(e.type)}</div></div>${win(e.word)}</div>${cap(e.word)}`
           : `<div class="lkhead" style="background:${gradient(st.seed)}"><div class="lkk w">WORDLY</div><div class="lkw">${esc(e.word)}</div><div class="lkt">${pos(e.type)}</div></div>`}
           ${list.length > 1 ? `<div class="lkchips">${list.map((x, i) => `<button class="lkchip ${i === st.shown ? "on" : ""}" data-i="${i}">${pos(x.type)}</button>`).join("")}</div>` : ""}
           <div class="lkmean ${more ? "more" : ""}">${more ? `<div class="dprose lkprose"></div>`

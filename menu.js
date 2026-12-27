@@ -668,7 +668,18 @@ const Menu = (() => {
     const type = pos(entry.type || "");
     const mlines = wrap(entry.preview || "", "400 17px Outfit", IN);
     const picH = IN * 3 / 4, pillH = 34;
-    const content = 30 + picH + 22 + rowH + 12 + pillH + 14 + mlines.length * 24 + 22 + 28 + 24;
+    // the painting's caption, its key phrase in bold: words made of pieces, [text, bold], filled line by line
+    const CF = "400 15.5px Outfit", CB = "600 15.5px Outfit", CLH = 21, words = [[]];
+    if (p && pic && p[1]) for (const n of new DOMParser().parseFromString(`<div>${p[1]}</div>`, "text/html").body.firstChild.childNodes)
+      n.textContent.split(/(\s+)/).forEach((t) => { if (!t) return; if (/^\s/.test(t)) words.push([]); else words[words.length - 1].push([t, n.nodeName === "B"]); });
+    await Promise.all([CF, CB].map((f) => document.fonts.load(f).catch(() => {})));
+    const wide = (t, b) => { c.font = b ? CB : CF; return c.measureText(t).width; }, gap = wide(" ");
+    const fill = (room) => { const out = []; let cw = 0; for (const w of words) { if (!w.length) continue; const k = w.reduce((s, [t, b]) => s + wide(t, b), 0);
+      if (!out.length || cw + gap + k > room) { out.push([w]); cw = k; } else { out[out.length - 1].push(w); cw += gap + k; } } return out; };
+    let clines = fill(IN - 14);   // (as many lines as it needs, evenly filled: no word left alone on the last one)
+    for (let r = IN - 24, l; clines.length > 1 && r > IN / 2 && (l = fill(r)).length === clines.length; r -= 10) clines = l;
+    const capH = clines.length ? clines.length * CLH + 6 : 0;
+    const content = 30 + picH + 22 + capH + rowH + 12 + pillH + 14 + mlines.length * 24 + 22 + 28 + 24;
     const H = Math.max(675, Math.ceil(content));
     cv.width = W * S; cv.height = H * S; c.scale(S, S);
     const shadow = (blur, y) => { c.shadowColor = sh; c.shadowBlur = blur * S; c.shadowOffsetX = 0; c.shadowOffsetY = y * S; };
@@ -688,7 +699,12 @@ const Menu = (() => {
       c.drawImage(pic, PADX + (IN - iw * k) / 2, y + (picH - ih * k) / 2, iw * k, ih * k);
     }
     c.restore();
-    y += picH + 22;
+    if (clines.length) {
+      const cy = y + picH + 14, h = clines.length * CLH, bar = c.createLinearGradient(0, cy, 0, cy + h);
+      bar.addColorStop(0, "#FFC24B"); bar.addColorStop(1, "#F0765F"); rr(PADX, cy, 4, h, 2); c.fillStyle = bar; c.fill();
+      clines.forEach((l, i) => { let x = PADX + 14; for (const w of l) { for (const [t, b] of w) { const k = wide(t, b); c.fillStyle = b ? (lt ? P.acc : "#FFD36E") : mut; c.fillText(t, x, base(b ? CB : CF, cy + i * CLH, CLH)); x += k; } x += gap; } });
+    }
+    y += picH + 22 + capH;
     // the word, and its leaf
     c.fillStyle = ink; c.textAlign = "left"; spacing(-0.5);
     wlines.forEach((l, i) => { c.font = wfont; c.fillText(l, PADX, base(wfont, y + rowH - wordH + i * wlh, wlh)); });

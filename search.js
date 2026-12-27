@@ -193,7 +193,7 @@ const Search = (() => {
       + (solo ? `;--xcard:${lt ? "#FFFFFF" : Sky.mixc(P.gs[1], "#FFFFFF", 0.08)};--xfg:${lt ? P.fg : "#FFFFFF"};--xacc:${lt ? P.acc : "#FFC24B"};--xcoralink:${lt ? "#FFFFFF" : "#2B1B54"};--xchip:${lt ? Sky.rgba(P.fg, 0.06) : "rgba(255,255,255,.10)"}` : "");
     wrap.innerHTML = `<div class="xdim"></div><div class="xsheet" role="dialog" aria-modal="true" aria-label="${esc(e.word)}"><i class="xhd"></i>
       <div class="xart${p ? " pic" : ""}">${p ? `<img src="data/pics/${p[0]}.webp" alt="">` : `<svg viewBox="0 116 384 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${Sky.scene(P)}</svg>`}</div>
-      <div class="xsb"><div class="xsw"><span class="w">${esc(e.word)}</span><span class="t">${pos(e.type)}</span></div><span class="xsay"></span>
+      <div class="xsb">${p && p[1] ? `<div class="xcap"><span>${p[1]}</span></div>` : ""}<div class="xsw"><span class="w">${esc(e.word)}</span><span class="t">${pos(e.type)}</span></div><span class="xsay"></span>
       <div class="xsg">${esc(e.preview || "")}</div>
       <a class="xgo" data-press="0.97" href="#/word/${e.id}">Open the word ${ARROW}</a></div></div>`;
     host.append(wrap);
