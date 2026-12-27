@@ -440,59 +440,57 @@ const Motion = (() => {
   // The splash mark glides up toward the home logo (−32% of the screen),
   // shrinks to half and fades late, while the splash itself fades: 650 ms on
   // PathInterpolator(.22, 0, 0, 1). Resolves when the home should start rising.
-  // The opening (Design B1, user's pick 12 Dec 2026). The W has written itself (home.css); once it has and
-  // the first page is ready, a window with a soft glowing rim opens from it onto Home, in a new shape each
-  // time the app opens. Only calm, simple shapes (user: "not too funky"). r = the shape's inner radius
-  // round its middle (50, 50), so it knows how far to grow to cover the screen.
-  // Only the circle (owner, 13 Dec 2026). Heart, rounded square, open book, arched window and
-  // speech bubble were dropped; Android must match.
-  const WINDOWS = [
-    ["M50 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100z", 50],                                                      // circle
-  ];
+  // The opening ("Sunrise", owner's pick 27 Dec 2026; opening.js draws it): the W has written itself in front of the
+  // hour's sun or moon; once it has and the first page is ready, the sun itself opens onto Home, always a calm circle
+  // (owner, 13 Dec 2026: only the circle). Android must match.
   function liftSplash() {
     const splash = document.getElementById("splash");
     if (!splash) return Promise.resolve();
     const icon = splash.querySelector(".splash-icon");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => splash.remove();
+      splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => { splash.remove(); if (typeof Opening !== "undefined") Opening.done(); };
       return Promise.resolve();
     }
-    // wait for the pen to finish (never longer than a moment, e.g. if the page opened in the background)
+    // wait for the pen to finish, and for a moment to read the greeting and the name (never much longer, e.g. if the page opened in the background)
     const pen = icon ? [...icon.querySelectorAll("path")].flatMap((p) => (p.getAnimations ? p.getAnimations() : [])) : [];
-    Promise.race([Promise.all(pen.map((x) => x.finished)), new Promise((r) => setTimeout(r, 900))]).catch(() => {}).then(() => openWindow(splash, icon));
+    const read = Math.max(0, 1200 - (performance.now() - (typeof Opening === "undefined" ? 0 : Opening.since)));
+    Promise.all([Promise.race([Promise.all(pen.map((x) => x.finished)), new Promise((r) => setTimeout(r, 900))]).catch(() => {}), new Promise((r) => setTimeout(r, read))]).then(() => openWindow(splash, icon));
     return Promise.resolve();
   }
+  // The sun opens: its bright middle grows into a round window onto Home, with a soft glowing rim. The scene is cut
+  // open (a clip on its finished picture, so nothing in it is painted anew), the middle fades from cream to Home.
   function openWindow(splash, icon) {
-    let n = 0; try { n = (+localStorage.getItem("openShape") || 0) % WINDOWS.length; localStorage.setItem("openShape", String((n + 1) % WINDOWS.length)); } catch (e) {}
-    const [d, r] = WINDOWS[n], W = innerWidth, H = innerHeight;
-    const ir = icon ? icon.getBoundingClientRect() : null, cx = ir ? ir.left + ir.width / 2 : W / 2, cy = ir ? ir.top + ir.height / 2 : H / 2;
-    const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), S = (reach / r) * 1.04;
-    const cs = getComputedStyle(document.documentElement), c0 = cs.getPropertyValue("--spl0").trim() || cs.getPropertyValue("--bg").trim() || "#13171B", c1 = cs.getPropertyValue("--spl1").trim() || c0;
-    const NS = "http://www.w3.org/2000/svg", rim = (w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
-    splash.insertAdjacentHTML("afterbegin", `<svg class="win" xmlns="${NS}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset=".6" stop-color="${c1}"/></linearGradient>
-        <mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><path class="hole" d="${d}" fill="#000" transform="translate(${cx} ${cy}) scale(0) translate(-50 -50)"/></mask></defs>
-      <rect width="${W}" height="${H}" fill="url(#spg)" mask="url(#spm)"/>
-      <g class="rim" transform="translate(${cx} ${cy}) scale(0) translate(-50 -50)">${rim(16, "rgba(255,236,190,.16)")}${rim(8, "rgba(255,236,190,.28)")}${rim(2.2, "rgba(255,255,255,.9)")}</g></svg>`);
+    const o = (typeof Opening !== "undefined" && Opening.at) || { x: innerWidth / 2, y: innerHeight / 2, r: 0 };
+    if (typeof Opening !== "undefined") Opening.done();
+    const W = splash.clientWidth || innerWidth, H = splash.clientHeight || innerHeight, cx = o.x, cy = o.y, r0 = o.r;
+    const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.04;
+    const rim = (w, c) => `<circle cx="${cx}" cy="${cy}" r="${r0}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+    splash.insertAdjacentHTML("beforeend", `<svg class="win" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" style="opacity:0">${rim(16, "rgba(255,236,190,.16)")}${rim(8, "rgba(255,236,190,.28)")}${rim(2.2, "rgba(255,255,255,.9)")}</svg>`);
+    const scene = splash.querySelector(".op-scene"), disc = splash.querySelector(".op-disc"), sun = splash.querySelector(".op-sun"), words = [...splash.querySelectorAll(".op-name, .op-hi")];
+    const win = splash.querySelector(".win"), rings = [...win.querySelectorAll("circle")];
     splash.style.background = "none";
-    const hole = splash.querySelector(".hole"), ring = splash.querySelector(".rim");
+    for (const el of [sun, ...words]) if (el) { el.getAnimations && el.getAnimations().forEach((a) => a.finish()); el.style.animation = "none"; }
     const feed = document.querySelector("#app > .view:last-child .pw-feed");
     if (feed) feed.style.transformOrigin = `${cx}px ${cy}px`;
     const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), out = (x) => 1 - Math.pow(1 - x, 3);
     const D = 740;
     const at = (t) => {
-      const f = io(t), k = Math.max(0.005, S * f * f), tf = `translate(${cx} ${cy}) scale(${k.toFixed(4)}) translate(-50 -50)`;
-      hole.setAttribute("transform", tf); ring.setAttribute("transform", tf);
-      ring.style.opacity = String(Math.min(1, t * 6) * (1 - f));
-      const g = out(Math.min(1, (t * D) / 300));                       // the W fades and grows as the window opens
+      const f = io(t), R = r0 + (reach - r0) * f, r = Math.max(0, R - 4 * (1 - f)), q = r.toFixed(1), d = (2 * r).toFixed(1);   // (the cut stays just inside the sun's middle, so Home never peeks out round it)
+      if (scene) scene.style.clipPath = scene.style.webkitClipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${(cx - r).toFixed(1)} ${cy}a${q} ${q} 0 1 0 ${d} 0a${q} ${q} 0 1 0 -${d} 0Z")`;
+      if (disc) { disc.style.opacity = String(Math.max(0, 1 - t * 3.2)); disc.style.transform = `scale(${(R / (r0 || 1)).toFixed(4)})`; }
+      if (sun) sun.style.transform = `scale(${(1 + 0.9 * f).toFixed(4)})`;                    // its rings spread before the window
+      rings.forEach((c) => c.setAttribute("r", q));
+      win.style.opacity = String(Math.min(1, t * 6) * (1 - f));
+      const g = out(Math.min(1, (t * D) / 300));                                              // the W fades and grows, the name and the greeting fade
       if (icon) { icon.style.opacity = String(1 - g); icon.style.transform = `scale(${(1 + 0.4 * g).toFixed(4)})`; }
-      if (feed) feed.style.transform = `scale(${(1.04 - 0.04 * f).toFixed(4)})`;   // Home grows into place
+      for (const x of words) x.style.opacity = String(1 - g);
+      if (feed) feed.style.transform = `scale(${(1.04 - 0.04 * f).toFixed(4)})`;              // Home grows into place
     };
     const open = () => tween({ duration: D, update: (_, t) => at(t), done: () => { if (feed) { feed.style.transform = ""; feed.style.transformOrigin = ""; } splash.remove(); } });
     // Home is drawn for the first time as the window goes in over it, and on a slow phone that ate the circle's first
-    // steps (owner, 23 Dec 2026: "the circle animation is still a bit choppy"). So the window sits there first, a dot
-    // behind the W, and opens once four pictures in a row came easily (or after .7 s at the latest).
-    at(0.0001);
+    // steps (owner, 23 Dec 2026: "the circle animation is still a bit choppy"). So the window sits there first, under
+    // the sun's middle, and opens once four pictures in a row came easily (or after .7 s at the latest).
+    at(0);
     const since = performance.now(); let last = 0, easy = 0;
     requestAnimationFrame(function calm(now) {
       easy = last && now - last < 40 ? easy + 1 : 0; last = now;
