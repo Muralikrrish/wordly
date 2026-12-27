@@ -46,17 +46,38 @@
 #splash .op-scene { inset: 0; }
 #splash .op-scene > svg, #splash .op-name, #splash .op-hi { left: 0; top: 0; display: block; }
 #splash .op-sun svg { display: block; width: 100%; height: 100%; }
-#splash .op-sun { will-change: transform; animation: oprise 700ms cubic-bezier(.22, .8, .3, 1) both; }
-#splash .op-cl { will-change: transform; animation: opin 700ms cubic-bezier(.22, .8, .3, 1) both; }
+#splash .op-sun { will-change: transform; }
+#splash .op-cl { will-change: transform; }
 #splash .op-cl.a { --x: -90px; } #splash .op-cl.b { --x: 90px; }
 #splash .op-disc { border-radius: 50%; opacity: 0; }
-#splash .op-name { will-change: opacity, transform; animation: opname 360ms 300ms cubic-bezier(.33, 1, .68, 1) both; }
-#splash .op-hi { will-change: opacity, transform; animation: ophi 420ms 380ms cubic-bezier(.33, 1, .68, 1) both; }
+#splash .op-name { will-change: opacity, transform; }
+#splash .op-hi { will-change: opacity, transform; }
 @keyframes ophi { from { opacity: 0; transform: translateY(8px); } }
 @keyframes oprise { from { transform: translateY(var(--from)); } }
 @keyframes opin { from { transform: translateX(var(--x)); } }
 @keyframes opname { from { opacity: 0; transform: translateY(12px); } }
-#splash.still .op-sun, #splash.still .op-cl, #splash.still .op-name, #splash.still .op-hi { animation: none; }
+/* The heartbeat (owner, 27 Dec 2026: when loading takes longer, "some beautiful thumping, vibrating animation" so the wait
+   is less boring). Only a slow start shows it: it begins 2 s in (owner: "only if the loading takes longer"); a usual one is over by then. The sun
+   beats twice, like a heart; each beat sends a soft ring of light out over its rings; the W shivers with it, and the
+   greeting, the name and the clouds a moment later, as the light passes them. Only transforms and opacity, begun here and
+   not by a script, so it goes on while the page is busy getting ready. Motion.openWindow lets it come to rest. */
+#splash .op-sun { animation: oprise 700ms cubic-bezier(.22, .8, .3, 1) both, beatsun 1200ms 2000ms ease-in-out infinite; }
+#splash .splash-icon { animation: beatw 1200ms 2000ms ease-in-out infinite; }
+#splash .op-name { transform-origin: var(--sun); animation: opname 360ms 300ms cubic-bezier(.33, 1, .68, 1) both, beatword 1200ms 2140ms ease-in-out infinite; }
+#splash .op-hi { transform-origin: var(--sun); animation: ophi 420ms 380ms cubic-bezier(.33, 1, .68, 1) both, beatword 1200ms 2140ms ease-in-out infinite; }
+#splash .op-cl { transform-origin: var(--sun); animation: opin 700ms cubic-bezier(.22, .8, .3, 1) both, beatcl 1200ms 2120ms ease-in-out infinite; }
+#splash .op-wave { border-radius: 50%; opacity: 0; will-change: transform, opacity; background: radial-gradient(closest-side, rgba(var(--wv), 0) 66%, rgba(var(--wv), .7) 88%, rgba(var(--wv), .55) 91%, rgba(var(--wv), 0) 100%); animation: beatwave 1200ms 2030ms cubic-bezier(.2, .6, .4, 1) infinite; }
+#splash .op-wave.b { --o: .55; animation-delay: 2230ms; }
+@keyframes beatsun { 0% { transform: scale(1); } 8% { transform: scale(1.05); } 16% { transform: scale(1.004); } 25% { transform: scale(1.032); } 42%, 100% { transform: scale(1); } }
+@keyframes beatw { 0% { transform: scale(1); } 8% { transform: scale(1.12) rotate(-1.6deg); } 16% { transform: scale(.99) rotate(1.3deg); } 25% { transform: scale(1.075) rotate(-.9deg); } 33% { transform: scale(1) rotate(.6deg); } 41% { transform: scale(1.012) rotate(-.3deg); } 50%, 100% { transform: scale(1); } }
+@keyframes beatword { 0% { transform: scale(1); } 8% { transform: scale(1.028) rotate(-.55deg); } 16% { transform: scale(1) rotate(.45deg); } 25% { transform: scale(1.017) rotate(-.3deg); } 33% { transform: scale(1) rotate(.18deg); } 44%, 100% { transform: scale(1); } }
+@keyframes beatcl { 0% { transform: scale(1); } 9% { transform: scale(1.03); } 17% { transform: scale(1.004); } 26% { transform: scale(1.018); } 46%, 100% { transform: scale(1); } }
+@keyframes beatwave { 0% { transform: scale(.31); opacity: 0; } 8% { opacity: var(--o, .9); } 72%, 100% { transform: scale(1.12); opacity: 0; } }
+/* drawn again for a turned screen: nothing comes in a second time, the heart just beats on */
+#splash.still .op-sun { animation: beatsun 1200ms ease-in-out infinite; }
+#splash.still .op-name, #splash.still .op-hi { animation: beatword 1200ms 140ms ease-in-out infinite; }
+#splash.still .op-cl { animation: beatcl 1200ms 120ms ease-in-out infinite; }
+#splash.still .op-wave { animation-delay: 30ms; } #splash.still .op-wave.b { animation-delay: 230ms; }
 #splash .splash-icon path { stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: wpen 260ms 150ms cubic-bezier(.33, 1, .68, 1) both; }
 #splash .splash-icon path:nth-child(3) { animation-delay: 240ms; }
 #splash .splash-icon path:nth-child(2) { animation-delay: 330ms; }
@@ -64,7 +85,7 @@
 @keyframes wpen { 0% { stroke-dashoffset: 1; opacity: 0; } 2% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 #splash svg.win { z-index: 1; position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #splash .splash-icon { position: absolute; z-index: 1; filter: drop-shadow(0 5px 7px var(--sh, transparent)); }
-@media (prefers-reduced-motion: reduce) { #splash .splash-icon path { animation: none; stroke-dasharray: none; } #splash .op-sun, #splash .op-cl, #splash .op-name, #splash .op-hi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #splash .splash-icon path { animation: none; stroke-dasharray: none; } #splash .op-sun, #splash .op-cl, #splash .op-name, #splash .op-hi, #splash .op-wave, #splash .splash-icon { animation: none; } }
 #splash .splash-icon { width: 200px; height: 200px; will-change: transform, opacity; }
 #splash .splash-icon svg { width: 100%; height: 100%; }
 

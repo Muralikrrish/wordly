@@ -469,7 +469,13 @@ const Motion = (() => {
     const scene = splash.querySelector(".op-scene"), disc = splash.querySelector(".op-disc"), sun = splash.querySelector(".op-sun"), words = [...splash.querySelectorAll(".op-name, .op-hi")];
     const win = splash.querySelector(".win"), rings = [...win.querySelectorAll("circle")];
     splash.style.background = "none";
-    for (const el of [sun, ...words]) if (el) { el.getAnimations && el.getAnimations().forEach((a) => a.finish()); el.style.animation = "none"; }
+    // the entrances are over; a heartbeat (home.css, slow starts only) comes to rest from wherever it is, and its light goes
+    for (const el of [sun, icon, ...words]) if (el) {
+      const m = getComputedStyle(el).transform;
+      el.style.animation = "none";
+      if (m && m !== "none" && m !== "matrix(1, 0, 0, 1, 0, 0)" && el.animate) el.animate([{ transform: m }, { transform: "none" }], { duration: 200, easing: "ease-out" });
+    }
+    for (const el of splash.querySelectorAll(".op-wave")) { const o = getComputedStyle(el), k = { transform: o.transform, opacity: o.opacity }; el.style.animation = "none"; if (+k.opacity && el.animate) el.animate([k, { transform: k.transform, opacity: 0 }], { duration: 160 }); }
     const feed = document.querySelector("#app > .view:last-child .pw-feed");
     if (feed) feed.style.transformOrigin = `${cx}px ${cy}px`;
     const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), out = (x) => 1 - Math.pow(1 - x, 3);

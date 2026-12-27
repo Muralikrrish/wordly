@@ -92,12 +92,14 @@ const Opening = (() => {
     box.insertAdjacentHTML("afterbegin",
       `<div class="op op-scene" style="background:linear-gradient(${P.sky.map((c, i) => `${c} ${([0, .34, .7, 1][i] * (h - 92) * S).toFixed(0)}px`).join(",")})">${stars ? svg("op-stars", stars) : ""}`
       + `<div class="op-sun" style="left:${X - sunR * S}px;top:${Y - sunR * S}px;width:${px(2 * sunR)};height:${px(2 * sunR)};--from:${px(h - cy + 30)}">${sun}</div>`
+      + ["a", "b"].map((k) => `<i class="op-wave ${k}" style="left:${X - sunR * S}px;top:${Y - sunR * S}px;width:${px(2 * sunR)};height:${px(2 * sunR)};--wv:${night ? "214,208,255" : P.dark ? "255,240,204" : "255,255,255"}"></i>`).join("")
       + svg("op-cl a", Sky.cloud(mid - 150, cy - 152, .6, P.co, P.cl) + (w > 620 ? Sky.cloud(mid - 330, cy - 60, .74, P.co, P.cl) : "")) + svg("op-cl b", Sky.cloud(mid + 146, cy - 132, .52, P.co, P.cl) + (w > 620 ? Sky.cloud(mid + 350, cy - 190, .7, P.co, P.cl) : ""))
       + svg("op-land", land) + `</div>`
       + `<div class="op op-disc" style="left:${X - R0 * S - 1.5}px;top:${Y - R0 * S - 1.5}px;width:${2 * R0 * S + 3}px;height:${2 * R0 * S + 3}px;background:${ring[4]}"></div>`
       + svg("op op-name", name) + svg("op op-hi", hi));
     const icon = box.querySelector(".splash-icon"), size = 254 * S;
     icon.style.cssText = `width:${size}px;height:${size}px;left:${X - size / 2}px;top:${Y - size / 2}px;--sh:${night ? "rgba(26,21,80,.35)" : "rgba(122,74,16,.24)"}`;
+    box.style.setProperty("--sun", `${X}px ${Y}px`);            // what the heartbeat moves about (home.css)
     box.classList.toggle("still", !!still);
     document.querySelector('meta[name="theme-color"]').setAttribute("content", P.sky[0]);
     at = { x: X, y: Y, r: R0 * S };
