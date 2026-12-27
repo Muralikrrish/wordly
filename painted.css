@@ -23,7 +23,7 @@ html.painted-on, html.painted-on body { background: var(--pwhome, #2B1B54); }
   padding: calc(var(--sat) + 8px) 0 calc(var(--dockb) + var(--u) * 88);   /* the picture starts 8 px under the clock, as on the word page (owner, 16 Dec 2026: the smaller strip) */ box-sizing: border-box; }
 /* Spare room (a shorter meaning, a taller phone) is shared out evenly between the parts of
    the page, a few pixels each, instead of collecting as one gap under the story button. */
-.ph-sp { flex: 1 1 0; max-height: calc(var(--u) * 14); }
+.ph-sp { flex: 1 1 0; max-height: calc(var(--u) * var(--spm, 14)); }
 /* The strip under the clock (owner, 15 Dec 2026: "I see a lot of blur on top", so no more blurred copy of the
    picture there): one clean colour, the painting's own top colour (pics.json p[3]). iOS still blurs that strip
    in a Home Screen web app, but a blur of one colour can't be seen. Where the clock sits, the colour is
@@ -107,7 +107,7 @@ html.painted-on body::before { background: transparent; }
 .lovefx b { position: absolute; display: block; line-height: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.18)); }
 @media (prefers-reduced-motion: reduce) { .ph-act.heart.pop svg, .ph-act.heart.pop::after, .ph-act.heart.drop svg { animation: none; } }
 .ph-prev { display: block; margin: calc(var(--u) * 7) calc(var(--u) * 22) 0; color: var(--pink, #fff); text-decoration: none;
-  font: calc(var(--u) * 16)/calc(var(--u) * 22.5) Outfit, sans-serif; }
+  font: calc(var(--u) * var(--pz, 16))/calc(var(--u) * var(--pz, 16) * 1.40625) Outfit, sans-serif; }   /* (--pz: a short meaning grows, painted.js grow) */
 /* Long meanings, idea A (14 Dec 2026): painted.js fitPrev adds "snug", then if needed "snug2", on a day that would not fit. */
 .ph.snug .ph-prev { line-height: calc(var(--u) * 21); margin-top: calc(var(--u) * 4); }
 .ph.snug .ph-cap { line-height: calc(var(--u) * 19); }

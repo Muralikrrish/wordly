@@ -438,8 +438,9 @@ const Painted = (() => {
       prev.classList.remove("cut"); prev.style.webkitLineClamp = "";
       if (sec.classList.contains("whd")) return;   // (a wide page's card grows with its words)
       sec.classList.remove("snug", "snug2");
+      sec.style.removeProperty("--pz"); sec.style.removeProperty("--spm");
       const over = () => sec.offsetHeight - sec.parentElement.clientHeight;
-      if (over() <= 0.5) return;
+      if (over() <= 0.5) return grow(over);
       sec.classList.add("snug");
       if (over() <= 0.5) return;
       sec.classList.add("snug2");
@@ -447,6 +448,28 @@ const Painted = (() => {
       if (o <= 0.5) return;
       const lh = parseFloat(getComputedStyle(prev).lineHeight), n = Math.round(prev.offsetHeight / lh);
       prev.style.webkitLineClamp = String(Math.max(3, n - Math.ceil(o / lh))); prev.classList.add("cut");
+    };
+    // A short meaning on a tall phone left an empty patch under the story button (owner, 27 Dec 2026; their pick:
+    // "bigger text", because it helps however small the patch is). The meaning's letters grow from 16, only
+    // as far as it takes until the button stands about 20 above Search (GAP), as it does on days with a long meaning;
+    // and never past 18 (owner: "so that the text doesnt get too big and jarring"); what that leaves is shared out between the parts. Android must match (PosterFitting.grow).
+    const GAP = 22, LEAST = 16, STEP = 0.25, MOST = 18;
+    const grow = (over) => {
+      const story = sec.querySelector(".ph-story"), u = sec.offsetWidth / 402;
+      if (!story || !u) return;
+      // (Search's top stands 14 above the room the poster keeps for the bar)
+      const pad = parseFloat(getComputedStyle(sec).paddingBottom);
+      const gap = () => (sec.offsetHeight - pad - story.offsetTop - story.offsetHeight) / u + 14;
+      if (gap() <= GAP) return;
+      const set = (n) => sec.style.setProperty("--pz", String(16 + n * STEP)), N = (MOST - 16) / STEP;
+      let lo = 0, hi = N;                                 // the smallest size that closes the gap (often even the biggest doesn't)
+      set(N);
+      if (gap() > GAP && over() <= 0.5) lo = N;
+      while (lo < hi) { const m = (lo + hi) >> 1; set(m); if (gap() <= GAP || over() > 0.5) hi = m; else lo = m + 1; }
+      set(lo);
+      while (lo > 0 && (over() > 0.5 || gap() < LEAST)) set(--lo);      // (a word that moved to a new line took too much)
+      const left = gap() - GAP;
+      if (left > 0) sec.style.setProperty("--spm", String(14 + Math.min(10, left / 4)));
     };
     const fitAll = () => { fitWord(); fitText(storyTx, { min: 12, wrap: true }); fitPrev(); };
     sec._fit = () => { fitAll(); if (sec._say) sec._say(); };   // (again when a wide window changes its size)
